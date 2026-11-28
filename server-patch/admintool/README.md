@@ -44,45 +44,62 @@ Em **Settings**:
   News, Backgrounds nem permissões de perfil que não sejam o da Aurora.
 - Troque o PIN periodicamente (o novo PIN não afeta contas já aprovadas).
 
-## Sons custom da Aurora
+## Sons custom da Aurora (tempo real + salvo)
 
-O caminho oficial é pelo **Aurora Admin**: `/dashboard/aurora` → **Sons do Aurora**.
+Sistema novo: **AuroraSounds**. O fluxo antigo com Soundtrackplayer por URL foi descartado.
 
-1. Escolha um ID simples, por exemplo `aurora_mortis_entrada` para manter o padrão da Aurora (letras minúsculas, números e `_`).
-2. Selecione o arquivo `.ogg` (**não `.mp3`**, limite de 32 MB).
-3. Clique em **Enviar som**. O painel grava o arquivo em
-   `kubejs/assets/aurora_vicky/sounds/<id>.ogg` e mantém o
-   `kubejs/assets/aurora_vicky/sounds.json` com o evento `aurora_vicky:<id>`.
-4. Para **tocar agora, para quem já está no jogo**, copie o comando mostrado na lista:
+1. Painel: `/dashboard/aurora` → **Sons do Aurora**. Envie um `.ogg` com ID simples
+   (ex.: `aurora_mortis_entrada`; letras minúsculas, números e `_`).
+2. O painel publica o `.ogg`, atualiza `sounds.json` e **(re)gera o resource pack**
+   `aurora_mortis_pack.zip` na release `modpack`, com eventos `aurora_mortis:<id>`.
+   Se o ZIP já existir, use **Regenerar resource pack** no painel.
+3. No servidor, com `aurora-sounds-1.0.0.jar` em `plugins/`, rode:
 
    ```
-   /soundtrackplugin play @a aurora_mortis_entrada url https://github.com/.../kubejs_assets_aurora_vicky_sounds_aurora_mortis_entrada.ogg?t=1795900828932
+   /aurorasounds sync
    ```
 
-   O prefixo `aurora_mortis_` fica no **ID do comando ao vivo**, não no namespace do
-   `/playsound`. Para tocar pelo resource pack ainda é `/playsound aurora_vicky:aurora_mortis_entrada @a`.
-   O comando é gerado com a URL atual do asset e um sufixo `?t=` novo a cada cópia.
-   Ele usa o Soundtrackplayer (plugin no servidor + mod no cliente), que baixa o `.ogg`
-   direto da release. Não precisa relançar o modpack, abrir pelo launcher, rodar `/reload`,
-   reiniciar o servidor nem reconstruir o jar `aurora_vicky`. O sufixo é necessário porque
-   o plugin continua execuções anteriores do mesmo som; se o tempo decorrido passar da
-   duração do áudio, o cliente silenciosamente não toca. Uma URL nova força o reinício.
-   Para parar: `/soundtrackplugin stop @a aurora_mortis_entrada`.
-5. Clique em **Publicar modpack.json** para levar os arquivos ao manifesto da release. Assim
-   quem entrar depois já recebe o som via launcher, usando `/playsound aurora_vicky:aurora_mortis_entrada @a`.
-6. Para remover, use o botão da lista de sons e publique o manifesto novamente.
+   Ele baixa o ZIP, salva `plugins/AuroraSounds/aurora_mortis_pack.zip`, extrai os `.ogg`
+   em `plugins/AuroraSounds/audio/` (cópia na host) e envia o pack a todos os online.
+   Quem entrar depois recebe automaticamente no `PlayerJoinEvent`.
+4. Para tocar em tempo real:
 
-Use sempre `@a` (ou um jogador específico), nunca `@s`. O mod do cliente
-`soundtrackplayer-forge-1.0.1+1.20.1.jar` já vem no modpack da v1.4.0; a opção
-`allowUrlSounds` do `config/soundtrackplayer.json` é `true` por padrão (limite de 256 MB por
-URL). Se alguma jogadora alterou esse config para `false`, o som via URL será recusado.
+   ```
+   /aurorasounds play aurora_mortis_entrada
+   ```
 
-### Por que não o zip de resource pack
+   Para parar: `/aurorasounds stop aurora_mortis_entrada`.
+   Para listar os salvos: `/aurorasounds list`.
 
-O modelo antigo em `resourcepack/` continua apenas como referência para testes locais. Um zip em
-`resourcepacks/` **não é ativado automaticamente** pelas jogadoras, e o force-pack do servidor
-foi descartado por problemas de cache e recusa de clientes. Por isso o painel agora usa os
-assets do KubeJS no namespace `aurora_vicky`.
+Depois do sync, o cliente também passa a aceitar:
+
+```
+/playsound aurora_mortis:aurora_mortis_entrada @a
+```
+
+### Onde os áudios ficam salvos
+
+- **Cliente**: cache do resource pack enviado pelo servidor.
+- **Servidor/host**: `plugins/AuroraSounds/pack.zip` e `plugins/AuroraSounds/audio/*.ogg`.
+- **Release do GitHub**: `aurora_mortis_pack.zip` e os `.ogg` individuais.
+
+### Configuração inicial
+
+`server.properties` (garante o pack também para quem entra pelo vanilla):
+
+```properties
+resource-pack=https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_pack.zip
+require-resource-pack=true
+```
+
+`plugins/AuroraSounds/config.yml`:
+
+```yaml
+pack-url: https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_pack.zip
+```
+
+O plugin precisa de **um restart único** para ser carregado. Depois disso, novos áudios só
+pedem `/aurorasounds sync` — sem restart, sem `/reload` e sem relançar o modpack.
 
 O launcher não apaga arquivos antigos de som quando um ID é renomeado ou removido, porque a
 limpeza geral está desativada. Para **atualizar** um som, reenvie com o **mesmo ID**.

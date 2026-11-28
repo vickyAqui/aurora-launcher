@@ -1,0 +1,4 @@
+# URL pública do resource pack gerado pelo painel Aurora Admin.
+# O plugin baixa este ZIP, salva uma cópia em plugins/AuroraSounds/ na host,
+# extrai os .ogg e envia o pack para todos os jogadores online.
+pack-url: https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_pack.zip
