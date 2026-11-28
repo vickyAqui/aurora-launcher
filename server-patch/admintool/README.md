@@ -47,21 +47,31 @@ Em **Settings**:
 ## Sons custom da Aurora
 
 O caminho oficial é pelo **Aurora Admin**: `/dashboard/aurora` → **Sons do Aurora**.
-O painel publica os arquivos na release `modpack` junto com o modpack, e o launcher os baixa
-para `<diretório do jogo>/kubejs/assets/aurora_vicky/` na próxima abertura.
 
 1. Escolha um ID simples, por exemplo `entrada` (letras minúsculas, números e `_`).
 2. Selecione o arquivo `.ogg` (**não `.mp3`**, limite de 32 MB).
 3. Clique em **Enviar som**. O painel grava o arquivo em
    `kubejs/assets/aurora_vicky/sounds/<id>.ogg` e mantém o
    `kubejs/assets/aurora_vicky/sounds.json` com o evento `aurora_vicky:<id>`.
-4. Clique em **Publicar modpack.json** para levar os arquivos ao manifesto da release.
-5. Para tocar: `/playsound aurora_vicky:entrada @a` (use `@a`, evite `@s`).
+4. Para **tocar agora, para quem já está no jogo**, copie o comando mostrado na lista:
+
+   ```
+   /soundtrackplugin play @a entrada https://github.com/.../kubejs_assets_aurora_vicky_sounds_entrada.ogg
+   ```
+
+   O comando é gerado com a URL atual do asset. Ele usa o Soundtrackplayer (plugin no servidor
+   + mod no cliente), que baixa o `.ogg` direto da release. Não precisa relançar o modpack,
+   abrir pelo launcher, rodar `/reload`, reiniciar o servidor nem reconstruir o jar `aurora_vicky`.
+   Como a URL muda quando o som é reenviado, o cliente não pega áudio antigo em cache.
+   Para parar: `/soundtrackplugin stop @a entrada`.
+5. Clique em **Publicar modpack.json** para levar os arquivos ao manifesto da release. Assim
+   quem entrar depois já recebe o som via launcher, usando `/playsound aurora_vicky:entrada @a`.
 6. Para remover, use o botão da lista de sons e publique o manifesto novamente.
 
-Não é preciso reiniciar o servidor, rodar `/reload` ou `/kubejs reload`, nem reconstruir o
-jar `aurora_vicky`. Quem já estiver no jogo precisa abrir pelo launcher de novo para receber
-os arquivos.
+Use sempre `@a` (ou um jogador específico), nunca `@s`. O mod do cliente
+`soundtrackplayer-forge-1.0.1+1.20.1.jar` já vem no modpack da v1.4.0; a opção
+`allowUrlSounds` do `config/soundtrackplayer.json` é `true` por padrão (limite de 256 MB por
+URL). Se alguma jogadora alterou esse config para `false`, o som via URL será recusado.
 
 ### Por que não o zip de resource pack
 
