@@ -48,7 +48,7 @@ Em **Settings**:
 
 O caminho oficial é pelo **Aurora Admin**: `/dashboard/aurora` → **Sons do Aurora**.
 
-1. Escolha um ID simples, por exemplo `entrada` (letras minúsculas, números e `_`).
+1. Escolha um ID simples, por exemplo `aurora_mortis_entrada` para manter o padrão da Aurora (letras minúsculas, números e `_`).
 2. Selecione o arquivo `.ogg` (**não `.mp3`**, limite de 32 MB).
 3. Clique em **Enviar som**. O painel grava o arquivo em
    `kubejs/assets/aurora_vicky/sounds/<id>.ogg` e mantém o
@@ -56,18 +56,20 @@ O caminho oficial é pelo **Aurora Admin**: `/dashboard/aurora` → **Sons do Au
 4. Para **tocar agora, para quem já está no jogo**, copie o comando mostrado na lista:
 
    ```
-   /soundtrackplugin play @a entrada url https://github.com/.../kubejs_assets_aurora_vicky_sounds_entrada.ogg?t=1764350000000
+   /soundtrackplugin play @a aurora_mortis_entrada url https://github.com/.../kubejs_assets_aurora_vicky_sounds_aurora_mortis_entrada.ogg?t=1795900828932
    ```
 
+   O prefixo `aurora_mortis_` fica no **ID do comando ao vivo**, não no namespace do
+   `/playsound`. Para tocar pelo resource pack ainda é `/playsound aurora_vicky:aurora_mortis_entrada @a`.
    O comando é gerado com a URL atual do asset e um sufixo `?t=` novo a cada cópia.
    Ele usa o Soundtrackplayer (plugin no servidor + mod no cliente), que baixa o `.ogg`
    direto da release. Não precisa relançar o modpack, abrir pelo launcher, rodar `/reload`,
    reiniciar o servidor nem reconstruir o jar `aurora_vicky`. O sufixo é necessário porque
    o plugin continua execuções anteriores do mesmo som; se o tempo decorrido passar da
    duração do áudio, o cliente silenciosamente não toca. Uma URL nova força o reinício.
-   Para parar: `/soundtrackplugin stop @a entrada`.
+   Para parar: `/soundtrackplugin stop @a aurora_mortis_entrada`.
 5. Clique em **Publicar modpack.json** para levar os arquivos ao manifesto da release. Assim
-   quem entrar depois já recebe o som via launcher, usando `/playsound aurora_vicky:entrada @a`.
+   quem entrar depois já recebe o som via launcher, usando `/playsound aurora_vicky:aurora_mortis_entrada @a`.
 6. Para remover, use o botão da lista de sons e publique o manifesto novamente.
 
 Use sempre `@a` (ou um jogador específico), nunca `@s`. O mod do cliente
