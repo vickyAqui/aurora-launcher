@@ -62,7 +62,8 @@ O caminho oficial é pelo **Aurora Admin**: `/dashboard/aurora` → **Sons do Au
    O comando é gerado com a URL atual do asset. Ele usa o Soundtrackplayer (plugin no servidor
    + mod no cliente), que baixa o `.ogg` direto da release. Não precisa relançar o modpack,
    abrir pelo launcher, rodar `/reload`, reiniciar o servidor nem reconstruir o jar `aurora_vicky`.
-   Como a URL muda quando o som é reenviado, o cliente não pega áudio antigo em cache.
+   O cliente baixa o `.ogg` da URL a cada execução, então reenviar com o mesmo ID
+   atualiza o áudio sem depender do cache de assets do Minecraft.
    Para parar: `/soundtrackplugin stop @a entrada`.
 5. Clique em **Publicar modpack.json** para levar os arquivos ao manifesto da release. Assim
    quem entrar depois já recebe o som via launcher, usando `/playsound aurora_vicky:entrada @a`.
