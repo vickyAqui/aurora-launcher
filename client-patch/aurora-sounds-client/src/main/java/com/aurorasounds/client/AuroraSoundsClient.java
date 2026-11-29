@@ -37,8 +37,11 @@ public final class AuroraSoundsClient {
     private static final EventNetworkChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(CHANNEL_NAME)
             .networkProtocolVersion(() -> "1")
-            .clientAcceptedVersions("1"::equals)
-            .serverAcceptedVersions("1"::equals)
+            // A host e Bukkit/Arclight: ela envia plugin messages brute, sem
+            // anunciar este canal no handshake do Forge. Aceitar qualquer
+            // versao (inclusive ausente) evita "mismatched mod list".
+            .clientAcceptedVersions(version -> true)
+            .serverAcceptedVersions(version -> true)
             .eventNetworkChannel();
 
     private static final Map<String, String> EXPECTED_SHA1 = new ConcurrentHashMap<>();
