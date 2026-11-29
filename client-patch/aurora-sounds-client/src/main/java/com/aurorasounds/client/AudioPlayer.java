@@ -25,6 +25,10 @@ public final class AudioPlayer {
     }
 
     static void play(String id, byte[] ogg) {
+        play(id, ogg, 1.0f, 1.0f);
+    }
+
+    public static void play(String id, byte[] ogg, float volume, float pitch) {
         if (!ready || Minecraft.getInstance() == null) return;
         Minecraft.getInstance().execute(() -> {
             stop(id);
@@ -49,11 +53,15 @@ public final class AudioPlayer {
                     return;
                 }
 
+                float safeVolume = Math.max(0.0f, Math.min(1.0f, volume));
+                float safePitch = Math.max(0.5f, Math.min(2.0f, pitch));
                 AL10.alSourcei(source, AL10.AL_BUFFER, buffer);
-                AL10.alSourcef(source, AL10.AL_GAIN, volume());
+                AL10.alSourcef(source, AL10.AL_GAIN, safeVolume * volume());
+                AL10.alSourcef(source, AL10.AL_PITCH, safePitch);
                 AL10.alSourcePlay(source);
-                TRACKS.put(id, new Track(source, buffer));
-                AuroraSoundsClient.LOGGER.info("Tocando {}.", id);
+                TRACKS.put(id, new Track(source, buffer, safeVolume, safePitch));
+                AuroraSoundsClient.LOGGER.info("Tocando {} via {}, volume {}, pitch {}.",
+                        id, "OpenAL", safeVolume, safePitch);
             } catch (Exception e) {
                 AuroraSoundsClient.LOGGER.warn("Falha ao tocar {}: {}", id, e.getMessage());
             } finally {
@@ -64,7 +72,7 @@ public final class AudioPlayer {
         });
     }
 
-    static void stop(String id) {
+    public static void stop(String id) {
         Track track = TRACKS.remove(id);
         if (track == null) return;
         try {
@@ -85,7 +93,7 @@ public final class AudioPlayer {
         float volume = volume();
         for (Map.Entry<String, Track> entry : TRACKS.entrySet()) {
             Track track = entry.getValue();
-            AL10.alSourcef(track.source, AL10.AL_GAIN, volume);
+            AL10.alSourcef(track.source, AL10.AL_GAIN, track.gain * volume);
             int state = AL10.alGetSourcei(track.source, AL10.AL_SOURCE_STATE);
             if (state == AL10.AL_STOPPED || state == AL10.AL_INITIAL) {
                 stop(entry.getKey());
@@ -101,6 +109,6 @@ public final class AudioPlayer {
         }
     }
 
-    private record Track(int source, int buffer) {
+    private record Track(int source, int buffer, float gain, float pitch) {
     }
 }

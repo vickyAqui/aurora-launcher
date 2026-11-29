@@ -9,7 +9,11 @@ displayName="Aurora Sounds Client"
 description='''
 Recebe os sons custom da Aurora enviados pela host e toca direto no OpenAL.
 Nao usa resource pack, nao grava arquivos no cliente e nao registra sound events.
+Aceita tambem /playsound aurora_mortis:<id> master @a.
 '''
+
+[[mixins]]
+config="aurora_sounds_client.mixins.json"
 
 [[dependencies.aurora_sounds_client]]
 modId="forge"

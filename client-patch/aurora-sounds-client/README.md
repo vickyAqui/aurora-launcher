@@ -7,8 +7,11 @@ Mod cliente Forge 1.20.1 para o fluxo novo de sons da Aurora.
 - Recebe os `.ogg` da host pelo canal `aurora_mortis:sounds`.
 - Guarda os bytes **somente em memória**; não grava arquivo no cliente.
 - Toca direto no OpenAL com STB Vorbis, sem resource pack, sem `sounds.json` e sem registrar sound event.
-- Respeita o volume `master` do jogador.
-- Não adiciona mixin e não mexe em `SoundEngine`/`SoundManager`, evitando conflito com outros mods de som.
+- Respeita o volume `master` e o pitch enviados pelo comando.
+- Aceita também `/playsound aurora_mortis:<id> master @a` e `/stopsound @a master aurora_mortis:<id>`:
+  o mod intercepta o pacote no cliente e usa o mesmo áudio em memória.
+- Não mexe em `SoundEngine`/`SoundManager`; o único mixin é no recebimento de pacotes,
+  com nome de classe exclusivo, evitando conflito com outros mods de som.
 
 ## Instalação
 

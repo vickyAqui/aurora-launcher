@@ -163,6 +163,11 @@ public final class AuroraSoundsClient {
         LOGGER.info("Som {} recebido em memoria ({} bytes).", id, ogg.length);
     }
 
+    /** Usado pelo mixin de /playsound e pelo handler de PLAY. */
+    public static byte[] audioFor(String id) {
+        return AUDIO.get(id);
+    }
+
     private static String readId(FriendlyByteBuf buf) {
         String id = buf.readUtf();
         return id.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "");
