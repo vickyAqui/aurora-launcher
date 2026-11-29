@@ -191,6 +191,8 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
                 post(panelBase + "/api/aurora/sounds/commands/ack",
                         GSON.toJson(Map.of("ids", processed)));
             }
+
+            reportSounds();
         } catch (Exception e) {
             getLogger().warning("Falha ao consultar o painel: " + e.getMessage());
         } finally {
@@ -233,6 +235,23 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
             Files.writeString(cursorFile, Long.toString(cursor));
         } catch (IOException e) {
             getLogger().warning("Nao foi possivel salvar o cursor: " + e.getMessage());
+        }
+    }
+
+    private void reportSounds() {
+        try {
+            List<Map<String, Object>> reported = new ArrayList<>();
+            for (Map.Entry<String, byte[]> entry : readSounds().entrySet()) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", entry.getKey());
+                item.put("sha1", sha1(entry.getValue()));
+                item.put("size", entry.getValue().length);
+                reported.add(item);
+            }
+            post(panelBase + "/api/aurora/sounds/report",
+                    GSON.toJson(Map.of("sounds", reported)));
+        } catch (Exception e) {
+            getLogger().warning("Falha ao reportar os sons da host: " + e.getMessage());
         }
     }
 
