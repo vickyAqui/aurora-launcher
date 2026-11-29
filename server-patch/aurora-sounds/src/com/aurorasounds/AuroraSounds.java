@@ -1,7 +1,6 @@
 package com.aurorasounds;
 
 import org.bukkit.Bukkit;
-import org.bukkit.SoundCategory;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -103,9 +102,10 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
                     sender.sendMessage("§cID invalido.");
                     return true;
                 }
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    player.stopSound("aurora_mortis:" + id, SoundCategory.MASTER);
-                }
+                Bukkit.dispatchCommand(
+                        Bukkit.getConsoleSender(),
+                        "stopsound @a master aurora_mortis:" + id
+                );
                 sender.sendMessage("§aSom parado para todos.");
             }
             case "list" -> {
@@ -146,10 +146,12 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
     }
 
     private void playToAll(String id) {
-        String sound = "aurora_mortis:" + id;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.playSound(player.getLocation(), sound, SoundCategory.MASTER, 1.0f, 1.0f);
-        }
+        // Bukkit playSound(String) resolve o nome no registro do servidor; sounds de
+        // resource pack nao existem la. O comando vanilla envia o identificador direto.
+        Bukkit.dispatchCommand(
+                Bukkit.getConsoleSender(),
+                "playsound aurora_mortis:" + id + " master @a"
+        );
     }
 
     @EventHandler

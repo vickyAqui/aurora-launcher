@@ -49,7 +49,7 @@ Em **Settings**:
 Sistema novo: **AuroraSounds**. O fluxo antigo com Soundtrackplayer por URL foi descartado.
 
 1. Painel: `/dashboard/aurora` → **Sons do Aurora**. Envie um `.ogg` com ID simples
-   (ex.: `aurora_mortis_entrada`; letras minúsculas, números e `_`).
+   (ex.: `entrada`; letras minúsculas, números e `_`). Não inclua o prefixo `aurora_mortis_`.
 2. O painel publica o `.ogg`, atualiza `sounds.json` e **(re)gera o resource pack**
    `aurora_mortis_pack.zip` na release `modpack`, com eventos `aurora_mortis:<id>`.
    Se o ZIP já existir, use **Regenerar resource pack** no painel.
@@ -65,22 +65,27 @@ Sistema novo: **AuroraSounds**. O fluxo antigo com Soundtrackplayer por URL foi 
 4. Para tocar em tempo real:
 
    ```
-   /aurorasounds play aurora_mortis_entrada
+   /aurorasounds play entrada
    ```
 
-   Para parar: `/aurorasounds stop aurora_mortis_entrada`.
+   Para parar: `/aurorasounds stop entrada`.
    Para listar os salvos: `/aurorasounds list`.
 
 Depois do sync, o cliente também passa a aceitar:
 
 ```
-/playsound aurora_mortis:aurora_mortis_entrada @a
+/playsound aurora_mortis:entrada master @a
 ```
+
+> O plugin usa `/playsound ... master @a` internamente: `player.playSound(String)` resolve o
+> nome no registro do servidor e **não** encontra eventos que existem só no resource pack.
+> Se o comando é aceito mas não sai áudio, rode `/aurorasounds sync`, aceite o pack no cliente
+> e confirme o evento em `assets/aurora_mortis/sounds.json` dentro do ZIP.
 
 ### Onde os áudios ficam salvos
 
 - **Cliente**: cache do resource pack enviado pelo servidor.
-- **Servidor/host**: `plugins/AuroraSounds/pack.zip` e `plugins/AuroraSounds/audio/*.ogg`.
+- **Servidor/host**: `plugins/AuroraSounds/aurora_mortis_pack.zip` e `plugins/AuroraSounds/audio/*.ogg`.
 - **Release do GitHub**: `aurora_mortis_pack.zip` e os `.ogg` individuais.
 
 ### Configuração inicial
