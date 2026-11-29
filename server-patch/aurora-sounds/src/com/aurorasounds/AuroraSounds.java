@@ -257,9 +257,9 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
             out.writeByte(0);
             out.writeInt(sounds.size());
             for (Map.Entry<String, byte[]> entry : sounds.entrySet()) {
-                out.writeUTF(entry.getKey());
+                writeString(out, entry.getKey());
                 out.writeInt(entry.getValue().length);
-                out.writeUTF(sha1(entry.getValue()));
+                writeString(out, sha1(entry.getValue()));
             }
             player.sendPluginMessage(this, CHANNEL, bytes.toByteArray());
 
@@ -280,7 +280,7 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 DataOutputStream out = new DataOutputStream(bytes);
                 out.writeByte(1);
-                out.writeUTF(id);
+                writeString(out, id);
                 out.writeInt(index);
                 out.writeInt(total);
                 out.writeInt(length);
@@ -326,11 +326,26 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             DataOutputStream out = new DataOutputStream(bytes);
             out.writeByte(type);
-            out.writeUTF(id);
+            writeString(out, id);
             return bytes.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Mesmo formato de FriendlyByteBuf.writeUtf: VarInt de tamanho + UTF-8. */
+    private static void writeString(DataOutputStream out, String value) throws IOException {
+        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+        writeVarInt(out, bytes.length);
+        out.write(bytes);
+    }
+
+    private static void writeVarInt(DataOutputStream out, int value) throws IOException {
+        while ((value & ~0x7F) != 0) {
+            out.write((value & 0x7F) | 0x80);
+            value >>>= 7;
+        }
+        out.write(value);
     }
 
     private void sendToAll(byte[] message) {
