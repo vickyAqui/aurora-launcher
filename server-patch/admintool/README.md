@@ -44,72 +44,60 @@ Em **Settings**:
   News, Backgrounds nem permissões de perfil que não sejam o da Aurora.
 - Troque o PIN periodicamente (o novo PIN não afeta contas já aprovadas).
 
-## Sons custom da Aurora (tempo real + salvo)
+## Sons custom da Aurora (tempo real, salvos só na host)
 
-Sistema novo: **AuroraSounds**. O fluxo antigo com Soundtrackplayer por URL foi descartado.
+Sistema **AuroraSounds**. O fluxo antigo com resource pack e Soundtrackplayer por URL foi
+descartado: resource pack de servidor fica em cache por URL e não atualiza, além de pesar
+no carregamento do modpack.
 
 1. Painel: `/dashboard/aurora` → **Sons do Aurora**. Envie um `.ogg` com ID simples
-   (ex.: `entrada`; letras minúsculas, números e `_`). Não inclua o prefixo `aurora_mortis_`.
-2. O painel publica o `.ogg`, atualiza `sounds.json` e **(re)gera o resource pack**
-   `aurora_mortis_pack.zip` na release `modpack`, com eventos `aurora_mortis:<id>`.
-   Se o ZIP já existir, use **Regenerar resource pack** no painel.
-3. No servidor, com `aurora-sounds-1.0.0.jar` em `plugins/`, rode:
+   (ex.: `entrada`; letras minúsculas, números e `_`). O painel calcula o SHA-1.
+2. Clique em **Publicar**. O painel mantém o arquivo só temporariamente e enfileira
+   `UPLOAD` com token. O plugin na host busca o arquivo, valida o SHA-1 e salva em
+   `plugins/AuroraSounds/audio/<id>.ogg`.
+3. Clique em **Tocar** na lista. O painel enfileira `PLAY`; o plugin envia o áudio ao
+   cliente pelo canal `aurora_mortis:sounds`. O cliente toca direto, sem gravar arquivo.
+4. Quem entrar depois recebe automaticamente os áudios atuais da host no `PlayerJoinEvent`.
 
-   ```
-   /aurorasounds sync
-   ```
-
-   Ele baixa o ZIP, salva `plugins/AuroraSounds/aurora_mortis_pack.zip`, extrai os `.ogg`
-   em `plugins/AuroraSounds/audio/` (cópia na host) e envia o pack a todos os online.
-   Quem entrar depois recebe automaticamente no `PlayerJoinEvent`.
-4. Para tocar em tempo real:
-
-   ```
-   /aurorasounds play entrada
-   ```
-
-   Para parar: `/aurorasounds stop entrada`.
-   Para listar os salvos: `/aurorasounds list`.
-
-Depois do sync, o cliente também passa a aceitar:
+Comandos manuais no console da host:
 
 ```
-/playsound aurora_mortis:entrada master @a
+/aurorasounds sync     reenvia o manifesto aos jogadores online
+/aurorasounds play entrada
+/aurorasounds stop entrada
+/aurorasounds list     lista os .ogg salvos na host
+/aurorasounds poll     consulta o painel imediatamente
+/aurorasounds reload   recarrega config.yml
 ```
-
-> O plugin usa `/playsound ... master @a` internamente: `player.playSound(String)` resolve o
-> nome no registro do servidor e **não** encontra eventos que existem só no resource pack.
-> Se o comando é aceito mas não sai áudio, rode `/aurorasounds sync`, aceite o pack no cliente
-> e confirme o evento em `assets/aurora_mortis/sounds.json` dentro do ZIP.
 
 ### Onde os áudios ficam salvos
 
-- **Cliente**: cache do resource pack enviado pelo servidor.
-- **Servidor/host**: `plugins/AuroraSounds/aurora_mortis_pack.zip` e `plugins/AuroraSounds/audio/*.ogg`.
-- **Release do GitHub**: `aurora_mortis_pack.zip` e os `.ogg` individuais.
+- **Host**: `plugins/AuroraSounds/audio/*.ogg` — único lugar persistente.
+- **Cliente**: somente em memória enquanto está conectado; nada é gravado em disco.
+- **Painel**: cópia temporária até a host confirmar o recebimento.
+- **Release do GitHub**: não guarda mais áudios nem resource pack de som.
 
 ### Configuração inicial
-
-`server.properties` (garante o pack também para quem entra pelo vanilla):
-
-```properties
-resource-pack=https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_pack.zip
-require-resource-pack=true
-```
 
 `plugins/AuroraSounds/config.yml`:
 
 ```yaml
-pack-url: https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_pack.zip
+panel-base: https://aurora-admin-0gu0.onrender.com
+panel-token: TROQUE_PELO_MESMO_TOKEN_DO_PAINEL
+poll-seconds: 5
 ```
 
-O plugin precisa de **um restart único** para ser carregado. Depois disso, novos áudios só
-pedem `/aurorasounds sync` — sem restart, sem `/reload` e sem relançar o modpack.
+No painel/Render, definir a variável de ambiente:
 
-O launcher não apaga arquivos antigos de som quando um ID é renomeado ou removido, porque a
-limpeza geral está desativada. Para **atualizar** um som, reenvie com o **mesmo ID**.
+```
+AURORA_SOUNDS_HOST_TOKEN=<o mesmo token>
+```
 
-Sons **vanilla** (`minecraft:ambient.cave`, etc.) já funcionam com `/playsound` hoje, sem pack.
+O plugin precisa de **um restart único** para ser carregado e o mod cliente precisa entrar
+no modpack **uma única vez**. Depois disso, áudio novo é só upload no painel — sem restart,
+sem `/reload`, sem resource pack e sem relançar o modpack.
+
+Para **atualizar** um som, reenvie com o **mesmo ID**. Para remover, use **Excluir** no painel.
 
 ## Conectar o launcher ao painel
 

@@ -1,5 +1,6 @@
 package com.aurorasounds;
 
+import com.google.gson.Gson;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -9,38 +10,48 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * AuroraSounds resolve os dois problemas de uma vez:
+ * AuroraSounds: a host é a única fonte persistente dos áudios.
  *
- *  - tempo real: /aurorasounds play <id> toca o som para todos os online;
- *  - salvo: o ZIP do resource pack fica na release, uma cópia fica na host
- *    (plugins/AuroraSounds/) e o cliente guarda o pack em cache.
- *
- * Nenhum restart do servidor ou relançamento do modpack é necessário depois
- * que o ZIP é atualizado: basta /aurorasounds sync.
+ * O painel envia o arquivo para cá via uma fila com token; o plugin salva em
+ * plugins/AuroraSounds/audio/<id>.ogg e entrega os bytes aos jogadores pelo
+ * canal aurora_mortis:sounds. O cliente não grava nada e não usa resource pack.
  */
 public final class AuroraSounds extends JavaPlugin implements Listener {
 
-    private static final String DEFAULT_PACK_URL =
-            "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_pack.zip";
+    private static final String CHANNEL = "aurora_mortis:sounds";
+    private static final String DEFAULT_PANEL =
+            "https://aurora-admin-0gu0.onrender.com";
+    private static final int CHUNK_SIZE = 64 * 1024;
+    private static final Gson GSON = new Gson();
 
     private Path audioDir;
-    private Path packFile;
-    private String packUrl;
-    private byte[] lastHashBytes;
+    private Path cursorFile;
+    private String panelBase;
+    private String panelToken;
+    private long pollTicks;
+    private long cursor;
+    private final AtomicBoolean polling = new AtomicBoolean(false);
 
     @Override
     public void onEnable() {
@@ -48,21 +59,39 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
         reloadSettings();
         getCommand("aurorasounds").setExecutor(this);
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("AuroraSounds ativo. Pack: " + packUrl);
-        syncAndPush(Bukkit.getConsoleSender());
+        Bukkit.getMessenger().registerOutgoingPluginChannel(this, CHANNEL);
+        getServer().getScheduler().runTaskTimerAsynchronously(
+                this, this::pollPanel, 20L, pollTicks);
+        getLogger().info("AuroraSounds ativo. Painel: " + panelBase);
+    }
+
+    @Override
+    public void onDisable() {
+        Bukkit.getMessenger().unregisterOutgoingPluginChannel(this, CHANNEL);
     }
 
     private void reloadSettings() {
         reloadConfig();
-        String configured = getConfig().getString("pack-url", DEFAULT_PACK_URL);
-        packUrl = configured == null || configured.isBlank() ? DEFAULT_PACK_URL : configured.trim();
+        String base = getConfig().getString("panel-base", DEFAULT_PANEL);
+        panelBase = base == null || base.isBlank() ? DEFAULT_PANEL : trimTrailingSlash(base.trim());
+        String token = getConfig().getString("panel-token", "change-me");
+        panelToken = token == null || token.isBlank() ? "change-me" : token.trim();
+        pollTicks = Math.max(20L, getConfig().getLong("poll-seconds", 5L) * 20L);
         audioDir = getDataFolder().toPath().resolve("audio");
-        packFile = getDataFolder().toPath().resolve("aurora_mortis_pack.zip");
+        cursorFile = getDataFolder().toPath().resolve("last-command.txt");
         try {
             Files.createDirectories(audioDir);
-        } catch (IOException e) {
-            getLogger().warning("Nao foi possivel criar " + audioDir + ": " + e.getMessage());
+            cursor = Files.exists(cursorFile)
+                    ? Long.parseLong(Files.readString(cursorFile).trim())
+                    : 0L;
+        } catch (Exception e) {
+            getLogger().warning("Falha ao preparar arquivos locais: " + e.getMessage());
+            cursor = 0L;
         }
+    }
+
+    private static String trimTrailingSlash(String value) {
+        return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
     }
 
     @Override
@@ -71,30 +100,19 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
             sender.sendMessage("§cSem permissao.");
             return true;
         }
-
         if (args.length == 0) {
             sendHelp(sender);
             return true;
         }
 
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "sync", "pack" -> syncAndPush(sender);
-            case "play" -> {
-                if (args.length < 2) {
-                    sender.sendMessage("§eUso: /aurorasounds play <id>");
-                    return true;
-                }
-                String id = validId(args[1]);
-                if (id == null) {
-                    sender.sendMessage("§cID invalido. Use letras minusculas, numeros e _.");
-                    return true;
-                }
-                playToAll(id);
-                sender.sendMessage("§aTocando §faurora_mortis:" + id + " §apara todos.");
+            case "sync" -> {
+                broadcastManifest();
+                sender.sendMessage("§aManifesto enviado a todos os jogadores online.");
             }
-            case "stop" -> {
+            case "play", "stop" -> {
                 if (args.length < 2) {
-                    sender.sendMessage("§eUso: /aurorasounds stop <id>");
+                    sender.sendMessage("§eUso: /aurorasounds " + args[0] + " <id>");
                     return true;
                 }
                 String id = validId(args[1]);
@@ -102,11 +120,9 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
                     sender.sendMessage("§cID invalido.");
                     return true;
                 }
-                Bukkit.dispatchCommand(
-                        Bukkit.getConsoleSender(),
-                        "stopsound @a master aurora_mortis:" + id
-                );
-                sender.sendMessage("§aSom parado para todos.");
+                byte[] message = args[0].equalsIgnoreCase("play") ? messagePlay(id) : messageStop(id);
+                Bukkit.getScheduler().runTask(this, () -> sendToAll(message));
+                sender.sendMessage("§aComando enviado para todos: " + args[0] + " " + id);
             }
             case "list" -> {
                 sender.sendMessage("§aSons salvos na host:");
@@ -116,6 +132,10 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
                 } catch (IOException e) {
                     sender.sendMessage("§cErro ao listar: " + e.getMessage());
                 }
+            }
+            case "poll" -> {
+                Bukkit.getScheduler().runTaskAsynchronously(this, this::pollPanel);
+                sender.sendMessage("§aConsulta ao painel iniciada.");
             }
             case "reload" -> {
                 reloadSettings();
@@ -127,11 +147,12 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage("§aAuroraSounds:");
-        sender.sendMessage("§f/aurorasounds sync §7- baixa o pack, salva na host e envia a todos");
-        sender.sendMessage("§f/aurorasounds play <id> §7- toca agora para todos");
-        sender.sendMessage("§f/aurorasounds stop <id> §7- para o som para todos");
-        sender.sendMessage("§f/aurorasounds list §7- lista os .ogg salvos");
+        sender.sendMessage("§aAuroraSounds (host é a unica fonte):");
+        sender.sendMessage("§f/aurorasounds sync §7- reenvia o manifesto aos online");
+        sender.sendMessage("§f/aurorasounds play <id> §7- toca para todos");
+        sender.sendMessage("§f/aurorasounds stop <id> §7- para para todos");
+        sender.sendMessage("§f/aurorasounds list §7- lista os .ogg da host");
+        sender.sendMessage("§f/aurorasounds poll §7- consulta o painel agora");
         sender.sendMessage("§f/aurorasounds reload §7- recarrega config.yml");
     }
 
@@ -145,61 +166,198 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
-    private void playToAll(String id) {
-        // Bukkit playSound(String) resolve o nome no registro do servidor; sounds de
-        // resource pack nao existem la. O comando vanilla envia o identificador direto.
-        Bukkit.dispatchCommand(
-                Bukkit.getConsoleSender(),
-                "playsound aurora_mortis:" + id + " master @a"
-        );
+    private void pollPanel() {
+        if (!polling.compareAndSet(false, true)) return;
+        try {
+            String json = get(panelBase + "/api/aurora/sounds/commands?after=" + cursor);
+            CommandResponse response = GSON.fromJson(json, CommandResponse.class);
+            if (response == null || response.commands == null || response.commands.isEmpty()) return;
+
+            List<Long> processed = new ArrayList<>();
+            for (PanelCommand command : response.commands) {
+                if (command.id <= cursor) continue;
+                try {
+                    applyCommand(command);
+                    cursor = Math.max(cursor, command.id);
+                    processed.add(command.id);
+                    saveCursor();
+                } catch (Exception e) {
+                    getLogger().warning("Falha no comando " + command.id + " (" + command.type + "): " + e.getMessage());
+                    break;
+                }
+            }
+
+            if (!processed.isEmpty()) {
+                post(panelBase + "/api/aurora/sounds/commands/ack",
+                        GSON.toJson(Map.of("ids", processed)));
+            }
+        } catch (Exception e) {
+            getLogger().warning("Falha ao consultar o painel: " + e.getMessage());
+        } finally {
+            polling.set(false);
+        }
+    }
+
+    private void applyCommand(PanelCommand command) throws Exception {
+        switch (command.type) {
+            case "UPLOAD" -> {
+                String id = validId(command.sound);
+                if (id == null) throw new IllegalArgumentException("ID invalido: " + command.sound);
+                byte[] bytes = downloadBytes(panelBase + command.url);
+                if (command.sha1 == null || !sha1(bytes).equalsIgnoreCase(command.sha1)) {
+                    throw new IllegalStateException("SHA-1 nao confere para " + id);
+                }
+                Files.write(audioDir.resolve(id + ".ogg"), bytes,
+                        StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                Bukkit.getScheduler().runTask(this, () -> broadcastManifest());
+                getLogger().info("Audio salvo na host: " + id + ".ogg");
+            }
+            case "PLAY", "STOP" -> {
+                String id = validId(command.sound);
+                if (id == null) throw new IllegalArgumentException("ID invalido: " + command.sound);
+                byte[] message = "PLAY".equals(command.type) ? messagePlay(id) : messageStop(id);
+                Bukkit.getScheduler().runTask(this, () -> sendToAll(message));
+            }
+            case "DELETE" -> {
+                String id = validId(command.sound);
+                if (id == null) throw new IllegalArgumentException("ID invalido: " + command.sound);
+                Files.deleteIfExists(audioDir.resolve(id + ".ogg"));
+                Bukkit.getScheduler().runTask(this, () -> sendToAll(messageRemove(id)));
+            }
+            default -> getLogger().warning("Tipo de comando desconhecido: " + command.type);
+        }
+    }
+
+    private void saveCursor() {
+        try {
+            Files.writeString(cursorFile, Long.toString(cursor));
+        } catch (IOException e) {
+            getLogger().warning("Nao foi possivel salvar o cursor: " + e.getMessage());
+        }
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (lastHashBytes != null) {
-            player.setResourcePack(packUrl, lastHashBytes);
-        } else {
-            getServer().getScheduler().runTaskLater(this,
-                    () -> syncAndPush(Bukkit.getConsoleSender()), 20L);
-        }
+        Bukkit.getScheduler().runTaskLater(this, () -> sendManifest(player), 20L);
     }
 
-    private void syncAndPush(CommandSender sender) {
-        String url = packUrl;
-        getServer().getScheduler().runTaskAsynchronously(this, () -> {
-            try {
-                byte[] zip = download(url);
-                byte[] hash = sha1(zip);
-                Files.write(packFile, zip);
-                extractOggs(zip, audioDir);
-                lastHashBytes = hash;
-
-                String shortHash = hex(hash).substring(0, 8);
-                getServer().getScheduler().runTask(this, () -> {
-                    for (Player player : Bukkit.getOnlinePlayers()) {
-                        player.setResourcePack(url, hash);
-                    }
-                    sender.sendMessage("§aPack sincronizado e enviado (" + shortHash + ").");
-                });
-            } catch (Exception e) {
-                getLogger().warning("Falha ao sincronizar pack: " + e.getMessage());
-                getServer().getScheduler().runTask(this,
-                        () -> sender.sendMessage("§cFalha ao sincronizar: " + e.getMessage()));
-            }
+    private void broadcastManifest() {
+        Bukkit.getScheduler().runTask(this, () -> {
+            for (Player player : Bukkit.getOnlinePlayers()) sendManifest(player);
         });
     }
 
-    private static byte[] download(String urlString) throws IOException {
+    private void sendManifest(Player player) {
+        if (!player.isOnline()) return;
+        try {
+            Map<String, byte[]> sounds = readSounds();
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(bytes);
+            out.writeByte(0);
+            out.writeInt(sounds.size());
+            for (Map.Entry<String, byte[]> entry : sounds.entrySet()) {
+                out.writeUTF(entry.getKey());
+                out.writeInt(entry.getValue().length);
+                out.writeUTF(sha1(entry.getValue()));
+            }
+            player.sendPluginMessage(this, CHANNEL, bytes.toByteArray());
+
+            for (Map.Entry<String, byte[]> entry : sounds.entrySet()) {
+                sendChunks(player, entry.getKey(), entry.getValue());
+            }
+        } catch (Exception e) {
+            getLogger().warning("Falha ao enviar manifesto para " + player.getName() + ": " + e.getMessage());
+        }
+    }
+
+    private void sendChunks(Player player, String id, byte[] data) {
+        int total = (data.length + CHUNK_SIZE - 1) / CHUNK_SIZE;
+        for (int index = 0; index < total; index++) {
+            int from = index * CHUNK_SIZE;
+            int length = Math.min(CHUNK_SIZE, data.length - from);
+            try {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                DataOutputStream out = new DataOutputStream(bytes);
+                out.writeByte(1);
+                out.writeUTF(id);
+                out.writeInt(index);
+                out.writeInt(total);
+                out.writeInt(length);
+                out.write(Arrays.copyOfRange(data, from, from + length));
+                player.sendPluginMessage(this, CHANNEL, bytes.toByteArray());
+            } catch (IOException e) {
+                getLogger().warning("Falha ao enviar chunk de " + id + ": " + e.getMessage());
+                return;
+            }
+        }
+    }
+
+    private Map<String, byte[]> readSounds() throws IOException {
+        Map<String, byte[]> result = new LinkedHashMap<>();
+        try (var stream = Files.list(audioDir)) {
+            stream.filter(path -> path.toString().endsWith(".ogg"))
+                    .sorted()
+                    .forEach(path -> {
+                        try {
+                            result.put(baseName(path.getFileName().toString()), Files.readAllBytes(path));
+                        } catch (IOException e) {
+                            getLogger().warning("Falha ao ler " + path + ": " + e.getMessage());
+                        }
+                    });
+        }
+        return result;
+    }
+
+    private static byte[] messagePlay(String id) {
+        return simpleMessage(2, id);
+    }
+
+    private static byte[] messageStop(String id) {
+        return simpleMessage(3, id);
+    }
+
+    private static byte[] messageRemove(String id) {
+        return simpleMessage(4, id);
+    }
+
+    private static byte[] simpleMessage(int type, String id) {
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(bytes);
+            out.writeByte(type);
+            out.writeUTF(id);
+            return bytes.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void sendToAll(byte[] message) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.sendPluginMessage(this, CHANNEL, message);
+        }
+    }
+
+    private String get(String urlString) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
-        connection.setInstanceFollowRedirects(true);
+        connection.setRequestMethod("GET");
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(60000);
-        connection.setRequestProperty("User-Agent", "AuroraSounds/1.0");
-        int status = connection.getResponseCode();
-        if (status < 200 || status >= 300) {
-            throw new IOException("HTTP " + status + " em " + urlString);
+        connection.setRequestProperty("Authorization", "Bearer " + panelToken);
+        try (InputStream input = connection.getInputStream()) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        } finally {
+            connection.disconnect();
         }
+    }
+
+    private byte[] downloadBytes(String urlString) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
+        connection.setRequestMethod("GET");
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(60000);
+        connection.setRequestProperty("Authorization", "Bearer " + panelToken);
         try (InputStream input = connection.getInputStream()) {
             return input.readAllBytes();
         } finally {
@@ -207,33 +365,41 @@ public final class AuroraSounds extends JavaPlugin implements Listener {
         }
     }
 
-    private static byte[] sha1(byte[] bytes) throws Exception {
-        return MessageDigest.getInstance("SHA-1").digest(bytes);
+    private void post(String urlString, String body) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
+        connection.setRequestMethod("POST");
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setRequestProperty("Authorization", "Bearer " + panelToken);
+        connection.setRequestProperty("Content-Type", "application/json");
+        connection.setDoOutput(true);
+        try (OutputStream output = connection.getOutputStream()) {
+            output.write(body.getBytes(StandardCharsets.UTF_8));
+        }
+        int status = connection.getResponseCode();
+        if (status < 200 || status >= 300) {
+            throw new IOException("HTTP " + status + " em " + urlString);
+        }
+        connection.disconnect();
     }
 
-    private static String hex(byte[] bytes) {
+    private static String sha1(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-1").digest(bytes);
         StringBuilder result = new StringBuilder();
-        for (byte value : bytes) {
-            result.append(String.format("%02x", value));
-        }
+        for (byte value : digest) result.append(String.format("%02x", value));
         return result.toString();
     }
 
-    private static void extractOggs(byte[] zip, Path target) throws IOException {
-        try (ZipInputStream input = new ZipInputStream(new ByteArrayInputStream(zip))) {
-            ZipEntry entry;
-            while ((entry = input.getNextEntry()) != null) {
-                if (entry.isDirectory() || !entry.getName().endsWith(".ogg")) {
-                    continue;
-                }
-                String name = entry.getName();
-                name = name.substring(name.lastIndexOf('/') + 1);
-                if (!name.matches("[a-z0-9_]+\\.ogg")) {
-                    continue;
-                }
-                Files.copy(input, target.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-                input.closeEntry();
-            }
-        }
+    private static class CommandResponse {
+        long cursor;
+        List<PanelCommand> commands;
+    }
+
+    private static class PanelCommand {
+        long id;
+        String type;
+        String sound;
+        String sha1;
+        String url;
     }
 }

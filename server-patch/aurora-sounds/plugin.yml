@@ -3,7 +3,7 @@ version: 1.0.0
 main: com.aurorasounds.AuroraSounds
 api-version: 1.20
 author: Aurora Studios
-description: Resource pack e sons da Aurora em tempo real
+description: Sons da Aurora em tempo real, salvos apenas na host
 commands:
   aurorasounds:
     description: Gerencia os sons da Aurora
