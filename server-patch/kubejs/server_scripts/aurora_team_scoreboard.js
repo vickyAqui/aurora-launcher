@@ -55,30 +55,48 @@ setInterval(() => {
   ensureScoreboard(Utils.getServer())
 }, 100)
 
-function teamIdOf(entity) {
-  if (!entity || !entity.getTeamId) return null
-  const id = String(entity.getTeamId() || '').toLowerCase()
-  return TEAM_IDS.indexOf(id) >= 0 ? id : null
+function teamIdOf(server, entity) {
+  if (!entity) return null
+  try {
+    // KubeJS player/entity wrappers
+    let id = ''
+    if (entity.teamId) id = String(entity.teamId)
+    else if (entity.team && entity.team.id) id = String(entity.team.id)
+    else if (entity.getTeamId) id = String(entity.getTeamId())
+    id = id.toLowerCase()
+    if (TEAM_IDS.indexOf(id) >= 0) return id
+
+    // Fallback por nome no scoreboard (mais confiavel para players)
+    const name = entity.username || entity.name || (entity.getName ? String(entity.getName().getString()) : '')
+    if (!name || !server || !server.scoreboard) return null
+    const team = server.scoreboard.getPlayersTeam ? server.scoreboard.getPlayersTeam(String(name)) : null
+    const tid = team ? String(team.name || team.id || '').toLowerCase() : ''
+    return TEAM_IDS.indexOf(tid) >= 0 ? tid : null
+  } catch (e) {
+    return null
+  }
 }
 
 EntityEvents.death(event => {
   const server = Utils.getServer()
   if (!server) return
 
-  const victimTeam = teamIdOf(event.entity)
+  const victimTeam = teamIdOf(server, event.entity)
   if (victimTeam) {
     server.runCommandSilent(`scoreboard players add ${victimTeam} ${ELIMS_OBJ} 1`)
   }
 
   let killer = null
   try {
-    killer = event.source && event.source.getEntity ? event.source.getEntity() : null
+    const src = event.source
+    killer = src ? (src.actual || src.player || (src.getEntity ? src.getEntity() : null) || (src.getPlayer ? src.getPlayer() : null)) : null
   } catch (e) {
     killer = null
   }
-  const killerTeam = teamIdOf(killer)
+  const killerTeam = teamIdOf(server, killer)
   if (killerTeam && killerTeam !== victimTeam) {
     server.runCommandSilent(`scoreboard players add ${killerTeam} ${KILLS_OBJ} 1`)
+    console.log(`[aurora-scoreboard] kill +1 para ${killerTeam} (vitima: ${victimTeam || 'sem-time'})`)
   }
 })
 
