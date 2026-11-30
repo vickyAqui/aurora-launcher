@@ -1,6 +1,0 @@
-build/
-.gradle/
-.idea/
-eclipse/
-run/
-src/generated/resources/

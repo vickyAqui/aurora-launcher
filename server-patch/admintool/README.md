@@ -44,60 +44,7 @@ Em **Settings**:
   News, Backgrounds nem permissões de perfil que não sejam o da Aurora.
 - Troque o PIN periodicamente (o novo PIN não afeta contas já aprovadas).
 
-## Sons custom da Aurora (tempo real, salvos só na host)
-
-Sistema **AuroraSounds**. O fluxo antigo com resource pack e Soundtrackplayer por URL foi
-descartado: resource pack de servidor fica em cache por URL e não atualiza, além de pesar
-no carregamento do modpack.
-
-1. Painel: `/dashboard/aurora` → **Sons do Aurora**. Envie um `.ogg` com ID simples
-   (ex.: `entrada`; letras minúsculas, números e `_`). O painel calcula o SHA-1.
-2. Clique em **Publicar**. O painel mantém o arquivo só temporariamente e enfileira
-   `UPLOAD` com token. O plugin na host busca o arquivo, valida o SHA-1 e salva em
-   `plugins/AuroraSounds/audio/<id>.ogg`.
-3. Clique em **Tocar** na lista. O painel enfileira `PLAY`; o plugin envia o áudio ao
-   cliente pelo canal `aurora_mortis:sounds`. O cliente toca direto, sem gravar arquivo.
-4. Quem entrar depois recebe automaticamente os áudios atuais da host no `PlayerJoinEvent`.
-
-Comandos manuais no console da host:
-
-```
-/aurorasounds sync     reenvia o manifesto aos jogadores online
-/aurorasounds play entrada
-/aurorasounds stop entrada
-/aurorasounds list     lista os .ogg salvos na host
-/aurorasounds poll     consulta o painel imediatamente
-/aurorasounds reload   recarrega config.yml
-```
-
-### Onde os áudios ficam salvos
-
-- **Host**: `plugins/AuroraSounds/audio/*.ogg` — único lugar persistente.
-- **Cliente**: somente em memória enquanto está conectado; nada é gravado em disco.
-- **Painel**: cópia temporária até a host confirmar o recebimento.
-- **Release do GitHub**: não guarda mais áudios nem resource pack de som.
-
-### Configuração inicial
-
-`plugins/AuroraSounds/config.yml`:
-
-```yaml
-panel-base: https://aurora-admin-0gu0.onrender.com
-panel-token: TROQUE_PELO_MESMO_TOKEN_DO_PAINEL
-poll-seconds: 5
-```
-
-No painel/Render, definir a variável de ambiente:
-
-```
-AURORA_SOUNDS_HOST_TOKEN=<o mesmo token>
-```
-
-O plugin precisa de **um restart único** para ser carregado e o mod cliente precisa entrar
-no modpack **uma única vez**. Depois disso, áudio novo é só upload no painel — sem restart,
-sem `/reload`, sem resource pack e sem relançar o modpack.
-
-Para **atualizar** um som, reenvie com o **mesmo ID**. Para remover, use **Excluir** no painel.
+(Seção de sons removida.)
 
 ## Conectar o launcher ao painel
 
@@ -136,7 +83,7 @@ preservado.
 1. Crie/edite o perfil com **slug exatamente `aurora-studios`**, Forge `1.20.1-47.4.10` e IP
    `79.182.128.137:25565`.
 2. Envie o conteúdo para o Files Updater mantendo a estrutura do jogo:
-   `mods/`, `config/`, `kubejs/assets/minecraft/...`, `resourcepacks/aurora_sounds.zip`.
+   `mods/`, `config/`, `kubejs/assets/minecraft/...`.
 3. **Não envie** `options.txt`, `config/cpm.json`, `user_jvm_args.txt`, `disabled-mods.json`,
    `logs/`, `saves/` — o launcher reaplica esses arquivos e o upload sobrescreveria o jogador.
 4. Deleções no Files Updater também propagam. Cuidado ao remover arquivos.

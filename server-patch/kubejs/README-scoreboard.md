@@ -11,7 +11,7 @@ Arquivo: `server_scripts/aurora_team_scoreboard.js`.
 - A cada morte de jogador:
   - soma 1 em `aurora_elims` do time da vítima;
   - soma 1 em `aurora_kills` do time do killer, se ele estiver em outro time.
-- O mod cliente `aurora_sounds_client` lê esses objetivos e desenha o painel no canto,
+- O mod cliente `aurora_vicky` lê esses objetivos e desenha o painel no canto,
   escondendo a sidebar vanilla apenas deste objetivo.
 
 ## Comandos do admin
