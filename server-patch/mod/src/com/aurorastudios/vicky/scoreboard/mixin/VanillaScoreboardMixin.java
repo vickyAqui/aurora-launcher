@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Esconde a sidebar vanilla apenas do objetivo do placel de times da Aurora. */
+/** Esconde a sidebar vanilla apenas do objetivo do placar de times da Aurora. */
 @Mixin(Gui.class)
 public class VanillaScoreboardMixin {
 
