@@ -33,4 +33,4 @@ Para trocar o título, edite `TITLE` no script e dê reload.
 ## Instalação
 
 - Servidor: coloque o script em `kubejs/server_scripts/` e rode `/kubejs reload server_scripts`.
-- Cliente: instale `aurora_sounds_client-1.0.0.jar` (o painel vem junto com o mod).
+- Cliente: instale `aurora_vicky-1.0.5.jar` (o painel vem dentro dele).
