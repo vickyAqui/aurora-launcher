@@ -26,14 +26,30 @@ public final class AuroraScoreboardConfig {
         return data.leftSide;
     }
 
-    public static void toggleEnabled() {
-        data.enabled = !data.enabled;
-        save();
+    public static void setEnabled(boolean enabled) {
+        data.enabled = enabled;
     }
 
-    public static void toggleSide() {
-        data.leftSide = !data.leftSide;
-        save();
+    public static void setLeftSide(boolean leftSide) {
+        data.leftSide = leftSide;
+    }
+
+    public static void resetDefaults() {
+        data.enabled = true;
+        data.leftSide = false;
+    }
+
+    public static void save() {
+        try {
+            File file = configFile();
+            if (file == null) return;
+            File parent = file.getParentFile();
+            if (parent != null) parent.mkdirs();
+            try (FileWriter writer = new FileWriter(file)) {
+                GSON.toJson(data, writer);
+            }
+        } catch (IOException ignored) {
+        }
     }
 
     private static Config load() {
@@ -46,19 +62,6 @@ public final class AuroraScoreboardConfig {
         } catch (Exception ignored) {
         }
         return new Config();
-    }
-
-    private static void save() {
-        try {
-            File file = configFile();
-            if (file == null) return;
-            File parent = file.getParentFile();
-            if (parent != null) parent.mkdirs();
-            try (FileWriter writer = new FileWriter(file)) {
-                GSON.toJson(data, writer);
-            }
-        } catch (IOException ignored) {
-        }
     }
 
     private static File configFile() {

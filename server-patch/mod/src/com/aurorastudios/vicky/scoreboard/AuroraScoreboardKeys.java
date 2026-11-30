@@ -24,6 +24,11 @@ public final class AuroraScoreboardKeys {
         if (event.phase != TickEvent.Phase.END) return;
         if (!OPEN_SCREEN.m_90859_()) return;
         Minecraft mc = Minecraft.m_91087_();
-        if (mc != null) mc.m_91152_(new AuroraScoreboardScreen());
+        if (mc == null) return;
+        if (mc.f_91080_ instanceof AuroraScoreboardScreen screen) {
+            screen.cancelAndClose();
+        } else {
+            mc.m_91152_(new AuroraScoreboardScreen());
+        }
     }
 }
