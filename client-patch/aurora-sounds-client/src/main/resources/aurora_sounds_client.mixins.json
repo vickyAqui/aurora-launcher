@@ -4,8 +4,7 @@
   "package": "com.aurorasounds.client.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "PlaySoundMixin",
-    "VanillaScoreboardMixin"
+    "PlaySoundMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -8,7 +8,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -54,7 +53,6 @@ public final class AuroraSoundsClient {
         CHANNEL.addListener((NetworkEvent.ClientCustomPayloadEvent event) ->
                 event.getSource().get().enqueueWork(() -> handle(event.getPayload())));
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> ScoreboardHud.render(event));
     }
 
     private void clientSetup(FMLClientSetupEvent event) {

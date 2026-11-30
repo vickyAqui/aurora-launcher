@@ -4,6 +4,7 @@ import com.aurora.totem.registry.ModParticles;
 import com.aurorastudios.vicky.pronouns.PronounCommand;
 import com.aurorastudios.vicky.pronouns.PronounNetwork;
 import com.aurorastudios.vicky.pronouns.PronounStorage;
+import com.aurorastudios.vicky.scoreboard.TeamScoreboardHud;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -47,6 +48,7 @@ public final class AuroraVicky {
         forgeBus.addListener(AuroraVicky::onServerStarted);
         forgeBus.addListener(AuroraVicky::onPlayerLogin);
         forgeBus.addListener(AuroraVicky::onServerStopping);
+        forgeBus.addListener(TeamScoreboardHud::onRender);
     }
 
     private static void registerCommands(RegisterCommandsEvent event) {

@@ -1,10 +1,11 @@
-package com.aurorasounds.client;
+package com.aurorastudios.vicky.scoreboard;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -12,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Score;
@@ -19,7 +21,7 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.client.event.RenderGuiEvent;
 
 /** Painel de times estilo servidor de minigames, lido do scoreboard vanilla. */
-public final class ScoreboardHud {
+public final class TeamScoreboardHud {
     private static final String KILLS_OBJECTIVE = "aurora_kills";
     private static final String ELIMS_OBJECTIVE = "aurora_elims";
     private static final List<String> ORDER = List.of("azul", "verde", "amarelo", "vermelho");
@@ -32,18 +34,18 @@ public final class ScoreboardHud {
     private static final int HEADER_TEXT = 0xFFA8A8B4;
     private static final int VALUE_TEXT = 0xFFFFFFFF;
 
-    private ScoreboardHud() {
+    private TeamScoreboardHud() {
     }
 
-    public static void render(RenderGuiEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
+    public static void onRender(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.m_91087_();
+        if (mc == null || mc.f_91073_ == null || mc.f_91074_ == null) return;
 
-        Scoreboard board = mc.level.getScoreboard();
-        Objective kills = board.getObjective(KILLS_OBJECTIVE);
+        Scoreboard board = mc.f_91073_.m_6188_();
+        Objective kills = board.m_83477_(KILLS_OBJECTIVE);
         if (kills == null) return;
 
-        Objective elims = board.getObjective(ELIMS_OBJECTIVE);
+        Objective elims = board.m_83477_(ELIMS_OBJECTIVE);
         Map<String, Integer> killMap = readScores(board, kills);
         Map<String, Integer> elimMap = elims == null ? Map.of() : readScores(board, elims);
         List<Row> rows = buildRows(board, killMap, elimMap);
@@ -54,43 +56,45 @@ public final class ScoreboardHud {
         int titleHeight = 19;
         int headerHeight = 14;
         int height = titleHeight + headerHeight + rows.size() * rowHeight + 6;
-        int x = event.getWindow().getGuiScaledWidth() - width - 8;
+        int x = event.getWindow().m_85445_() - width - 8;
         int y = 8;
         if (x < 0) x = 0;
 
         GuiGraphics g = event.getGuiGraphics();
-        Font font = mc.font;
+        Font font = mc.f_91062_;
 
-        g.fill(x - 1, y - 1, x + width + 1, y + height + 1, PANEL_BORDER);
-        g.fill(x, y, x + width, y + height, PANEL_BG);
+        g.m_280509_(x - 1, y - 1, x + width + 1, y + height + 1, PANEL_BORDER);
+        g.m_280509_(x, y, x + width, y + height, PANEL_BG);
 
-        String title = kills.getDisplayName().getString();
+        Component titleComponent = kills.m_83322_();
+        String title = titleComponent == null ? "" : titleComponent.getString();
         if (title.isBlank()) title = "Aurora";
-        g.fill(x + 1, y + 1, x + width - 1, y + titleHeight, TITLE_BG);
-        g.fill(x + 3, y + 2, x + width - 3, y + titleHeight - 1, TITLE_BG_INNER);
-        g.drawString(font, title, x + width / 2 - font.width(title) / 2, y + 5, TITLE_TEXT, false);
+        g.m_280509_(x + 1, y + 1, x + width - 1, y + titleHeight, TITLE_BG);
+        g.m_280509_(x + 3, y + 2, x + width - 3, y + titleHeight - 1, TITLE_BG_INNER);
+        g.m_280056_(font, title, x + width / 2 - font.m_92895_(title) / 2, y + 5, TITLE_TEXT, false);
 
         int contentY = y + titleHeight;
-        g.fill(x + 4, contentY + headerHeight - 1, x + width - 4, contentY + headerHeight, 0xFF4A4A58);
-        g.drawString(font, "Time", x + 12, contentY + 2, HEADER_TEXT, false);
-        g.drawString(font, "Kills", x + 84, contentY + 2, HEADER_TEXT, false);
-        g.drawString(font, "Fantasmas", x + 118, contentY + 2, HEADER_TEXT, false);
+        g.m_280509_(x + 4, contentY + headerHeight - 1, x + width - 4, contentY + headerHeight, 0xFF4A4A58);
+        g.m_280056_(font, "Time", x + 12, contentY + 2, HEADER_TEXT, false);
+        g.m_280056_(font, "Kills", x + 84, contentY + 2, HEADER_TEXT, false);
+        g.m_280056_(font, "Fantasmas", x + 118, contentY + 2, HEADER_TEXT, false);
 
         int rowY = contentY + headerHeight;
         for (Row row : rows) {
-            g.fill(x + 8, rowY + 2, x + 11, rowY + rowHeight - 3, row.color);
-            g.drawString(font, row.name, x + 16, rowY + 4, VALUE_TEXT, false);
+            g.m_280509_(x + 8, rowY + 2, x + 11, rowY + rowHeight - 3, row.color);
+            g.m_280056_(font, row.name, x + 16, rowY + 4, VALUE_TEXT, false);
             String killsText = Integer.toString(row.kills);
-            g.drawString(font, killsText, x + 92 - font.width(killsText), rowY + 4, VALUE_TEXT, false);
-            drawGhosts(g, x + 118, rowY + 3, row.elims, row.color);
+            g.m_280056_(font, killsText, x + 92 - font.m_92895_(killsText), rowY + 4, VALUE_TEXT, false);
+            drawGhosts(g, font, x + 118, rowY + 3, row.elims, row.color);
             rowY += rowHeight;
         }
     }
 
     private static Map<String, Integer> readScores(Scoreboard board, Objective objective) {
         Map<String, Integer> result = new LinkedHashMap<>();
-        for (Score score : board.getPlayerScores(objective)) {
-            result.put(score.getOwner().toLowerCase(java.util.Locale.ROOT), score.getScore());
+        for (Object raw : board.m_83498_(objective)) {
+            Score score = (Score) raw;
+            result.put(score.m_83405_().toLowerCase(Locale.ROOT), score.m_83400_());
         }
         return result;
     }
@@ -100,10 +104,12 @@ public final class ScoreboardHud {
         ids.addAll(elims.keySet());
         List<Row> rows = new ArrayList<>();
         for (String id : ids) {
-            PlayerTeam team = board.getPlayerTeam(id);
+            PlayerTeam team = board.m_83489_(id);
             if (team == null) continue;
-            rows.add(new Row(id, team.getDisplayName().getString(), kills.getOrDefault(id, 0),
-                    elims.getOrDefault(id, 0), colorOf(team)));
+            Component display = team.m_83364_();
+            String name = display == null ? team.m_5758_() : display.getString();
+            rows.add(new Row(id, name, kills.getOrDefault(id, 0),
+                    elims.getOrDefault(id, 0), colorOf(team.m_7414_())));
         }
 
         if (rows.isEmpty()) {
@@ -120,29 +126,25 @@ public final class ScoreboardHud {
         return rows;
     }
 
-    private static int colorOf(PlayerTeam team) {
-        return colorOf(team == null ? null : team.getColor());
-    }
-
     private static int colorOf(ChatFormatting formatting) {
         if (formatting == null) return 0xFF55FFFF;
-        Integer rgb = formatting.getColor();
+        Integer rgb = formatting.m_126665_();
         return rgb == null ? 0xFFFFFFFF : 0xFF000000 | rgb;
     }
 
-    private static void drawGhosts(GuiGraphics g, int x, int y, int count, int color) {
+    private static void drawGhosts(GuiGraphics g, Font font, int x, int y, int count, int color) {
         int shown = Math.min(count, 7);
         for (int i = 0; i < shown; i++) {
             int gx = x + i * 9;
-            g.fill(gx + 1, y, gx + 6, y + 1, color);
-            g.fill(gx, y + 1, gx + 7, y + 6, color);
-            g.fill(gx + 1, y + 6, gx + 2, y + 8, color);
-            g.fill(gx + 4, y + 6, gx + 5, y + 8, color);
-            g.fill(gx + 1, y + 7, gx + 2, y + 8, 0xFF1B1B22);
-            g.fill(gx + 4, y + 7, gx + 5, y + 8, 0xFF1B1B22);
+            g.m_280509_(gx + 1, y, gx + 6, y + 1, color);
+            g.m_280509_(gx, y + 1, gx + 7, y + 6, color);
+            g.m_280509_(gx + 1, y + 6, gx + 2, y + 8, color);
+            g.m_280509_(gx + 4, y + 6, gx + 5, y + 8, color);
+            g.m_280509_(gx + 1, y + 7, gx + 2, y + 8, 0xFF1B1B22);
+            g.m_280509_(gx + 4, y + 7, gx + 5, y + 8, 0xFF1B1B22);
         }
         if (count > 7) {
-            g.drawString(Minecraft.getInstance().font, "+" + (count - 7), x + 63, y + 2, HEADER_TEXT, false);
+            g.m_280056_(font, "+" + (count - 7), x + 63, y + 2, HEADER_TEXT, false);
         }
     }
 

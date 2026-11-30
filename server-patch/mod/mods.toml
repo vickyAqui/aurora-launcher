@@ -12,6 +12,7 @@ Modelo e textura do Caldeirao Futuro para a brewing stand.
 Troca as particulas do Totem of Possession (Alex's Caves) pelo sprite personalizado.
 Pronomes: /pronome <texto> mostra um segundo nome menor abaixo da name tag.
 Texturas de interface (inventario e botoes) do Aurora Mortis.
+Scoreboard de times estilo minigames no canto da tela.
 '''
 displayTest="IGNORE_SERVER_VERSION"
 
@@ -23,6 +24,9 @@ config="aurorapronouns.mixins.json"
 
 [[mixins]]
 config="auroratotem.mixins.json"
+
+[[mixins]]
+config="aurorascoreboard.mixins.json"
 
 [[dependencies.aurora_vicky]]
     modId="forge"

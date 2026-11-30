@@ -82,6 +82,7 @@ try {
   Copy-Item (Join-Path $classesDir 'com') (Join-Path $stage 'com') -Recurse -Force
   Copy-Item (Join-Path $ModSource 'auroratotem.mixins.json') $stage -Force
   Copy-Item (Join-Path $ModSource 'aurorapronouns.mixins.json') $stage -Force
+  Copy-Item (Join-Path $ModSource 'aurorascoreboard.mixins.json') $stage -Force
 
   $sources = @()
   $sources += Get-ChildItem (Join-Path $ModSource 'src') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
