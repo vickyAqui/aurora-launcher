@@ -38,10 +38,17 @@ public final class TeamScoreboardHud {
     }
 
     public static void onRender(RenderGuiEvent.Post event) {
+        if (!AuroraScoreboardConfig.isEnabled()) return;
         Minecraft mc = Minecraft.m_91087_();
         if (mc == null || mc.f_91073_ == null || mc.f_91074_ == null) return;
 
         Scoreboard board = mc.f_91073_.m_6188_();
+        Objective enabled = board.m_83477_("aurora_enabled");
+        if (enabled != null) {
+            Map<Objective, Score> global = board.m_83483_("global");
+            Score flag = global == null ? null : global.get(enabled);
+            if (flag != null && flag.m_83400_() == 0) return;
+        }
         Objective kills = board.m_83477_(KILLS_OBJECTIVE);
         if (kills == null) return;
 
@@ -56,7 +63,9 @@ public final class TeamScoreboardHud {
         int titleHeight = 19;
         int headerHeight = 14;
         int height = titleHeight + headerHeight + rows.size() * rowHeight + 6;
-        int x = event.getWindow().m_85445_() - width - 8;
+        int x = AuroraScoreboardConfig.isLeftSide()
+                ? 8
+                : event.getWindow().m_85445_() - width - 8;
         int y = 8;
         if (x < 0) x = 0;
 

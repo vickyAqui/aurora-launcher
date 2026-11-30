@@ -4,10 +4,13 @@ import com.aurora.totem.registry.ModParticles;
 import com.aurorastudios.vicky.pronouns.PronounCommand;
 import com.aurorastudios.vicky.pronouns.PronounNetwork;
 import com.aurorastudios.vicky.pronouns.PronounStorage;
+import com.aurorastudios.vicky.scoreboard.AuroraScoreboardKeys;
 import com.aurorastudios.vicky.scoreboard.TeamScoreboardHud;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -37,6 +40,7 @@ public final class AuroraVicky {
 
     public AuroraVicky() {
         LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.5) ===");
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(AuroraScoreboardKeys::register);
         ModParticles.PARTICLES.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         // The channel must be created during mod construction, before the
@@ -49,6 +53,7 @@ public final class AuroraVicky {
         forgeBus.addListener(AuroraVicky::onPlayerLogin);
         forgeBus.addListener(AuroraVicky::onServerStopping);
         forgeBus.addListener(TeamScoreboardHud::onRender);
+        forgeBus.addListener(AuroraScoreboardKeys::onTick);
     }
 
     private static void registerCommands(RegisterCommandsEvent event) {

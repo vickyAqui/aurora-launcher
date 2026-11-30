@@ -3,6 +3,7 @@
 
 const KILLS_OBJ = 'aurora_kills'
 const ELIMS_OBJ = 'aurora_elims'
+const ENABLED_OBJ = 'aurora_enabled'
 const TITLE = 'Arkanis Corrida'
 
 const TEAMS = [
@@ -23,6 +24,11 @@ function ensureScoreboard(server) {
   }
   if (!board.getObjective(ELIMS_OBJ)) {
     server.runCommandSilent(`scoreboard objectives add ${ELIMS_OBJ} dummy "Fantasmas"`)
+  }
+  if (!board.getObjective(ENABLED_OBJ)) {
+    server.runCommandSilent(`scoreboard objectives add ${ENABLED_OBJ} dummy "Painel de times"`)
+    // So na primeira criacao: ligado por padrao.
+    server.runCommandSilent(`scoreboard players set global ${ENABLED_OBJ} 1`)
   }
 
   // O cliente esconde esta sidebar vanilla e desenha o painel estilizado.
