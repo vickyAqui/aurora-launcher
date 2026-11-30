@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="aurora_sounds_client"
+version="1.0.0"
+displayName="Aurora Sounds Client"
+description='''
+Recebe os sons custom da Aurora enviados pela host e toca direto no OpenAL.
+Nao usa resource pack, nao grava arquivos no cliente e nao registra sound events.
+Aceita tambem /playsound aurora_mortis:<id> master @a.
+'''
+
+[[mixins]]
+config="aurora_sounds_client.mixins.json"
+
+[[dependencies.aurora_sounds_client]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.aurora_sounds_client]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="CLIENT"

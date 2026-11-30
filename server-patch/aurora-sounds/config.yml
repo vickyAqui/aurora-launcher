@@ -1,0 +1,9 @@
+# Painel Aurora Admin: o plugin consulta uma fila de comandos e busca os .ogg
+# temporariamente la. A host e o unico lugar onde os audios ficam salvos.
+panel-base: https://aurora-admin-0gu0.onrender.com
+
+# Mesmo valor de AURORA_SOUNDS_HOST_TOKEN no painel.
+panel-token: change-me
+
+# Intervalo entre consultas ao painel, em segundos.
+poll-seconds: 5
