@@ -149,8 +149,8 @@ function handleDeath(event) {
 }
 
 EntityEvents.death(handleDeath)
-try { LivingEntityEvents.death(handleDeath) } catch (e) {}
-try { PlayerEvents.death(handleDeath) } catch (e) {}
+try { if (typeof LivingEntityEvents !== 'undefined' && LivingEntityEvents.death) LivingEntityEvents.death(handleDeath) } catch (e) {}
+try { if (typeof PlayerEvents !== 'undefined' && PlayerEvents.death) PlayerEvents.death(handleDeath) } catch (e) {}
 
 // Comandos uteis para o admin (vanilla):
 //   /team join azul <jogador>
