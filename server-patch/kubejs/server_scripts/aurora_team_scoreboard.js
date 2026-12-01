@@ -51,9 +51,12 @@ ServerEvents.loaded(event => {
   ensureScoreboard(event.server)
 })
 
-setInterval(() => {
-  ensureScoreboard(Utils.getServer())
-}, 100)
+let auroraScoreboardTick = 0
+ServerEvents.tick(event => {
+  auroraScoreboardTick++
+  if (auroraScoreboardTick % 100 !== 0) return
+  ensureScoreboard(event.server)
+})
 
 function teamIdOf(server, entity) {
   if (!entity) return null
