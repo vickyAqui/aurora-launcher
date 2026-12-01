@@ -58,50 +58,91 @@ ServerEvents.tick(event => {
   ensureScoreboard(event.server)
 })
 
+function asName(entity) {
+  if (!entity) return ''
+  try {
+    if (entity.username) return String(entity.username)
+    if (entity.name && typeof entity.name === 'string') return String(entity.name)
+    if (entity.getName) {
+      const n = entity.getName()
+      if (n && n.getString) return String(n.getString())
+      return String(n)
+    }
+  } catch (e) {}
+  return ''
+}
+
 function teamIdOf(server, entity) {
   if (!entity) return null
   try {
     // KubeJS player/entity wrappers
     let id = ''
-    if (entity.teamId) id = String(entity.teamId)
-    else if (entity.team && entity.team.id) id = String(entity.team.id)
-    else if (entity.getTeamId) id = String(entity.getTeamId())
-    id = id.toLowerCase()
+    try { if (entity.teamId) id = String(entity.teamId) } catch (e) {}
+    try { if (!id && entity.team && entity.team.id) id = String(entity.team.id) } catch (e) {}
+    try { if (!id && entity.getTeamId) id = String(entity.getTeamId()) } catch (e) {}
+    try { if (!id && entity.team && entity.team.getName) id = String(entity.team.getName()) } catch (e) {}
+    id = String(id || '').toLowerCase()
     if (TEAM_IDS.indexOf(id) >= 0) return id
 
     // Fallback por nome no scoreboard (mais confiavel para players)
-    const name = entity.username || entity.name || (entity.getName ? String(entity.getName().getString()) : '')
+    const name = asName(entity)
     if (!name || !server || !server.scoreboard) return null
     const team = server.scoreboard.getPlayersTeam ? server.scoreboard.getPlayersTeam(String(name)) : null
-    const tid = team ? String(team.name || team.id || '').toLowerCase() : ''
+    let tid = ''
+    try { if (team && team.getName) tid = String(team.getName()) } catch (e) {}
+    try { if (!tid && team && team.name) tid = String(team.name) } catch (e) {}
+    try { if (!tid && team && team.id) tid = String(team.id) } catch (e) {}
+    tid = String(tid || '').toLowerCase()
     return TEAM_IDS.indexOf(tid) >= 0 ? tid : null
   } catch (e) {
     return null
   }
 }
 
-EntityEvents.death(event => {
-  const server = Utils.getServer()
-  if (!server) return
-
-  const victimTeam = teamIdOf(server, event.entity)
-  if (victimTeam) {
-    server.runCommandSilent(`scoreboard players add ${victimTeam} ${ELIMS_OBJ} 1`)
-  }
-
-  let killer = null
+function handleDeath(event) {
   try {
-    const src = event.source
-    killer = src ? (src.actual || src.player || (src.getEntity ? src.getEntity() : null) || (src.getPlayer ? src.getPlayer() : null)) : null
+    const server = Utils.getServer() || (event && event.server)
+    if (!server) return
+    const ent = event && event.entity
+    if (!ent) return
+    // loga mortes de player para diagnostico; evita spam de mobs
+    const isPlayer = !!(ent.isPlayer && ent.isPlayer()) || !!ent.player || String(ent.type || '').contains('player')
+    const victimName = asName(ent)
+    const victimTeam = teamIdOf(server, ent)
+
+    let killer = null
+    try {
+      const src = event.source
+      if (src) {
+        try { killer = src.actual } catch (e) {}
+        try { if (!killer && src.player) killer = src.player } catch (e) {}
+        try { if (!killer && src.getActual) killer = src.getActual() } catch (e) {}
+        try { if (!killer && src.getPlayer) killer = src.getPlayer() } catch (e) {}
+        try { if (!killer && src.getEntity) killer = src.getEntity() } catch (e) {}
+      }
+    } catch (e) {}
+    const killerTeam = teamIdOf(server, killer)
+    const killerName = asName(killer)
+
+    if (isPlayer || victimTeam || killerTeam) {
+      console.info(`[aurora-scoreboard] death victim=${victimName || ent.type || '?'} team=${victimTeam || '-'} killer=${killerName || '-'} killerTeam=${killerTeam || '-'}`)
+    }
+
+    if (victimTeam) {
+      server.runCommandSilent(`scoreboard players add ${victimTeam} ${ELIMS_OBJ} 1`)
+    }
+    if (killerTeam && killerTeam !== victimTeam) {
+      server.runCommandSilent(`scoreboard players add ${killerTeam} ${KILLS_OBJ} 1`)
+      console.info(`[aurora-scoreboard] kill +1 para ${killerTeam} (vitima: ${victimTeam || 'sem-time'})`)
+    }
   } catch (e) {
-    killer = null
+    console.error(`[aurora-scoreboard] erro no death handler: ${e}`)
   }
-  const killerTeam = teamIdOf(server, killer)
-  if (killerTeam && killerTeam !== victimTeam) {
-    server.runCommandSilent(`scoreboard players add ${killerTeam} ${KILLS_OBJ} 1`)
-    console.log(`[aurora-scoreboard] kill +1 para ${killerTeam} (vitima: ${victimTeam || 'sem-time'})`)
-  }
-})
+}
+
+EntityEvents.death(handleDeath)
+try { LivingEntityEvents.death(handleDeath) } catch (e) {}
+try { PlayerEvents.death(handleDeath) } catch (e) {}
 
 // Comandos uteis para o admin (vanilla):
 //   /team join azul <jogador>
