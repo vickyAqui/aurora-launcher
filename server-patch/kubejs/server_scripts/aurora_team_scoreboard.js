@@ -101,18 +101,25 @@ function teamIdOf(server, entity) {
 
 function handleDeath(event) {
   try {
-    const server = Utils.getServer() || (event && event.server)
-    if (!server) return
-    const ent = event && event.entity
-    if (!ent) return
-    // loga mortes de player para diagnostico; evita spam de mobs
-    const isPlayer = !!(ent.isPlayer && ent.isPlayer()) || !!ent.player || String(ent.type || '').contains('player')
-    const victimName = asName(ent)
-    const victimTeam = teamIdOf(server, ent)
+    var mc = null
+    try { mc = Utils.getServer() } catch (e) {}
+    try { if (!mc && event && event.server) mc = event.server } catch (e) {}
+    if (!mc) return
 
-    let killer = null
+    var ent = event && event.entity
+    if (!ent) return
+
+    var isPlayer = false
+    try { isPlayer = !!(ent.isPlayer && ent.isPlayer()) } catch (e) {}
+    try { if (!isPlayer && ent.player) isPlayer = true } catch (e) {}
+    try { if (!isPlayer) isPlayer = String(ent.type || '').indexOf('player') >= 0 } catch (e) {}
+
+    var victimName = asName(ent)
+    var victimTeam = teamIdOf(mc, ent)
+
+    var killer = null
     try {
-      const src = event.source
+      var src = event.source
       if (src) {
         try { killer = src.actual } catch (e) {}
         try { if (!killer && src.player) killer = src.player } catch (e) {}
@@ -121,22 +128,23 @@ function handleDeath(event) {
         try { if (!killer && src.getEntity) killer = src.getEntity() } catch (e) {}
       }
     } catch (e) {}
-    const killerTeam = teamIdOf(server, killer)
-    const killerName = asName(killer)
+
+    var killerTeam = teamIdOf(mc, killer)
+    var killerName = asName(killer)
 
     if (isPlayer || victimTeam || killerTeam) {
-      console.info(`[aurora-scoreboard] death victim=${victimName || ent.type || '?'} team=${victimTeam || '-'} killer=${killerName || '-'} killerTeam=${killerTeam || '-'}`)
+      console.info('[aurora-scoreboard] death victim=' + (victimName || ent.type || '?') + ' team=' + (victimTeam || '-') + ' killer=' + (killerName || '-') + ' killerTeam=' + (killerTeam || '-'))
     }
 
     if (victimTeam) {
-      server.runCommandSilent(`scoreboard players add ${victimTeam} ${ELIMS_OBJ} 1`)
+      mc.runCommandSilent('scoreboard players add ' + victimTeam + ' ' + ELIMS_OBJ + ' 1')
     }
     if (killerTeam && killerTeam !== victimTeam) {
-      server.runCommandSilent(`scoreboard players add ${killerTeam} ${KILLS_OBJ} 1`)
-      console.info(`[aurora-scoreboard] kill +1 para ${killerTeam} (vitima: ${victimTeam || 'sem-time'})`)
+      mc.runCommandSilent('scoreboard players add ' + killerTeam + ' ' + KILLS_OBJ + ' 1')
+      console.info('[aurora-scoreboard] kill +1 para ' + killerTeam + ' (vitima: ' + (victimTeam || 'sem-time') + ')')
     }
   } catch (e) {
-    console.error(`[aurora-scoreboard] erro no death handler: ${e}`)
+    console.error('[aurora-scoreboard] erro no death handler: ' + e)
   }
 }
 
