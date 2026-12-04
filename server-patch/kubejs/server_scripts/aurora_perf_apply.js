@@ -1,9 +1,9 @@
 // Aplica configuracoes de performance que aceitam reload, sem reiniciar.
 // Cada comando roda em um tick separado para que um reload nao interrompa os demais.
+// randomTickSpeed removido a pedido (nao forcar).
 var auroraPerfApplyTick = 0
 
 var auroraPerfComandos = [
-    'gamerule randomTickSpeed 3',
     'betterchunkloading setsimdist 1',
     'servercore reload'
 ]
