@@ -35,8 +35,12 @@ jobs:
           comm -23 "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/current.txt" > "$RUNNER_TEMP/missing.txt"
 
           while IFS=$'\t' read -r asset file; do
-            if grep -Fxq "$asset" "$RUNNER_TEMP/missing.txt" && [ -f "$file" ]; then
-              echo "Uploading missing asset: $asset"
+            if [ -f "$file" ]; then
+              if grep -Fxq "$asset" "$RUNNER_TEMP/missing.txt"; then
+                echo "Uploading missing asset: $asset"
+              else
+                echo "Uploading tracked asset: $asset"
+              fi
               gh release upload modpack "$file#$asset" --repo "$GITHUB_REPOSITORY" --clobber
             fi
           done < "$RUNNER_TEMP/assets.tsv"
