@@ -1461,6 +1461,14 @@
       "type": "MOD"
     },
     {
+      "name": "aurorasounds-1.0.0-forge-1.20.1.jar",
+      "path": "mods/",
+      "size": 26934591,
+      "sha1": "1aeaae3311e1b297d316b1d448ccf588fdbba114",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurorasounds-1.0.0-forge-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
       "name": "aurora_mortis_biomes-1.0.3-forge-1.20.1.jar",
       "path": "mods/",
       "size": 19748099,
@@ -1485,10 +1493,18 @@
       "type": "MOD"
     },
     {
+      "name": "aurora_sounds_client-1.0.0.jar",
+      "path": "mods/",
+      "size": 13385,
+      "sha1": "cd60d92206d76bc967788c373cbd54bf010db0ed",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_sounds_client-1.0.0.jar",
+      "type": "MOD"
+    },
+    {
       "name": "aurora_vicky-1.0.5.jar",
       "path": "mods/",
-      "size": 296509,
-      "sha1": "41d76222bde0846e6d5dd6740891142aed27e97f",
+      "size": 312286,
+      "sha1": "52844d8c423dcb96fe9deecb1712e617c47f2bec",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_vicky-1.0.5.jar",
       "type": "MOD"
     },
@@ -3498,14 +3514,6 @@
       "size": 1671805,
       "sha1": "44b5eeec5d9b67d414b49d2f6247fe46244eced4",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/sophisticatedstorage-1.20.1-1.4.35.1613.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "soundtrackplayer-forge-1.0.1+1.20.1.jar",
-      "path": "mods/",
-      "size": 443374,
-      "sha1": "0dd02da3f24ddfcafedf520963e93ae4a3aae337",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/soundtrackplayer-forge-1.0.1%2B1.20.1.jar",
       "type": "MOD"
     },
     {
