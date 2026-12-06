@@ -1,7 +1,7 @@
 // Dano no bioma Gaol of Heretics (mod The Deep Void).
 //
-// Enquanto o jogador estiver em "the_deep_void:gaol_of_heretics" ele perde 2
-// coracoes (4 pontos de vida) a cada 2 segundos. O primeiro dano acontece no
+// Enquanto o jogador estiver em "the_deep_void:gaol_of_heretics" ele perde 4
+// coracoes (8 pontos de vida) a cada 2 segundos. O primeiro dano acontece no
 // exato tick em que ele entra no bioma; se sair e voltar, o contador zera e ele
 // leva o dano de entrada novamente.
 //
@@ -25,7 +25,7 @@ const AURORA_GAOL_BIOMES = [
 ]
 const AURORA_GAOL_CHECK_EVERY_TICKS = 10    // checa a cada 0,5 s
 const AURORA_GAOL_DAMAGE_EVERY_TICKS = 40   // 2 s entre cada dano
-const AURORA_GAOL_DAMAGE_AMOUNT = 4         // 2 coracoes = 4 pontos de vida
+const AURORA_GAOL_DAMAGE_AMOUNT = 8         // 4 coracoes = 8 pontos de vida
 
 const AURORA_GAOL_NBT_INSIDE = 'aurora_gaol_inside'
 const AURORA_GAOL_NBT_LAST = 'aurora_gaol_last_dmg'
@@ -163,7 +163,7 @@ ServerEvents.command(event => {
     var auroraSource = null
 
     try {
-        var auroraInput = String(event.input || '').replace(/^\/+/, '').trim()
+        var auroraInput = String(event.input || '').replace(/^\//, '').trim()
         var auroraPartes = auroraInput.split(/\s+/)
         if (auroraPartes[0].toLowerCase() !== 'auroragaol') return
 
