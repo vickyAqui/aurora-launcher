@@ -8,8 +8,8 @@ ServerEvents.tick(event => {
     // 617 ticks (~30,8 s): intervalo primo evita coincidir com diag/cleanup/locator.
     if (auroraGuardTicks % 617 !== 0) return
     try {
-        event.server.runCommandSilent('betterchunkloading setsimdist 1')
-        console.info('[aurora-chunk-guard] simdist=1 reforcado (viewdist=12)')
+        // DESATIVADO (teste spawn): event.server.runCommandSilent('betterchunkloading setsimdist 1')
+        console.info('[aurora-chunk-guard] reforco de simdist desativado (teste)')
     } catch (e) {
         console.warn('[aurora-chunk-guard] falha: ' + e)
     }

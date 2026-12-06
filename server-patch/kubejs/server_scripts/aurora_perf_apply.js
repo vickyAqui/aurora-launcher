@@ -4,7 +4,7 @@
 var auroraPerfApplyTick = 0
 
 var auroraPerfComandos = [
-    'betterchunkloading setsimdist 1',
+    // 'betterchunkloading setsimdist 1', // DESATIVADO (teste spawn)
     'servercore reload'
 ]
 

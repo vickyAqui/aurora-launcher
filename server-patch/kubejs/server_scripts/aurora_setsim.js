@@ -6,8 +6,8 @@ ServerEvents.tick(event => {
     auroraSetSimTick++
     if (auroraSetSimTick !== 10) return
     try {
-        event.server.runCommandSilent('betterchunkloading setsimdist 1')
-        console.info('[aurora-setsim] executado: /betterchunkloading setsimdist 1')
+        // DESATIVADO (teste spawn): event.server.runCommandSilent('betterchunkloading setsimdist 1')
+        console.info('[aurora-setsim] reforco de simdist desativado (teste)')
     } catch (e) {
         console.warn('[aurora-setsim] falha: ' + e)
     }
