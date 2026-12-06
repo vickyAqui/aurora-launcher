@@ -26,13 +26,16 @@ public final class TeamScoreboardHud {
     private static final String ELIMS_OBJECTIVE = "aurora_elims";
     private static final List<String> ORDER = List.of("azul", "verde", "amarelo", "vermelho");
 
-    private static final int PANEL_BG = 0xDD202029;
-    private static final int PANEL_BORDER = 0xFF8A6A3A;
-    private static final int TITLE_BG = 0xFF8E2E2E;
-    private static final int TITLE_BG_INNER = 0xFFBC4A32;
-    private static final int TITLE_TEXT = 0xFFFFD86B;
-    private static final int HEADER_TEXT = 0xFFA8A8B4;
-    private static final int VALUE_TEXT = 0xFFFFFFFF;
+    private static final int PANEL_BG = 0xB5101016;
+    private static final int PANEL_BG_ALT = 0xC0181822;
+    private static final int PANEL_BORDER = 0x805C5C70;
+    private static final int PANEL_INNER = 0x20FFFFFF;
+    private static final int TITLE_ACCENT = 0xFF7A4FD6;
+    private static final int TITLE_TEXT = 0xFFF2F2F6;
+    private static final int HEADER_TEXT = 0xFFB8B8C6;
+    private static final int VALUE_TEXT = 0xFFF4F4F8;
+    private static final int MUTED_TEXT = 0xFF9A9AA8;
+    private static final int ROW_LINE = 0x25FFFFFF;
 
     private TeamScoreboardHud() {
     }
@@ -58,45 +61,107 @@ public final class TeamScoreboardHud {
         List<Row> rows = buildRows(board, killMap, elimMap);
         if (rows.isEmpty()) return;
 
-        int width = 188;
-        int rowHeight = 18;
-        int titleHeight = 19;
-        int headerHeight = 14;
+        Font font = mc.f_91062_;
+        Component titleComponent = kills.m_83322_();
+        String title = titleComponent == null ? "" : titleComponent.getString().trim();
+        if (title.isBlank()) title = "Aurora";
+
+        int rowHeight = 14;
+        int titleHeight = 18;
+        int headerHeight = 12;
+        int padX = 8;
+        int leftCol = xNameWidth(font, rows);
+        int killsColX = padX + 10 + leftCol + 10;
+        int killsLabel = font.m_92895_("Kills");
+        int killsValueWidth = Math.max(killsLabel, maxKillsWidth(font, rows));
+        int ghostsColX = killsColX + killsValueWidth + 14;
+        int ghostsLabel = font.m_92895_("Elims");
+        int ghostsValueWidth = Math.max(ghostsLabel, maxGhostsWidth(font, rows));
+        int width = ghostsColX + ghostsValueWidth + padX;
+        int minWidth = font.m_92895_(title) + padX * 2 + 8;
+        if (width < minWidth) width = minWidth;
+        if (width < 150) width = 150;
+
         int height = titleHeight + headerHeight + rows.size() * rowHeight + 6;
-        int x = AuroraScoreboardConfig.isLeftSide()
-                ? 8
-                : event.getWindow().m_85445_() - width - 8;
+        int x = AuroraScoreboardConfig.isLeftSide() ? 8 : event.getWindow().m_85445_() - width - 8;
         int y = 8;
-        if (x < 0) x = 0;
+        if (x < 4) x = 4;
 
         GuiGraphics g = event.getGuiGraphics();
-        Font font = mc.f_91062_;
 
         g.m_280509_(x - 1, y - 1, x + width + 1, y + height + 1, PANEL_BORDER);
         g.m_280509_(x, y, x + width, y + height, PANEL_BG);
+        g.m_280509_(x, y, x + width, y + 1, PANEL_INNER);
 
-        Component titleComponent = kills.m_83322_();
-        String title = titleComponent == null ? "" : titleComponent.getString();
-        if (title.isBlank()) title = "Aurora";
-        g.m_280509_(x + 1, y + 1, x + width - 1, y + titleHeight, TITLE_BG);
-        g.m_280509_(x + 3, y + 2, x + width - 3, y + titleHeight - 1, TITLE_BG_INNER);
-        g.m_280056_(font, title, x + width / 2 - font.m_92895_(title) / 2, y + 5, TITLE_TEXT, false);
+        // title
+        g.m_280509_(x, y, x + width, y + titleHeight, PANEL_BG_ALT);
+        g.m_280509_(x, y + titleHeight - 1, x + width, y + titleHeight, TITLE_ACCENT);
+        g.m_280056_(font, title, x + width / 2 - font.m_92895_(title) / 2, y + 5, TITLE_TEXT, true);
 
         int contentY = y + titleHeight;
-        g.m_280509_(x + 4, contentY + headerHeight - 1, x + width - 4, contentY + headerHeight, 0xFF4A4A58);
-        g.m_280056_(font, "Time", x + 12, contentY + 2, HEADER_TEXT, false);
-        g.m_280056_(font, "Kills", x + 84, contentY + 2, HEADER_TEXT, false);
-        g.m_280056_(font, "Fantasmas", x + 118, contentY + 2, HEADER_TEXT, false);
+        g.m_280056_(font, "Time", x + padX + 10, contentY + 2, HEADER_TEXT, false);
+        drawRight(g, font, "Kills", x + killsColX + killsValueWidth, contentY + 2, HEADER_TEXT);
+        g.m_280056_(font, "Elims", x + ghostsColX, contentY + 2, HEADER_TEXT, false);
+        g.m_280509_(x + 5, contentY + headerHeight - 1, x + width - 5, contentY + headerHeight, ROW_LINE);
 
         int rowY = contentY + headerHeight;
-        for (Row row : rows) {
-            g.m_280509_(x + 8, rowY + 2, x + 11, rowY + rowHeight - 3, row.color);
-            g.m_280056_(font, row.name, x + 16, rowY + 4, VALUE_TEXT, false);
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
+            if (i % 2 == 1) {
+                g.m_280509_(x + 2, rowY, x + width - 2, rowY + rowHeight, 0x10FFFFFF);
+            }
+            g.m_280509_(x + 5, rowY + 2, x + 7, rowY + rowHeight - 2, row.color);
+            g.m_280056_(font, trimName(font, row.name, leftCol), x + padX + 10, rowY + 3, VALUE_TEXT, false);
+
             String killsText = Integer.toString(row.kills);
-            g.m_280056_(font, killsText, x + 92 - font.m_92895_(killsText), rowY + 4, VALUE_TEXT, false);
-            drawGhosts(g, font, x + 118, rowY + 3, row.elims, row.color);
+            drawRight(g, font, killsText, x + killsColX + killsValueWidth, rowY + 3, row.kills > 0 ? VALUE_TEXT : MUTED_TEXT);
+
+            drawGhosts(g, font, x + ghostsColX, rowY + 2, row.elims, row.color);
             rowY += rowHeight;
         }
+    }
+
+    private static String trimName(Font font, String name, int maxWidth) {
+        if (font.m_92895_(name) <= maxWidth) return name;
+        String trimmed = name;
+        while (trimmed.length() > 1 && font.m_92895_(trimmed + "...") > maxWidth) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed + "...";
+    }
+
+    private static int xNameWidth(Font font, List<Row> rows) {
+        int w = font.m_92895_("Time");
+        for (Row row : rows) {
+            int rw = font.m_92895_(row.name);
+            if (rw > w) w = rw;
+        }
+        return Math.min(w, 90);
+    }
+
+    private static int maxKillsWidth(Font font, List<Row> rows) {
+        int w = 0;
+        for (Row row : rows) {
+            int rw = font.m_92895_(Integer.toString(row.kills));
+            if (rw > w) w = rw;
+        }
+        return Math.max(w, font.m_92895_("0"));
+    }
+
+    private static int maxGhostsWidth(Font font, List<Row> rows) {
+        int w = 0;
+        for (Row row : rows) {
+            int icons = Math.min(row.elims, 5) * 8;
+            int extra = row.elims > 5 ? font.m_92895_("+" + (row.elims - 5)) + 2 : 0;
+            int total = Math.max(icons, extra > 0 ? icons + extra : icons);
+            if (row.elims <= 0) total = font.m_92895_("-");
+            if (total > w) w = total;
+        }
+        return Math.max(w, font.m_92895_("-"));
+    }
+
+    private static void drawRight(GuiGraphics g, Font font, String text, int rightX, int y, int color) {
+        g.m_280056_(font, text, rightX - font.m_92895_(text), y, color, false);
     }
 
     private static Map<String, Integer> readScores(Scoreboard board, Objective objective) {
@@ -142,18 +207,23 @@ public final class TeamScoreboardHud {
     }
 
     private static void drawGhosts(GuiGraphics g, Font font, int x, int y, int count, int color) {
-        int shown = Math.min(count, 7);
-        for (int i = 0; i < shown; i++) {
-            int gx = x + i * 9;
-            g.m_280509_(gx + 1, y, gx + 6, y + 1, color);
-            g.m_280509_(gx, y + 1, gx + 7, y + 6, color);
-            g.m_280509_(gx + 1, y + 6, gx + 2, y + 8, color);
-            g.m_280509_(gx + 4, y + 6, gx + 5, y + 8, color);
-            g.m_280509_(gx + 1, y + 7, gx + 2, y + 8, 0xFF1B1B22);
-            g.m_280509_(gx + 4, y + 7, gx + 5, y + 8, 0xFF1B1B22);
+        if (count <= 0) {
+            g.m_280056_(font, "-", x, y + 1, MUTED_TEXT, false);
+            return;
         }
-        if (count > 7) {
-            g.m_280056_(font, "+" + (count - 7), x + 63, y + 2, HEADER_TEXT, false);
+        int shown = Math.min(count, 5);
+        for (int i = 0; i < shown; i++) {
+            int gx = x + i * 8;
+            g.m_280509_(gx + 1, y, gx + 5, y + 1, color);
+            g.m_280509_(gx, y + 1, gx + 6, y + 5, color);
+            g.m_280509_(gx, y + 5, gx + 1, y + 7, color);
+            g.m_280509_(gx + 2, y + 5, gx + 4, y + 7, color);
+            g.m_280509_(gx + 5, y + 5, gx + 6, y + 7, color);
+            g.m_280509_(gx + 1, y + 2, gx + 2, y + 4, 0xE0101018);
+            g.m_280509_(gx + 4, y + 2, gx + 5, y + 4, 0xE0101018);
+        }
+        if (count > 5) {
+            g.m_280056_(font, "+" + (count - 5), x + shown * 8 + 2, y + 1, HEADER_TEXT, false);
         }
     }
 
