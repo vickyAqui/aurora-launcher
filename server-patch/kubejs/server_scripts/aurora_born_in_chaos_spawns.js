@@ -31,17 +31,27 @@ var auroraBornSpawnsForgeRegistries = null
 function auroraBornSpawnsBiomeId(level, pos) {
     try {
         var key = level.getBiome(pos).unwrapKey()
-        return key.isPresent() ? String(key.get().location()) : 'minecraft:the_void'
+        if (key.isPresent()) return String(key.get().location())
     } catch (e) {
+        // tenta fallback abaixo
+    }
+    try {
+        // Fallback para ambientes onde unwrapKey() nao se comporta igual.
+        return String(level.getBiome(pos).value())
+    } catch (e2) {
         return ''
     }
 }
 
 function auroraBornSpawnsAllowed(biome) {
+    if (!biome) return false
     for (var i = 0; i < AURORA_BORN_SPAWNS_BIOMES.length; i++) {
         if (biome === AURORA_BORN_SPAWNS_BIOMES[i]) return true
     }
-    return false
+    // Fallback robusto: qualquer bioma do Aurora Mortis cujo id contenha "pesadelo".
+    // Cobre nomes como dominio_do_pesadelo / dominio_de_olhos_do_pesadelo e evita
+    // falso bloqueio se o id exato variar.
+    return biome.indexOf('aurora_mortis:') === 0 && biome.indexOf('pesadelo') !== -1
 }
 
 /** Id de registro da entidade, ex.: "born_in_chaos_v1:cultist". */
