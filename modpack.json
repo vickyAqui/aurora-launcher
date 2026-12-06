@@ -1493,14 +1493,6 @@
       "type": "MOD"
     },
     {
-      "name": "aurora_sounds_client-1.0.0.jar",
-      "path": "mods/",
-      "size": 13385,
-      "sha1": "cd60d92206d76bc967788c373cbd54bf010db0ed",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_sounds_client-1.0.0.jar",
-      "type": "MOD"
-    },
-    {
       "name": "aurora_vicky-1.0.5.jar",
       "path": "mods/",
       "size": 312286,
