@@ -62,9 +62,11 @@ public final class TeamScoreboardHud {
         if (rows.isEmpty()) return;
 
         Font font = mc.f_91062_;
+        // Título vem do displayName do objective (editável por admin no servidor).
+        // Ex.: /scoreboard objectives modify aurora_kills displayname "Times"
         Component titleComponent = kills.m_83322_();
         String title = titleComponent == null ? "" : titleComponent.getString().trim();
-        if (title.isBlank() || title.equalsIgnoreCase("arcanis corrida")) title = "Times";
+        if (title.isBlank()) title = "Times";
 
         int rowHeight = 14;
         int titleHeight = 18;
