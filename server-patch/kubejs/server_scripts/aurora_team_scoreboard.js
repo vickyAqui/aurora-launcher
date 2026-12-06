@@ -31,8 +31,9 @@ function ensureScoreboard(server) {
     server.runCommandSilent(`scoreboard players set global ${ENABLED_OBJ} 1`)
   }
 
-  // O cliente esconde esta sidebar vanilla e desenha o painel estilizado.
-  server.runCommandSilent(`scoreboard objectives setdisplay sidebar ${KILLS_OBJ}`)
+  // Sidebar vanilla desativada: o painel estilizado do cliente (aurora_vicky) já mostra os times.
+  // (Não usar setdisplay sidebar aqui, senão a sidebar da direita volta.)
+  server.runCommandSilent('scoreboard objectives setdisplay sidebar')
 
   for (const team of TEAMS) {
     if (!board.getTeamNames().contains(team.id)) {
