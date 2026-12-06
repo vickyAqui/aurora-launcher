@@ -105,10 +105,16 @@ EntityEvents.checkSpawn((event) => {
                 entity.getClass().getName() + ')')
         }
         var biome = auroraBornSpawnsBiomeId(event.getLevel(), entity.blockPosition())
-        if (auroraBornSpawnsAllowed(biome)) return
+        if (auroraBornSpawnsAllowed(biome)) {
+            if (auroraBornSpawnsChecked <= 10 || auroraBornSpawnsChecked % 200 === 0) {
+                console.info('[aurora-born-spawns] permitido ' + id + ' em ' + biome +
+                    ' (verificados=' + auroraBornSpawnsChecked + ')')
+            }
+            return
+        }
 
         auroraBornSpawnsBlocked++
-        if (auroraBornSpawnsBlocked <= 5 || auroraBornSpawnsBlocked % 100 === 0) {
+        if (auroraBornSpawnsBlocked <= 10 || auroraBornSpawnsBlocked % 100 === 0) {
             console.info('[aurora-born-spawns] bloqueado ' + id + ' em ' + biome +
                 ' (total ' + auroraBornSpawnsBlocked + ')')
         }
