@@ -64,7 +64,7 @@ public final class TeamScoreboardHud {
         Font font = mc.f_91062_;
         Component titleComponent = kills.m_83322_();
         String title = titleComponent == null ? "" : titleComponent.getString().trim();
-        if (title.isBlank()) title = "Aurora";
+        if (title.isBlank() || title.equalsIgnoreCase("arcanis corrida")) title = "Times";
 
         int rowHeight = 14;
         int titleHeight = 18;
