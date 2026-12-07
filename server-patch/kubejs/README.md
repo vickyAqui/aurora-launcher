@@ -7,6 +7,7 @@ Dois scripts de servidor **independentes** (um não interfere no outro):
 | `aurora_mortis_biomes.js` | operadores (OP) | jogador troca de **sub-bioma** dentro do mesmo domínio do mod |
 | `aurora_mortis_fronteira.js` | operadores (OP) e, na travessia entre domínios, quem cruzou | jogador entra, sai ou passa de um domínio do mod para outro |
 | `aurora_born_in_chaos_spawns.js` | — (controle de spawn) | spawn natural de mobs do Born in Chaos |
+| `aurora_born_night.js` | — (controle de horário) | mantém `DimensaoMedo` na meia-noite para o spawn natural do Born in Chaos |
 | `aurora_ajuda.js` | operadores (OP) | jogador usa `/ajuda {motivo}` |
 
 Não alteram o mod nem o modpack: usam o KubeJS que já está no pack.
