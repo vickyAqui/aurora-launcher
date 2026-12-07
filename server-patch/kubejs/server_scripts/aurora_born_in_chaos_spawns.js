@@ -185,6 +185,12 @@ function auroraBornSpawnsStatus() {
 }
 
 function auroraBornSpawnsCommand(source, acao) {
+    // Garante o estado persistente mesmo se o primeiro spawn ainda nao ocorreu.
+    try {
+        auroraBornSpawnsLoadState(source.server)
+    } catch (e) {
+        // segue com o estado em memoria
+    }
     if (acao === 'on') {
         auroraBornSpawnsSaveState(source.server, true)
         auroraBornSpawnsReply(source, '§a[Aurora] Spawn do Born in Chaos restrito ao Pesadelo (ativado).')
@@ -200,6 +206,13 @@ function auroraBornSpawnsCommand(source, acao) {
         auroraBornSpawnsReply(source, '[aurora-born-spawns] Use /bornspawns on|off|status.')
     }
 }
+
+// Carrega o toggle salvo assim que o servidor/scripts ficam prontos.
+ServerEvents.tick((event) => {
+    if (!auroraBornSpawnsStateLoaded) {
+        auroraBornSpawnsLoadState(event.server)
+    }
+})
 
 // Registro normal (para /help e autocomplete após restart).
 ServerEvents.commandRegistry((event) => {
