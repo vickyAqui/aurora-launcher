@@ -11,12 +11,18 @@
 // Como o namespace identifica todos os mobs do mod, não é necessário manter
 // uma lista manual de entidades: mobs novos do mod entram automaticamente.
 //
+// Estado: o toggle fica salvo no persistentData do servidor, então sobrevive a
+// /kubejs reload server_scripts e a restart. O padrão de fábrica é DESLIGADO
+// (spawn normal do mod em qualquer bioma); /bornspawns on restringe ao Pesadelo.
+//
 // Comandos (também funcionam no console do painel, sem a barra):
 //   /bornspawns           mostra o estado, os biomas liberados e os contadores
-//   /bornspawns on|off    reativa/desativa o bloqueio em quente
+//   /bornspawns on        restringe o spawn natural ao bioma de Pesadelo
+//   /bornspawns off       libera o spawn natural do mod em todos os biomas
 
-var AURORA_BORN_SPAWNS_ENABLED = true
+var AURORA_BORN_SPAWNS_ENABLED = false
 var AURORA_BORN_SPAWNS_NAMESPACE = 'born_in_chaos_v1'
+var AURORA_BORN_SPAWNS_NBT = 'aurora_born_spawns_enabled'
 var AURORA_BORN_SPAWNS_BIOMES = [
     'aurora_mortis:dominio_do_pesadelo',
     'aurora_mortis:dominio_de_olhos_do_pesadelo',
@@ -25,8 +31,36 @@ var AURORA_BORN_SPAWNS_BIOMES = [
 
 var auroraBornSpawnsChecked = 0
 var auroraBornSpawnsBlocked = 0
+var auroraBornSpawnsStateLoaded = false
 // Java.loadClass e caro no Rhino; evita repeti-lo em cada spawn natural.
 var auroraBornSpawnsForgeRegistries = null
+
+/** Le o toggle salvo no mundo (uma vez por carga do script). */
+function auroraBornSpawnsLoadState(server) {
+    if (auroraBornSpawnsStateLoaded || !server) return
+    try {
+        var data = server.persistentData
+        if (data.contains(AURORA_BORN_SPAWNS_NBT)) {
+            AURORA_BORN_SPAWNS_ENABLED = data.getBoolean(AURORA_BORN_SPAWNS_NBT)
+        } else {
+            data.putBoolean(AURORA_BORN_SPAWNS_NBT, AURORA_BORN_SPAWNS_ENABLED)
+        }
+    } catch (e) {
+        console.warn('[aurora-born-spawns] nao li o estado persistente: ' + e)
+    }
+    auroraBornSpawnsStateLoaded = true
+}
+
+/** Salva o toggle no mundo para sobreviver a reload/restart. */
+function auroraBornSpawnsSaveState(server, enabled) {
+    AURORA_BORN_SPAWNS_ENABLED = enabled
+    auroraBornSpawnsStateLoaded = true
+    try {
+        if (server) server.persistentData.putBoolean(AURORA_BORN_SPAWNS_NBT, enabled)
+    } catch (e) {
+        console.warn('[aurora-born-spawns] nao salvei o estado persistente: ' + e)
+    }
+}
 
 function auroraBornSpawnsBiomeId(level, pos) {
     try {
@@ -90,6 +124,13 @@ function auroraBornSpawnsIsModMob(id, entity) {
 }
 
 EntityEvents.checkSpawn((event) => {
+    if (!auroraBornSpawnsStateLoaded) {
+        try {
+            auroraBornSpawnsLoadState(event.getLevel().getServer())
+        } catch (e0) {
+            // mantem o padrao ate conseguir ler
+        }
+    }
     if (!AURORA_BORN_SPAWNS_ENABLED) return
     var auroraBornSpawnsCancelar = false
     try {
@@ -136,7 +177,7 @@ function auroraBornSpawnsReply(source, msg) {
 }
 
 function auroraBornSpawnsStatus() {
-    var status = AURORA_BORN_SPAWNS_ENABLED ? '§aATIVO' : '§cDESATIVADO'
+    var status = AURORA_BORN_SPAWNS_ENABLED ? '§aRESTRITO AO PESADELO' : '§eLIBERADO (todos os biomas)'
     return '§6[Aurora] Born in Chaos spawn: ' + status +
         ' §7| namespace: ' + AURORA_BORN_SPAWNS_NAMESPACE +
         ' | verificados: ' + auroraBornSpawnsChecked +
@@ -145,11 +186,11 @@ function auroraBornSpawnsStatus() {
 
 function auroraBornSpawnsCommand(source, acao) {
     if (acao === 'on') {
-        AURORA_BORN_SPAWNS_ENABLED = true
-        auroraBornSpawnsReply(source, '§a[Aurora] Spawn do Born in Chaos restrito ao Pesadelo.')
+        auroraBornSpawnsSaveState(source.server, true)
+        auroraBornSpawnsReply(source, '§a[Aurora] Spawn do Born in Chaos restrito ao Pesadelo (ativado).')
     } else if (acao === 'off') {
-        AURORA_BORN_SPAWNS_ENABLED = false
-        auroraBornSpawnsReply(source, '§e[Aurora] Bloqueio desativado (spawn normal do mod).')
+        auroraBornSpawnsSaveState(source.server, false)
+        auroraBornSpawnsReply(source, '§e[Aurora] Restricao desativada: Born in Chaos nasce em todos os biomas.')
     } else if (acao === 'status' || acao === '') {
         auroraBornSpawnsReply(source, auroraBornSpawnsStatus())
         for (var i = 0; i < AURORA_BORN_SPAWNS_BIOMES.length; i++) {

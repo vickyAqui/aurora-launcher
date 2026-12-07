@@ -11,12 +11,15 @@ Dois scripts de servidor **independentes** (um não interfere no outro):
 
 Não alteram o mod nem o modpack: usam o KubeJS que já está no pack.
 
-O `aurora_born_in_chaos_spawns.js` limita **todos** os mobs do Born in Chaos
-(namespace `born_in_chaos_v1`) ao bioma `aurora_mortis:dominio_do_pesadelo` e a
-suas variações `dominio_de_olhos_do_pesadelo` / `pesadelo`. Fora desses biomas o
-spawn natural é cancelado; spawns de spawners e de ovos de spawn não são
-afetados. O comando `/bornspawns` (alias `/aurorabornspawns`) mostra o estado e o
-bioma liberado; `/bornspawns on|off` alterna o bloqueio em quente.
+O `aurora_born_in_chaos_spawns.js` controla **todos** os mobs do Born in Chaos
+(namespace `born_in_chaos_v1`). Com a restrição **ligada** (`/bornspawns on`),
+eles só nascem em `aurora_mortis:dominio_do_pesadelo` e nas variações
+`dominio_de_olhos_do_pesadelo` / `pesadelo`; fora desses biomas o spawn natural é
+cancelado. Com a restrição **desligada** (`/bornspawns off`, padrão de fábrica),
+o spawn natural do mod volta a valer em qualquer bioma. Spawns de spawners e de
+ovos de spawn nunca são afetados. O comando `/bornspawns` (alias
+`/aurorabornspawns`) mostra o estado e os biomas liberados; `/bornspawns on|off`
+alterna em quente e o estado fica salvo no mundo (sobrevive a reload/restart).
 
 O `aurora_ajuda.js` implementa `/ajuda {motivo}`: qualquer jogador pode pedir
 ajuda e **todos os operadores online** recebem no chat:
