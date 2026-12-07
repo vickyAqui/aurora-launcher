@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 15,
+    "description": "Marca os biomas aurora_mortis como Overworld para o Born in Chaos poder spawnar neles."
+  }
+}
