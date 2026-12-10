@@ -7,7 +7,9 @@ Dois scripts de servidor **independentes** (um não interfere no outro):
 | `aurora_mortis_biomes.js` | operadores (OP) | jogador troca de **sub-bioma** dentro do mesmo domínio do mod |
 | `aurora_mortis_fronteira.js` | operadores (OP) e, na travessia entre domínios, quem cruzou | jogador entra, sai ou passa de um domínio do mod para outro |
 | `aurora_born_in_chaos_spawns.js` | — (controle de spawn) | spawn natural de mobs do Born in Chaos |
+| `aurora_born_world_time.js` | — (ciclo do mundo) | ativa o ciclo de dia/noite do Overworld |
 | `aurora_ajuda.js` | operadores (OP) | jogador usa `/ajuda {motivo}` |
+| `aurora_smartbooks.js` | — (receita) | registra a receita do Livro de Documentos (SmartBooks) |
 | `data/*/loot_tables/` | — (loot) | remove tintas e pergaminhos de magia de todo o loot (baús, mobs e Lootr) |
 
 Não alteram o mod nem o modpack: usam o KubeJS que já está no pack. A pasta
@@ -15,14 +17,19 @@ Não alteram o mod nem o modpack: usam o KubeJS que já está no pack. A pasta
 loot tables dos mods); é independente dos scripts.
 
 O `aurora_born_in_chaos_spawns.js` controla **todos** os mobs do Born in Chaos
-(namespace `born_in_chaos_v1`). Com a restrição **ligada** (`/bornspawns on`),
-eles só nascem em `aurora_mortis:dominio_do_pesadelo` e nas variações
-`dominio_de_olhos_do_pesadelo` / `pesadelo`; fora desses biomas o spawn natural é
-cancelado. Com a restrição **desligada** (`/bornspawns off`, padrão de fábrica),
-o spawn natural do mod volta a valer em qualquer bioma. Spawns de spawners e de
-ovos de spawn nunca são afetados. O comando `/bornspawns` (alias
-`/aurorabornspawns`) mostra o estado e os biomas liberados; `/bornspawns on|off`
-alterna em quente e o estado fica salvo no mundo (sobrevive a reload/restart).
+(namespace `born_in_chaos_v1`). `/bornspawns on` permite spawn somente nos biomas de Pesadelo: os três IDs
+conhecidos e variações/sub-biomas Aurora Mortis cujo ID contém `pesadelo`. Em
+qualquer outro bioma, inclusive Realidade e Caos, o spawn é cancelado. A regra
+cobre spawn natural, spawner e ovo/summon, com uma barreira adicional quando a
+entidade é adicionada ao mundo.
+`/bornspawns off` bloqueia o mod em todos os biomas. `/bornspawns status` mostra
+o estado e os contadores. O comando alterna em quente e o estado fica salvo no
+mundo (sobrevive a reload/restart); o padrão é **somente Pesadelo**.
+
+O script também migra estados antigos para o modo solicitado, sem liberar outros
+biomas. O `aurora_born_world_time.js` ativa as regras `doDaylightCycle` e
+`doDaylightCycle_tc` no Overworld, pois o servidor usa o mod TimeControl: ligar
+apenas a regra vanilla não faz o tempo avançar.
 
 O `aurora_ajuda.js` implementa `/ajuda {motivo}`: qualquer jogador pode pedir
 ajuda e **todos os operadores online** recebem no chat:
@@ -250,6 +257,26 @@ são travessias entre biomas do Mortis.
 - Envio aos OPs por `tellraw` um a um (fallback `player.tell`), que é o caminho
   de chat mais confiável neste servidor; a lista de OPs vem do próprio servidor,
   como no `aurora_mortis_biomes.js`.
+
+## Livro de Documentos (SmartBooks)
+
+O Smart Books é o editor de documentos estilo Word dentro do jogo (títulos,
+subtítulos, parágrafos, modelos, imagens, fontes, cores e sincronização). O
+`aurora_smartbooks.js` só registra a receita, porque o mod ainda não traz uma:
+
+```
+P L P
+L B L
+P L P
+```
+
+`P` = papel, `L` = couro, `B` = livro e pena. O resultado é
+`smartbooks:smart_book` (ID `aurora:smart_book`). Aplicar com
+`/kubejs reload server_scripts`.
+
+Os textos em português ficam no resource pack do launcher
+(`assets/smartbooks/lang/pt_br.json`), não no servidor. Depois de instalar o mod
+no servidor e no cliente, use `/give @s smartbooks:smart_book` para testar.
 
 ## Tintas e pergaminhos de magia fora do loot (baús e mobs)
 

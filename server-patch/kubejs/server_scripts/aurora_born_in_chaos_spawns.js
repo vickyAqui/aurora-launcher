@@ -1,28 +1,23 @@
-// Spawn natural dos mobs do Born in Chaos restrito ao bioma de pesadelo.
+// Controla o spawn natural dos mobs Born in Chaos no servidor.
 //
-// Todos os mobs do mod (namespace `born_in_chaos_v1`, confirmado no mods.toml)
-// podem nascer somente em:
-//   - aurora_mortis:dominio_do_pesadelo
-//   - aurora_mortis:dominio_de_olhos_do_pesadelo
-//   - aurora_mortis:pesadelo
-// Fora desses biomas o spawn natural é cancelado. Spawners, ovos de spawn e
-// spawns vindos de chunks gerados não são afetados: só MobSpawnType.NATURAL.
+// /bornspawns on permite o Born in Chaos somente nos biomas de Pesadelo.
+// /bornspawns off bloqueia o mod em todos os biomas. A regra cobre spawn
+// natural, spawner, ovo/summon e uma barreira na adição da entidade ao mundo.
+// O estado persiste em server.persistentData.
 //
-// Como o namespace identifica todos os mobs do mod, não é necessário manter
-// uma lista manual de entidades: mobs novos do mod entram automaticamente.
-//
-// Estado: o toggle fica salvo no persistentData do servidor, então sobrevive a
-// /kubejs reload server_scripts e a restart. O padrão de fábrica é DESLIGADO
-// (spawn normal do mod em qualquer bioma); /bornspawns on restringe ao Pesadelo.
+// Todos os mobs do mod são reconhecidos pelo namespace/classe; não é necessária
+// uma lista manual, então novas entidades do mod também entram no controle.
+// O padrão é LIGADO: somente Pesadelo.
 //
 // Comandos (também funcionam no console do painel, sem a barra):
-//   /bornspawns           mostra o estado, os biomas liberados e os contadores
-//   /bornspawns on        restringe o spawn natural ao bioma de Pesadelo
-//   /bornspawns off       libera o spawn natural do mod em todos os biomas
+//   /bornspawns           mostra o estado e os contadores
+//   /bornspawns on        permite spawn natural somente no Pesadelo
+//   /bornspawns off       desliga todo spawn natural do Born in Chaos
 
-var AURORA_BORN_SPAWNS_ENABLED = false
+var AURORA_BORN_SPAWNS_ENABLED = true
 var AURORA_BORN_SPAWNS_NAMESPACE = 'born_in_chaos_v1'
-var AURORA_BORN_SPAWNS_NBT = 'aurora_born_spawns_enabled'
+var AURORA_BORN_SPAWNS_NBT = 'aurora_born_spawns_pesadelo_enabled'
+var AURORA_BORN_SPAWNS_LEGACY_NBT = 'aurora_born_spawns_active'
 var AURORA_BORN_SPAWNS_BIOMES = [
     'aurora_mortis:dominio_do_pesadelo',
     'aurora_mortis:dominio_de_olhos_do_pesadelo',
@@ -43,7 +38,14 @@ function auroraBornSpawnsLoadState(server) {
         if (data.contains(AURORA_BORN_SPAWNS_NBT)) {
             AURORA_BORN_SPAWNS_ENABLED = data.getBoolean(AURORA_BORN_SPAWNS_NBT)
         } else {
+            // O comportamento solicitado agora é sempre Pesadelo-only por
+            // padrão; estados das versões com outra semântica não são herdados.
+            AURORA_BORN_SPAWNS_ENABLED = true
             data.putBoolean(AURORA_BORN_SPAWNS_NBT, AURORA_BORN_SPAWNS_ENABLED)
+            if (data.contains(AURORA_BORN_SPAWNS_LEGACY_NBT) ||
+                data.contains('aurora_born_spawns_enabled')) {
+                console.info('[aurora-born-spawns] estado antigo migrado; modo somente Pesadelo ativado')
+            }
         }
     } catch (e) {
         console.warn('[aurora-born-spawns] nao li o estado persistente: ' + e)
@@ -82,9 +84,8 @@ function auroraBornSpawnsAllowed(biome) {
     for (var i = 0; i < AURORA_BORN_SPAWNS_BIOMES.length; i++) {
         if (biome === AURORA_BORN_SPAWNS_BIOMES[i]) return true
     }
-    // Fallback robusto: qualquer bioma do Aurora Mortis cujo id contenha "pesadelo".
-    // Cobre nomes como dominio_do_pesadelo / dominio_de_olhos_do_pesadelo e evita
-    // falso bloqueio se o id exato variar.
+    // Aceita variações/sub-biomas do domínio cujo ID ainda identifica
+    // explicitamente Pesadelo; Realidade, Caos e demais domínios continuam fora.
     return biome.indexOf('aurora_mortis:') === 0 && biome.indexOf('pesadelo') !== -1
 }
 
@@ -128,43 +129,91 @@ EntityEvents.checkSpawn((event) => {
         try {
             auroraBornSpawnsLoadState(event.getLevel().getServer())
         } catch (e0) {
-            // mantem o padrao ate conseguir ler
+            // mantém o padrão ativado até conseguir ler
         }
     }
-    if (!AURORA_BORN_SPAWNS_ENABLED) return
+
     var auroraBornSpawnsCancelar = false
     try {
-        // Só spawn natural do mundo; spawners e chunk gen ficam de fora.
-        if (String(event.getType().name()) !== 'NATURAL') return
+        // Aplica a regra a qualquer motivo de spawn (natural, spawner, estrutura,
+        // ovo/summon quando o Forge expõe o check), não só NATURAL.
+        var spawnType = String(event.getType().name())
         var entity = event.getEntity()
         var id = auroraBornSpawnsEntityId(entity)
         if (!auroraBornSpawnsIsModMob(id, entity)) return
 
         auroraBornSpawnsChecked++
-        if (auroraBornSpawnsChecked <= 3) {
-            console.info('[aurora-born-spawns] detectado ' + id + ' (' +
-                entity.getClass().getName() + ')')
-        }
-        var biome = auroraBornSpawnsBiomeId(event.getLevel(), entity.blockPosition())
-        if (auroraBornSpawnsAllowed(biome)) {
-            if (auroraBornSpawnsChecked <= 10 || auroraBornSpawnsChecked % 200 === 0) {
-                console.info('[aurora-born-spawns] permitido ' + id + ' em ' + biome +
-                    ' (verificados=' + auroraBornSpawnsChecked + ')')
-            }
-            return
-        }
+        var level = event.getLevel()
+        var pos = entity.blockPosition()
 
-        auroraBornSpawnsBlocked++
-        if (auroraBornSpawnsBlocked <= 10 || auroraBornSpawnsBlocked % 100 === 0) {
-            console.info('[aurora-born-spawns] bloqueado ' + id + ' em ' + biome +
-                ' (total ' + auroraBornSpawnsBlocked + ')')
+        var biome = ''
+        try { biome = auroraBornSpawnsBiomeId(level, pos) } catch (e1) {}
+        var permitido = AURORA_BORN_SPAWNS_ENABLED && auroraBornSpawnsAllowed(biome)
+
+        // Marca o cancelamento antes de consultar dados opcionais: falhas no
+        // diagnóstico nunca podem deixar passar mobs fora do Pesadelo.
+        if (!permitido) {
+            auroraBornSpawnsBlocked++
+            auroraBornSpawnsCancelar = true
+            if (auroraBornSpawnsBlocked <= 10 || auroraBornSpawnsBlocked % 100 === 0) {
+                var dimBloqueio = '?'
+                try { dimBloqueio = String(level.dimension().location()) } catch (e2) {}
+                console.info('[aurora-born-spawns] BLOQUEADO ' + id +
+                    ' motivo=' + spawnType + ' dim=' + dimBloqueio +
+                    ' pos=' + pos + ' biome=' + (biome || '?') +
+                    ' modo=' + (AURORA_BORN_SPAWNS_ENABLED ? 'somente_Pesadelo' : 'off') +
+                    ' total=' + auroraBornSpawnsBlocked)
+            }
+        } else if (auroraBornSpawnsChecked <= 20 || auroraBornSpawnsChecked % 200 === 0) {
+            var dimension = '?'
+            var luz = '?'
+            try { dimension = String(level.dimension().location()) } catch (e3) {}
+            try { luz = String(level.getMaxLocalRawBrightness(pos)) } catch (e4) {}
+            console.info('[aurora-born-spawns] PERMITIDO ' + id +
+                ' dim=' + dimension + ' pos=' + pos + ' biome=' + biome +
+                ' luz=' + luz + ' verificados=' + auroraBornSpawnsChecked)
         }
-        auroraBornSpawnsCancelar = true
     } catch (e) {
         console.warn('[aurora-born-spawns] erro no evento: ' + e)
     }
     // Fora do try: cancel() lança exceção de controle do KubeJS.
     if (auroraBornSpawnsCancelar) return event.cancel()
+})
+
+// Última barreira para fontes que não passam pelo checkSpawn (por exemplo,
+// spawn egg ou summon). Também impede que BiC fora do Pesadelo seja adicionado
+// ao mundo caso algum mod contorne o check de posição.
+EntityEvents.spawned((event) => {
+    if (!auroraBornSpawnsStateLoaded) {
+        try {
+            auroraBornSpawnsLoadState(event.getLevel().getServer())
+        } catch (e0) {
+            // mantém o modo seguro: somente Pesadelo
+        }
+    }
+
+    var auroraBornSpawnsCancelarAdd = false
+    try {
+        var entity = event.getEntity()
+        var id = auroraBornSpawnsEntityId(entity)
+        if (!auroraBornSpawnsIsModMob(id, entity)) return
+
+        var level = event.getLevel()
+        var pos = entity.blockPosition()
+        var biome = auroraBornSpawnsBiomeId(level, pos)
+        if (!AURORA_BORN_SPAWNS_ENABLED || !auroraBornSpawnsAllowed(biome)) {
+            auroraBornSpawnsCancelarAdd = true
+            var dimension = '?'
+            try { dimension = String(level.dimension().location()) } catch (e1) {}
+            console.info('[aurora-born-spawns] BLOQUEADO_ADD ' + id +
+                ' dim=' + dimension + ' pos=' + pos + ' biome=' + (biome || '?') +
+                ' modo=' + (AURORA_BORN_SPAWNS_ENABLED ? 'somente_Pesadelo' : 'off'))
+        }
+    } catch (e) {
+        console.warn('[aurora-born-spawns] erro no filtro de adicao: ' + e)
+    }
+    // Fora do try: cancel() lança exceção de controle do KubeJS.
+    if (auroraBornSpawnsCancelarAdd) return event.cancel()
 })
 
 /** Responde ao comando tanto no chat quanto no console do painel. */
@@ -177,8 +226,8 @@ function auroraBornSpawnsReply(source, msg) {
 }
 
 function auroraBornSpawnsStatus() {
-    var status = AURORA_BORN_SPAWNS_ENABLED ? '§aRESTRITO AO PESADELO' : '§eLIBERADO (todos os biomas)'
-    return '§6[Aurora] Born in Chaos spawn: ' + status +
+    var status = AURORA_BORN_SPAWNS_ENABLED ? '§aATIVADO (somente Pesadelo)' : '§cDESATIVADO'
+    return '§6[Aurora] Spawn natural do Born in Chaos: ' + status +
         ' §7| namespace: ' + AURORA_BORN_SPAWNS_NAMESPACE +
         ' | verificados: ' + auroraBornSpawnsChecked +
         ' | bloqueados: ' + auroraBornSpawnsBlocked
@@ -193,15 +242,12 @@ function auroraBornSpawnsCommand(source, acao) {
     }
     if (acao === 'on') {
         auroraBornSpawnsSaveState(source.server, true)
-        auroraBornSpawnsReply(source, '§a[Aurora] Spawn do Born in Chaos restrito ao Pesadelo (ativado).')
+        auroraBornSpawnsReply(source, '§a[Aurora] Born in Chaos ATIVADO somente nos biomas de Pesadelo.')
     } else if (acao === 'off') {
         auroraBornSpawnsSaveState(source.server, false)
-        auroraBornSpawnsReply(source, '§e[Aurora] Restricao desativada: Born in Chaos nasce em todos os biomas.')
+        auroraBornSpawnsReply(source, '§c[Aurora] Spawn natural do Born in Chaos DESATIVADO em todos os biomas.')
     } else if (acao === 'status' || acao === '') {
         auroraBornSpawnsReply(source, auroraBornSpawnsStatus())
-        for (var i = 0; i < AURORA_BORN_SPAWNS_BIOMES.length; i++) {
-            auroraBornSpawnsReply(source, '§7  liberado: ' + AURORA_BORN_SPAWNS_BIOMES[i])
-        }
     } else {
         auroraBornSpawnsReply(source, '[aurora-born-spawns] Use /bornspawns on|off|status.')
     }

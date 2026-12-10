@@ -9,10 +9,10 @@
 //
 // Causa raiz da lua branca: o mod 1.4.1 tem o mixin LevelRendererColorMixin
 // (que troca a textura da lua) compilado no jar, mas ESQUECEU de registrá-lo no
-// bloodmoon.mixins.json. Como a troca e client-side, nao ha como consertar pelo
-// servidor. O CustomSkyboxes, que esta no modpack, recebe comandos do servidor:
-// usamos "customskyboxes set/clear ... moon" com a textura vermelha do proprio
-// Bloodmoon. O comando fica salvo no servidor e e reenviado a quem entrar depois.
+// bloodmoon.mixins.json. O CustomSkyboxes recebe comandos do servidor; usamos
+// "customskyboxes set/clear ... moon" com a arte Amuleto_Raiva, distribuída aos
+// clientes por modpack/kubejs/assets/aurora_bloodmoon. O comando fica salvo no
+// servidor e é reenviado a quem entrar depois.
 //
 // Disparo espontaneo: o BloodmoonManagerProcedure sorteia bloodmoon_chance (padrao
 // 5%) a cada noite. Mantemos esse valor em 0 para a bloodmoon so ocorrer quando
@@ -36,7 +36,7 @@ var auroraBmRestarts = 0
 var auroraBmFxTriggered = false
 var auroraBmMusicPlaying = false
 
-var AURORA_BM_MOON_TEXTURE = 'bloodmoon:textures/entities/bloodmoon.png'
+var AURORA_BM_MOON_TEXTURE = 'aurora_bloodmoon:textures/moon/amuleto_raiva.png'
 
 // Efeito + trilha disparados no inicio da bloodmoon. O stop da trilha e agendado
 // 30 segundos depois (600 ticks) com fade de 2 segundos (40 ticks).

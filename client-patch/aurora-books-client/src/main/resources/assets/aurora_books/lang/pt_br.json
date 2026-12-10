@@ -1,0 +1,21 @@
+{
+  "aurora_books.images.title": "Ilustrações do livro",
+  "aurora_books.images.hint": "Arraste um PNG/JPG para cá ou coloque na pasta de importação.",
+  "aurora_books.images.folder": "Pasta",
+  "aurora_books.images.folder_tip": "Abrir config/aurora_books/imports",
+  "aurora_books.images.folder_opened": "Pasta aberta. Coloque as imagens e clique em Atualizar.",
+  "aurora_books.images.folder_error": "Não foi possível abrir a pasta de importação.",
+  "aurora_books.images.refresh": "Atualizar",
+  "aurora_books.images.refresh_tip": "Procurar imagens novas na pasta",
+  "aurora_books.images.local_detail": "%s x %s - pasta de importação",
+  "aurora_books.images.empty": "Nenhuma imagem ainda. Arraste um PNG/JPG aqui ou use a pasta.",
+  "aurora_books.images.size_error": "Não foi possível ler a imagem. Use PNG/JPG; ela é redimensionada para até 256x256.",
+  "aurora_books.images.bad_file": "Só são aceitos arquivos PNG e JPG.",
+  "aurora_books.images.uploading": "Enviando ilustração...",
+  "aurora_books.images.import": "Importar PNG",
+  "aurora_books.images.upload_failed": "O servidor recusou a imagem. Verifique formato, tamanho e limite da galeria.",
+  "aurora_books.toolbar.font": "Fonte do livro",
+  "aurora_books.toolbar.ink": "Cor da tinta",
+  "aurora_books.toolbar.ink_short": "Tinta",
+  "aurora_books.toolbar.image": "Galeria de ilustrações do livro"
+}

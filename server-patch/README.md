@@ -174,7 +174,13 @@ topo do script.
 
 Aos 30 segundos (600 ticks) o script envia `sotpl stop @a bloodmoon_fury 40`,
 com fade de 2 segundos. Se a bloodmoon terminar antes, o stop é enviado na hora.
-Isso funciona com `/kubejs reload server_scripts`, sem restart.
+
+A lua usa `aurora_bloodmoon:textures/moon/amuleto_raiva.png`, distribuída aos
+clientes em `modpack/kubejs/assets/aurora_bloodmoon/textures/moon/` e declarada
+no `modpack.json`. Após publicar o asset e atualizar o modpack dos jogadores,
+`/kubejs reload server_scripts` reaplica a textura se a bloodmoon estiver ativa;
+se não estiver, ela será usada na próxima ativação. O script atualiza o comando
+CustomSkyboxes sem restart do servidor.
 
 ## Caldeirão Futuro (mod de recursos)
 

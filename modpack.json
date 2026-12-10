@@ -31,6 +31,48 @@
       "type": "FOLDER"
     },
     {
+      "name": "aurora_bloodmoon",
+      "path": "kubejs/assets/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "textures",
+      "path": "kubejs/assets/aurora_bloodmoon/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "moon",
+      "path": "kubejs/assets/aurora_bloodmoon/textures/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "aurora_books",
+      "path": "kubejs/assets/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "font",
+      "path": "kubejs/assets/aurora_books/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "lang",
+      "path": "kubejs/assets/aurora_books/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "licenses",
+      "path": "kubejs/assets/aurora_books/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
       "name": "minecraft",
       "path": "kubejs/assets/",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
@@ -175,6 +217,18 @@
       "type": "FOLDER"
     },
     {
+      "name": "smartbooks",
+      "path": "kubejs/assets/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "lang",
+      "path": "kubejs/assets/smartbooks/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
       "name": "mods",
       "path": "",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
@@ -189,11 +243,99 @@
       "type": "CONFIG"
     },
     {
+      "name": "scholar-client.toml",
+      "path": "config/",
+      "size": 1092,
+      "sha1": "d0126ae7fb0d2f7fe2331155855b2c560eeb5971",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/scholar-client.toml",
+      "type": "CONFIG"
+    },
+    {
+      "name": "scholar-common.toml",
+      "path": "config/",
+      "size": 1500,
+      "sha1": "0822da322bb781baad4e18aba7c806bcb7440620",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/scholar-common.toml",
+      "type": "CONFIG"
+    },
+    {
       "name": "totem_explosion.json",
       "path": "kubejs/assets/alexscaves/particles/",
       "size": 535,
       "sha1": "d67b18bf7769a2b2edd43cbde2edb3cb6fb5914c",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_alexscaves_particles_totem_explosion.json",
+      "type": "CONFIG"
+    },
+    {
+      "name": "amuleto_raiva.png",
+      "path": "kubejs/assets/aurora_bloodmoon/textures/moon/",
+      "size": 2030,
+      "sha1": "e6256f375d0c2cf1dd67a4ae3c574d0a26dd1dce",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_bloodmoon_textures_moon_amuleto_raiva.png",
+      "type": "CONFIG"
+    },
+    {
+      "name": "gothic.json",
+      "path": "kubejs/assets/aurora_books/font/",
+      "size": 182,
+      "sha1": "6513d1aae9066174bc91fb504c4730398e861609",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_gothic.json",
+      "type": "CONFIG"
+    },
+    {
+      "name": "lora-variable.ttf",
+      "path": "kubejs/assets/aurora_books/font/",
+      "size": 212196,
+      "sha1": "2b770fae41c7e1ee781ed458bd3df94e3dc0fce3",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_lora-variable.ttf",
+      "type": "CONFIG"
+    },
+    {
+      "name": "serif.json",
+      "path": "kubejs/assets/aurora_books/font/",
+      "size": 176,
+      "sha1": "8d9ae70e0abff7c4008ccbedaddcbba6bc75b414",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_serif.json",
+      "type": "CONFIG"
+    },
+    {
+      "name": "unifrakturcook-bold.ttf",
+      "path": "kubejs/assets/aurora_books/font/",
+      "size": 42688,
+      "sha1": "58ef3bf17a110a4623a95911a6c1a69e342a28d4",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_unifrakturcook-bold.ttf",
+      "type": "CONFIG"
+    },
+    {
+      "name": "en_us.json",
+      "path": "kubejs/assets/aurora_books/lang/",
+      "size": 1317,
+      "sha1": "0386047369c13e7c16a2a0b2630892736eff4b0b",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_lang_en_us.json",
+      "type": "CONFIG"
+    },
+    {
+      "name": "pt_br.json",
+      "path": "kubejs/assets/aurora_books/lang/",
+      "size": 1408,
+      "sha1": "85f256c2e525c980aa13eb0623e834efa178afac",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_lang_pt_br.json",
+      "type": "CONFIG"
+    },
+    {
+      "name": "OFL-lora.txt",
+      "path": "kubejs/assets/aurora_books/licenses/",
+      "size": 4423,
+      "sha1": "ab2ab106f272cbda28040912339aacc462d87419",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_licenses_OFL-lora.txt",
+      "type": "CONFIG"
+    },
+    {
+      "name": "OFL-unifrakturcook.txt",
+      "path": "kubejs/assets/aurora_books/licenses/",
+      "size": 4413,
+      "sha1": "56d2e819fca5978a69153cf73ce180f60e749b3c",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_licenses_OFL-unifrakturcook.txt",
       "type": "CONFIG"
     },
     {
@@ -1269,6 +1411,14 @@
       "type": "CONFIG"
     },
     {
+      "name": "pt_br.json",
+      "path": "kubejs/assets/smartbooks/lang/",
+      "size": 7443,
+      "sha1": "59ad5cee042cef6347381ffa4fc13dae282a12bd",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_smartbooks_lang_pt_br.json",
+      "type": "CONFIG"
+    },
+    {
       "name": "abyssal_decor_1.20.1_0.11.0_Forge.jar",
       "path": "mods/",
       "size": 11280208,
@@ -1466,6 +1616,14 @@
       "size": 26934591,
       "sha1": "1aeaae3311e1b297d316b1d448ccf588fdbba114",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurorasounds-1.0.0-forge-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "aurora_books-0.1.0.jar",
+      "path": "mods/",
+      "size": 226720,
+      "sha1": "352097ddf3a8146ad020bc309d9be96b2ee58641",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_books-0.1.0.jar",
       "type": "MOD"
     },
     {
@@ -3442,6 +3600,14 @@
       "size": 15202091,
       "sha1": "ff801e939da0f9afc2d96cce4375d8c4bb368533",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/simplyswords-forge-1.56.0-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "smartbooks-forge-1.20.1-1.0-fixed.jar",
+      "path": "mods/",
+      "size": 2554847,
+      "sha1": "417b89d5a4f0a7ce5409330631e83f58a0a594f8",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/smartbooks-forge-1.20.1-1.0-fixed.jar",
       "type": "MOD"
     },
     {

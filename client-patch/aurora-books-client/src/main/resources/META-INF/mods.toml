@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="aurora_books"
+version="0.1.0"
+displayName="Aurora Books"
+authors="Aurora Studios"
+description='''
+Melhora os livros do Scholar com tema, paginação automática, fontes, cores e suporte a ilustrações sincronizadas.
+'''
+
+[[dependencies.aurora_books]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.aurora_books]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.aurora_books]]
+modId="scholar"
+mandatory=true
+versionRange="[1.1.9,)"
+ordering="AFTER"
+side="BOTH"

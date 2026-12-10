@@ -1,0 +1,21 @@
+{
+  "aurora_books.images.title": "Book illustrations",
+  "aurora_books.images.hint": "Drag a PNG/JPG here, or drop it in the import folder.",
+  "aurora_books.images.folder": "Folder",
+  "aurora_books.images.folder_tip": "Open config/aurora_books/imports",
+  "aurora_books.images.folder_opened": "Import folder opened. Add images and click Refresh.",
+  "aurora_books.images.folder_error": "Could not open the import folder.",
+  "aurora_books.images.refresh": "Refresh",
+  "aurora_books.images.refresh_tip": "Rescan the import folder",
+  "aurora_books.images.local_detail": "%s x %s - import folder",
+  "aurora_books.images.empty": "No images yet. Drop a PNG/JPG here or use the import folder.",
+  "aurora_books.images.size_error": "Could not read the image. Use PNG/JPG; it is resized to fit 256x256.",
+  "aurora_books.images.bad_file": "Only PNG and JPG images are accepted.",
+  "aurora_books.images.uploading": "Uploading illustration...",
+  "aurora_books.images.import": "Import PNG",
+  "aurora_books.images.upload_failed": "The server rejected the image. Check its format, size, and gallery limit.",
+  "aurora_books.toolbar.font": "Book font",
+  "aurora_books.toolbar.ink": "Ink colour",
+  "aurora_books.toolbar.ink_short": "Ink",
+  "aurora_books.toolbar.image": "Book illustration gallery"
+}
