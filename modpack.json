@@ -2765,6 +2765,14 @@
       "type": "MOD"
     },
     {
+      "name": "immersivemessages-forge-1.0.18-1.20.1.jar",
+      "path": "mods/",
+      "size": 1462072,
+      "sha1": "61ce58279c764ab212ee816a6d66fc26dd6a8ba3",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/immersivemessages-forge-1.0.18-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
       "name": "immersivepaintings-exposure-1.0.0.jar",
       "path": "mods/",
       "size": 36958,
