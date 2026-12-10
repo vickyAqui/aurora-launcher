@@ -128,6 +128,25 @@ describe('prepareMods', () => {
     expect(existsSync(path.join(modsDir, 'my-pack'))).toBe(true)
   })
 
+  it('removes kubejs resource files with uppercase paths, which KubeJS rejects', async () => {
+    const bad = path.join(gameDir, 'kubejs/assets/aurora_books/licenses/OFL-lora.txt')
+    // Different stem on purpose: Windows cannot hold OFL-lora.txt and ofl-lora.txt side by side.
+    const good = path.join(gameDir, 'kubejs/assets/aurora_books/licenses/ofl-unifrakturcook.txt')
+    const outside = path.join(gameDir, 'KEEP-TOP.txt')
+    for (const file of [bad, good, outside]) {
+      mkdirSync(path.dirname(file), { recursive: true })
+      writeFileSync(file, 'license')
+    }
+    respondWith(manifestOf(modEntry('a.jar')))
+    const { prepareMods } = await loadHandler()
+
+    await prepareMods(SLUG)
+
+    expect(existsSync(bad)).toBe(false)
+    expect(existsSync(good)).toBe(true)
+    expect(existsSync(outside)).toBe(true)
+  })
+
   it('refuses to launch and touches nothing when the modpack cannot be reached', async () => {
     writeJar(path.join(modsDir, 'stale.jar'))
     writeJar(path.join(gameDir, 'stray.jar'))

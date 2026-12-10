@@ -341,19 +341,19 @@
       "type": "CONFIG"
     },
     {
-      "name": "OFL-lora.txt",
+      "name": "ofl-lora.txt",
       "path": "kubejs/assets/aurora_books/licenses/",
       "size": 4423,
       "sha1": "ab2ab106f272cbda28040912339aacc462d87419",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_licenses_OFL-lora.txt",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_licenses_ofl-lora.txt",
       "type": "CONFIG"
     },
     {
-      "name": "OFL-unifrakturcook.txt",
+      "name": "ofl-unifrakturcook.txt",
       "path": "kubejs/assets/aurora_books/licenses/",
       "size": 4413,
       "sha1": "56d2e819fca5978a69153cf73ce180f60e749b3c",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_licenses_OFL-unifrakturcook.txt",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_licenses_ofl-unifrakturcook.txt",
       "type": "CONFIG"
     },
     {

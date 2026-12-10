@@ -263,6 +263,50 @@ function pruneForeignMods(manifest: IModpackManifest, slug: string = DEFAULT_PRO
   return removed
 }
 
+/**
+ * KubeJS rejects any file under `kubejs/assets` or `kubejs/data` whose path contains uppercase
+ * letters ("Invalid file name: Uppercase 'O' in kubejs/assets/...") and blocks the game from
+ * starting. The modpack shipped two license files like that (`OFL-*.txt`); renaming them in the
+ * manifest does not remove the old copies already on players' disks (the eml-lib cleaner is
+ * disabled), so sweep any such file out of the KubeJS resource folders before launch. Player
+ * resource packs live outside `kubejs/`, so nothing of theirs is touched.
+ */
+function pruneInvalidKubeJSFiles(slug: string = DEFAULT_PROFILE.slug): number {
+  const gameDir = getGameDir(slug)
+  let removed = 0
+
+  for (const folder of ['assets', 'data']) {
+    const root = path.join(gameDir, 'kubejs', folder)
+    if (!fs.existsSync(root)) continue
+
+    const walk = (dir: string, rel: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        const entryRel = rel ? `${rel}/${entry.name}` : entry.name
+        if (entry.isDirectory()) {
+          walk(full, entryRel)
+        } else if (entry.isFile() && /[A-Z]/.test(entryRel)) {
+          try {
+            fs.rmSync(full, { force: true })
+            removed++
+            logger.log(`Removed invalid KubeJS file (uppercase path): ${path.relative(gameDir, full)}`)
+          } catch (err) {
+            logger.error(`Failed to remove invalid KubeJS file ${full}:`, err)
+          }
+        }
+      }
+    }
+
+    try {
+      walk(root, '')
+    } catch (err) {
+      logger.error(`Failed to scan KubeJS folder ${root}:`, err)
+    }
+  }
+
+  return removed
+}
+
 export interface IPreparedMods {
   /** Manifest to hand to `eml-lib`. Not optional: a launch either gets one or does not launch. */
   manifest: IModpackManifest
@@ -283,6 +327,7 @@ export async function prepareMods(slug: string = DEFAULT_PROFILE.slug): Promise<
 
   migrateStrayMods(manifest, slug)
   pruneForeignMods(manifest, slug)
+  pruneInvalidKubeJSFiles(slug)
 
   return { manifest: buildLaunchManifest(manifest, readChoices(slug)) }
 }
