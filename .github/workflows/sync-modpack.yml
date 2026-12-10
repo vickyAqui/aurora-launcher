@@ -34,6 +34,17 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[].name' | sort -u > "$RUNNER_TEMP/current.txt"
           comm -23 "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/current.txt" > "$RUNNER_TEMP/missing.txt"
 
+          # GitHub asset names are case-insensitive: a renamed asset (OFL-lora.txt -> ofl-lora.txt)
+          # cannot upload while its uppercase stale copy exists, and --clobber only matches the
+          # exact name. Delete every existing asset matching an expected name case-insensitively
+          # but not exactly, before the upload loop.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[] | "\(.name)\t\(.id)"' > "$RUNNER_TEMP/current_ids.tsv"
+          node -e "const fs=require('fs');const expected=new Set(fs.readFileSync(process.env.RUNNER_TEMP+'/expected.txt','utf8').trim().split('\n'));for(const line of fs.readFileSync(process.env.RUNNER_TEMP+'/current_ids.tsv','utf8').trim().split('\n')){if(!line)continue;const [name,id]=line.split('\t');if(!expected.has(name)&&[...expected].some((e)=>e.toLowerCase()===name.toLowerCase()))console.log(id+'\t'+name)}" > "$RUNNER_TEMP/stale_variants.tsv"
+          while IFS=$'\t' read -r asset_id asset_name; do
+            echo "Deleting stale case-variant asset: $asset_name"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
+          done < "$RUNNER_TEMP/stale_variants.tsv"
+
           while IFS=$'\t' read -r asset file; do
             if [ -f "$file" ]; then
               if grep -Fxq "$asset" "$RUNNER_TEMP/missing.txt"; then
