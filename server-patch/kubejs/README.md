@@ -8,8 +8,11 @@ Dois scripts de servidor **independentes** (um não interfere no outro):
 | `aurora_mortis_fronteira.js` | operadores (OP) e, na travessia entre domínios, quem cruzou | jogador entra, sai ou passa de um domínio do mod para outro |
 | `aurora_born_in_chaos_spawns.js` | — (controle de spawn) | spawn natural de mobs do Born in Chaos |
 | `aurora_ajuda.js` | operadores (OP) | jogador usa `/ajuda {motivo}` |
+| `data/*/loot_tables/chests/` | — (loot) | remove as tintas do Iron's Spellbooks do loot de baús, inclusive Lootr |
 
-Não alteram o mod nem o modpack: usam o KubeJS que já está no pack.
+Não alteram o mod nem o modpack: usam o KubeJS que já está no pack. A pasta
+`data/` é carregada pelo KubeJS como datapack de prioridade alta (sobrescreve as
+loot tables dos mods); é independente dos scripts.
 
 O `aurora_born_in_chaos_spawns.js` controla **todos** os mobs do Born in Chaos
 (namespace `born_in_chaos_v1`). Com a restrição **ligada** (`/bornspawns on`),
@@ -247,6 +250,118 @@ são travessias entre biomas do Mortis.
 - Envio aos OPs por `tellraw` um a um (fallback `player.tell`), que é o caminho
   de chat mais confiável neste servidor; a lista de OPs vem do próprio servidor,
   como no `aurora_mortis_biomes.js`.
+
+## Tintas do Iron's Spellbooks fora dos baús (Lootr)
+
+O Lootr gera o conteúdo de cada baú usando a **mesma loot table original** do
+baú, e o Iron's Spellbooks instala Global Loot Modifiers que injetam as tabelas
+`irons_spellbooks:chests/additional_*_loot` em loot tables vanilla. Como o Lootr
+consulta a tabela pelo ID original, esses modificadores também valem nos baús
+dele. Por isso não basta filtrar a interface do Lootr: é preciso tirar as tintas
+das loot tables de baú.
+
+Foram copiadas **34 loot tables de baú** (Iron's, Traveloptics, GTBC's Geomancy
+Plus e Alshanex Familiars) para `data/` e, em cada uma, removidas apenas as
+entradas que dão tinta (`..._ink`). O resto do loot continua igual.
+
+Detalhes da edição:
+
+- pools que só tinham tinta foram removidos;
+- em pools mistos, a entrada de tinta virou `minecraft:empty` com o mesmo
+  `weight`, preservando a probabilidade das outras entradas;
+- tabelas que não declaravam `type` continuam sem `type` (não são forçadas a
+  `minecraft:chest`);
+- as tabelas `irons_spellbooks:magic_items/*_ink` **não** foram tocadas. Elas
+  também são usadas por loot tables de entidades, então os mobs continuam
+  dropando tintas.
+
+A exceção de tinta direta é
+`irons_spellbooks:chests/impaled_icebreaker/captain_quarters`, que coloca
+`irons_spellbooks:epic_ink` sem passar por `magic_items`; essa entrada também foi
+removida.
+
+Tabelas sobrescritas (34 arquivos em `<servidor>/kubejs/data/`):
+
+```
+alshanex_familiars/loot_tables/chests/origin_island/cartography.json
+alshanex_familiars/loot_tables/chests/origin_island/sub_tables/writing.json
+alshanex_familiars/loot_tables/chests/origin_island/workshop/scrolls.json
+gtbcs_geomancy_plus/loot_tables/chests/geomancer_tower/geomancer_basic_storage.json
+gtbcs_geomancy_plus/loot_tables/chests/geomancer_tower/geomancer_treasure_storage.json
+irons_spellbooks/loot_tables/chests/additional_ancient_city_loot.json
+irons_spellbooks/loot_tables/chests/additional_end_city_loot.json
+irons_spellbooks/loot_tables/chests/additional_generic_loot.json
+irons_spellbooks/loot_tables/chests/additional_good_loot.json
+irons_spellbooks/loot_tables/chests/additional_library_loot.json
+irons_spellbooks/loot_tables/chests/additional_treasure_loot.json
+irons_spellbooks/loot_tables/chests/bookshelf_loot.json
+irons_spellbooks/loot_tables/chests/citadel/citadel_vault.json
+irons_spellbooks/loot_tables/chests/evoker_fort.json
+irons_spellbooks/loot_tables/chests/filler_storage_loot.json
+irons_spellbooks/loot_tables/chests/generic_magic_treasure.json
+irons_spellbooks/loot_tables/chests/ice_spider_den/dungeon.json
+irons_spellbooks/loot_tables/chests/ice_spider_den/spawner_reward.json
+irons_spellbooks/loot_tables/chests/impaled_icebreaker/captain_quarters.json
+irons_spellbooks/loot_tables/chests/magic_bookshelf_loot.json
+irons_spellbooks/loot_tables/chests/mangrove_hut.json
+irons_spellbooks/loot_tables/chests/priest_house.json
+irons_spellbooks/loot_tables/chests/pyromancer_tower/pyromancer_basic_storage.json
+irons_spellbooks/loot_tables/chests/pyromancer_tower/pyromancer_supplies.json
+irons_spellbooks/loot_tables/chests/trial_chambers/additional_ominous_vault_loot.json
+irons_spellbooks/loot_tables/chests/trial_chambers/additional_regular_vault_loot.json
+irons_spellbooks/loot_tables/chests/trial_chambers/additional_trial_chest_loot.json
+traveloptics/loot_tables/chests/aqua_mage_tower/aqua_mage_basic_storage.json
+traveloptics/loot_tables/chests/aqua_mage_tower/aqua_mage_treasure_storage.json
+traveloptics/loot_tables/chests/void_cathedral/hidden_treasure_place.json
+traveloptics/loot_tables/chests/void_cathedral/library_higher_basic.json
+traveloptics/loot_tables/chests/void_cathedral/library_higher_treasure.json
+traveloptics/loot_tables/chests/void_cathedral/library_lower_basic.json
+traveloptics/loot_tables/chests/void_cathedral/library_lower_treasure.json
+```
+
+O que **não** muda:
+
+- tintas continuam caindo de **mobs** (loot tables de entidades e
+  `magic_items/*_ink` não foram tocadas);
+- receitas, mesa de inscrição, caldeirão do alquimista, criação e comandos
+  continuam normais;
+- o resto do loot dos baús (essências, pergaminhos, runas, curios, etc.)
+  continua igual; só as entradas de tinta somem.
+
+### Instalação e aplicação
+
+1. Copie a pasta `kubejs/data/` junto com o restante de `kubejs/` para a raiz do
+   servidor (o caminho final deve ser `<servidor>/kubejs/data/irons_spellbooks/...`).
+2. **Reinicie o servidor.** Loot tables são carregadas no boot e não são
+   recarregadas por `/kubejs reload server_scripts`; `/reload` é proibido neste
+   servidor (Arclight), então use restart.
+3. Baús Lootr já abertos por um jogador mantêm o inventário salvo daquela
+   pessoa. A mudança vale para baús ainda não abertos e para novas gerações.
+
+### Como testar
+
+Com o servidor reiniciado, rode algumas vezes:
+
+```
+/loot give @s loot irons_spellbooks:chests/additional_generic_loot
+```
+
+Nenhuma tinta deve aparecer. Já
+
+```
+/loot give @s loot irons_spellbooks:magic_items/good_ink
+```
+
+deve continuar dando tinta, pois essa tabela é usada pelos mobs. Por fim, abra
+um baú Lootr novo (por exemplo com `/lootr chest`) e confira que nenhuma tinta
+aparece.
+
+### Manutenção (se os mods atualizarem)
+
+Ao atualizar o Iron's ou os mods de dungeon, extraia as loot tables de baú dos
+jars novos e procure por `_ink`. Se surgir uma tabela de baú com tinta, copie-a
+para `data/` e remova apenas a entrada de tinta (transformando-a em
+`minecraft:empty` com o mesmo `weight` quando o pool for misto).
 
 ## Cuidados ao editar (Rhino do KubeJS)
 
