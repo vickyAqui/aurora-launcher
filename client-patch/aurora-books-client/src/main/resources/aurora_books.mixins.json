@@ -7,12 +7,17 @@
   "client": [
     "SpreadBookScreenMixin",
     "SpreadBookViewScreenMixin",
+    "LineAccessors",
+    "TokenLineLayoutMixin",
+    "TextBoxTokenMixin",
     "SpreadBookEditScreenMixin",
     "SpreadBookViewScreenAccessor",
     "WrittenBookAccessMixin",
     "TextBoxMixin",
     "FormattedStringDisplayCacheMixin",
-    "ScholarCharMixin"
+    "ScholarCharMixin",
+    "BookViewAccessMixin",
+    "SidecarCloneMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,9 +1,13 @@
 package com.aurorastudios.books.client;
 
 import com.aurorastudios.books.AuroraBooks;
+import com.aurorastudios.books.BookTokens;
 import com.aurorastudios.books.network.BookImagePackets;
+import com.aurorastudios.books.server.BookIllustrations;
 import com.aurorastudios.books.server.BookImageStore;
 import io.github.mortuusars.scholar.client.gui.widget.textbox.TextBox;
+import io.github.mortuusars.scholar.client.gui.widget.textbox.text.Char;
+import io.github.mortuusars.scholar.client.gui.widget.textbox.text.FormattedString;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -11,6 +15,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import javax.imageio.ImageIO;
@@ -34,7 +39,7 @@ import java.util.stream.Stream;
  * drag a file onto the window or drop it into config/aurora_books/imports.
  */
 public final class BookImagePickerScreen extends Screen {
-    private static final int PAGE_SIZE = 5;
+    private static final int PAGE_SIZE = 4;
     private static final int ROW_WIDTH = 236;
     private static final int ROW_HEIGHT = 26;
     private static final int ROW_GAP = 2;
@@ -45,6 +50,8 @@ public final class BookImagePickerScreen extends Screen {
 
     private final Screen parent;
     private final TextBox target;
+    private final ItemStack bookStack;
+    private final int pageIndex;
     private final List<LocalFile> localFiles = new ArrayList<>();
     private final List<Entry> entries = new ArrayList<>();
     private boolean localsScanned;
@@ -54,6 +61,24 @@ public final class BookImagePickerScreen extends Screen {
     private int panelTop;
     private Button previousButton;
     private Button nextButton;
+    private Placement placement = Placement.MEIO;
+
+    /** Where the picture object is anchored on the page (top / middle / bottom band). */
+    private enum Placement {
+        TOPO("aurora_books.images.position_start"),
+        MEIO("aurora_books.images.position_middle"),
+        FIM("aurora_books.images.position_end");
+
+        final String labelKey;
+
+        Placement(String labelKey) {
+            this.labelKey = labelKey;
+        }
+
+        Placement next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
 
     private record LocalFile(Path path, String name, int width, int height) {}
 
@@ -62,10 +87,12 @@ public final class BookImagePickerScreen extends Screen {
     private record Entry(String name, String detail, @Nullable String galleryId,
                          @Nullable LocalFile local, @Nullable ResourceLocation texture) {}
 
-    public BookImagePickerScreen(Screen parent, TextBox target) {
+    public BookImagePickerScreen(Screen parent, TextBox target, ItemStack bookStack, int pageIndex) {
         super(Component.translatable("aurora_books.images.title"));
         this.parent = parent;
         this.target = target;
+        this.bookStack = bookStack;
+        this.pageIndex = pageIndex;
         openScreen = this;
     }
 
@@ -74,6 +101,23 @@ public final class BookImagePickerScreen extends Screen {
         openScreen = this;
         panelLeft = width / 2 - 142;
         panelTop = height / 2 - 107;
+
+        boolean hasImage = target != null
+                && (BookIllustrations.read(bookStack).stream().anyMatch(e -> e.page() == pageIndex)
+                || BookTokens.containsToken(target.getEditor().getString().toStringWithoutFormatting())
+                || target.getEditor().getString().toStringWithoutFormatting().contains("[aurora-img:"));
+        addRenderableWidget(new AuroraBookButton(hasImage ? width / 2 - 122 : width / 2 - 65,
+                panelTop + 152, 130, 16,
+                () -> Component.translatable("aurora_books.images.position",
+                        Component.translatable(placement.labelKey)).append(" »"),
+                button -> placement = placement.next(),
+                Tooltip.create(Component.translatable("aurora_books.images.position_tip")), null));
+        if (hasImage) {
+            addRenderableWidget(new AuroraBookButton(width / 2 + 12, panelTop + 152, 100, 16,
+                    () -> Component.translatable("aurora_books.images.remove"),
+                    button -> removeImage(),
+                    Tooltip.create(Component.translatable("aurora_books.images.remove_tip")), null));
+        }
 
         int total = 78 + 6 + 82 + 6 + 70;
         int x = width / 2 - total / 2;
@@ -118,13 +162,11 @@ public final class BookImagePickerScreen extends Screen {
         if (openScreen != null) openScreen.rebuildRows(false);
     }
 
-    public static void uploadFinished(String id) {
+    public static void uploadFinished(String id, int slot) {
         BookImagePickerScreen target = waitingForUpload;
         waitingForUpload = null;
         if (target == null || target.target == null) return;
-        target.target.getEditor().insertTextAtCursor("\n[aurora-img:" + id + "]\n");
-        Minecraft.getInstance().setScreen(target.parent);
-        openScreen = null;
+        target.addSidecarAndClose(slot);
     }
 
     public static void uploadRejected(String reason) {
@@ -303,11 +345,79 @@ public final class BookImagePickerScreen extends Screen {
         return target;
     }
 
-    private void select(String id) {
-        if (target == null) return;
-        target.getEditor().insertTextAtCursor("\n[aurora-img:" + id + "]\n");
+    /**
+     * Places a picture object on the target page at the chosen preset anchor
+     * (top / middle / bottom band, horizontally centered), then returns to the book.
+     * The page text is untouched — the illustration lives in the sidecar NBT.
+     */
+    private void addSidecarAndClose(int slot) {
+        int[] size = BookImageCache.displaySize(slot);
+        int x = Math.max(0, (114 - size[0]) / 2);
+        int y = switch (placement) {
+            case TOPO -> 2;
+            case MEIO -> Math.max(0, (128 - size[1]) / 2);
+            case FIM -> Math.max(0, 128 - 2 - size[1]);
+        };
+        BookIllustrations.add(bookStack, pageIndex, slot, x, y, size[0], size[1]);
+        AuroraBooks.LOGGER.info("[aurora-books] placed illustration slot={} page={} at ({},{}) {}x{} preset={}",
+                slot, pageIndex, x, y, size[0], size[1], placement);
         Minecraft.getInstance().setScreen(parent);
         openScreen = null;
+    }
+
+    private void removeImage() {
+        if (target == null) return;
+        int removed = BookIllustrations.removeForPage(bookStack, pageIndex);
+        if (removed == 0) {
+            removeImageMarker(target);
+            BookDocumentToolbar.notifyChanged(target);
+        }
+        AuroraBooks.LOGGER.info("[aurora-books] removed {} illustration(s) from page {} (present now: {})",
+                removed, pageIndex,
+                target.getEditor().getString().toStringWithoutFormatting().contains("[aurora-img:")
+                        || BookTokens.containsToken(target.getEditor().getString().toStringWithoutFormatting()));
+        Minecraft.getInstance().setScreen(parent);
+        openScreen = null;
+    }
+
+    /** Removes the first image marker and its blank spacer lines from a page editor. */
+    private static void removeImageMarker(TextBox box) {
+        var editor = box.getEditor();
+        FormattedString current = editor.getString();
+        String plain = current.toStringWithoutFormatting();
+        int start = -1;
+        int end = -1;
+        for (int i = 0; i < plain.length(); i++) {
+            if (BookTokens.isToken(plain.charAt(i))) { start = i; break; }
+        }
+        if (start >= 0) {
+            end = start + 1;
+            while (end < plain.length() && plain.charAt(end) == '\n') end++;
+        } else {
+            start = plain.indexOf("[aurora-img:");
+            if (start < 0) return;
+            end = plain.indexOf(']', start);
+            if (end < 0) return;
+            end++; // past ']'
+            while (end < plain.length() && plain.charAt(end) == '\n') end++;
+        }
+        List<Char> chars = new ArrayList<>();
+        for (Char character : current) chars.add(character);
+        int from = Math.min(start, chars.size());
+        int to = Math.min(end, chars.size());
+        if (to > from) chars.subList(from, to).clear();
+        editor.setString(new FormattedString(chars));
+        editor.setCursorPos(Math.min(from, chars.size()), false);
+    }
+
+    private void select(String id) {
+        if (target == null) return;
+        int slot = BookImageCache.slotForId(id);
+        if (slot <= 0) {
+            AuroraBooks.LOGGER.warn("[aurora-books] selected image {} has no token slot yet", id);
+            return;
+        }
+        addSidecarAndClose(slot);
     }
 
     private int rowAt(double mouseX, double mouseY) {
@@ -353,10 +463,18 @@ public final class BookImagePickerScreen extends Screen {
         graphics.fill(x + 2, y + height - 3, x + width - 2, y + height - 1, 0xFF160C04);
         graphics.fill(x - 3, y + 10, x, y + 16, 0xFF8C6A2A);
         graphics.fill(x + width, y + 10, x + width + 3, y + 16, 0xFF8C6A2A);
+        graphics.fill(x + 6, y + 6, x + width - 6, y + 7, 0xFF6B4A1E);
+        graphics.fill(x + 6, y + height - 7, x + width - 6, y + height - 6, 0xFF6B4A1E);
+        graphics.fill(x + 6, y + 6, x + 7, y + height - 6, 0xFF6B4A1E);
+        graphics.fill(x + width - 7, y + 6, x + width - 6, y + height - 6, 0xFF6B4A1E);
     }
 
     private void drawThumbnail(GuiGraphics graphics, Entry entry, int x, int y, int size) {
         graphics.fill(x, y, x + size, y + size, 0xFF2B1A0B);
+        graphics.fill(x, y, x + size, y + 1, 0xFF8C6A2A);
+        graphics.fill(x, y + size - 1, x + size, y + size, 0xFF8C6A2A);
+        graphics.fill(x, y, x + 1, y + size, 0xFF8C6A2A);
+        graphics.fill(x + size - 1, y, x + size, y + size, 0xFF8C6A2A);
         ResourceLocation texture = entry.galleryId() != null
                 ? BookImageCache.texture(entry.galleryId()) : entry.texture();
         BookImageStore.ImageInfo info = entry.galleryId() != null
@@ -399,6 +517,7 @@ public final class BookImagePickerScreen extends Screen {
                     hovered ? 0xFFE3B44E : 0xFF6B4A1E);
             graphics.fill(x + 1, y + 1, x + ROW_WIDTH - 1, y + ROW_HEIGHT - 1,
                     hovered ? 0xF23A2612 : 0xF020120A);
+            if (hovered) graphics.fill(x, y, x + 3, y + ROW_HEIGHT, 0xFFE3B44E);
             drawThumbnail(graphics, entry, x + 3, y + 3, 20);
             graphics.drawString(font, trim(entry.name(), 190), x + 28, y + 4,
                     hovered ? 0xFFFFF0C4 : 0xFFF4E4B5, false);
@@ -409,6 +528,9 @@ public final class BookImagePickerScreen extends Screen {
             graphics.drawCenteredString(font, Component.translatable("aurora_books.images.empty"),
                     width / 2, rowsTop + 48, 0xFFD8CCB2);
         }
+        int pageCount = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        graphics.drawCenteredString(font, Component.translatable("aurora_books.images.page", page + 1, pageCount),
+                width / 2, panelTop + 170, 0xFF8C8168);
         if (!status.isEmpty()) {
             graphics.drawCenteredString(font, Component.literal(trim(status, 260)),
                     width / 2, panelTop + 199, 0xFFE3B44E);

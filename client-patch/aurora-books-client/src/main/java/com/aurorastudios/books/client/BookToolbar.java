@@ -1,5 +1,6 @@
 package com.aurorastudios.books.client;
 
+import io.github.mortuusars.scholar.client.gui.widget.textbox.TextBox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -7,12 +8,15 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Small utility toolbar under Scholar's open book: typeface, ink colour and the
- * illustration gallery. Rich document editing (headings, paragraphs, templates,
- * images) is handled by SmartBooks, so this stays deliberately compact.
+ * illustration gallery. In the edit screen a second, parchment document row
+ * ({@link BookDocumentToolbar}) adds vanilla-styled templates and alignment.
  */
 public final class BookToolbar {
     public static final int BOOK_WIDTH = 295;
@@ -30,6 +34,16 @@ public final class BookToolbar {
     public static void create(Screen screen, int leftPos, int topPos, boolean editing,
                               Consumer<AbstractWidget> adder, Runnable refresh,
                               @Nullable Runnable imageAction) {
+        create(screen, leftPos, topPos, editing, adder, refresh, imageAction, null, null, null, null);
+    }
+
+    public static void create(Screen screen, int leftPos, int topPos, boolean editing,
+                              Consumer<AbstractWidget> adder, Runnable refresh,
+                              @Nullable Runnable imageAction,
+                              @Nullable Supplier<TextBox> documentTarget,
+                              @Nullable Supplier<List<String>> pagesSupplier,
+                              @Nullable Runnable cropAction,
+                              @Nullable BooleanSupplier cropActive) {
         int total = totalWidth(editing);
         int x = leftPos + (BOOK_WIDTH - total) / 2;
         int y = topPos + BUTTON_TOP;
@@ -61,9 +75,18 @@ public final class BookToolbar {
                     Tooltip.create(Component.translatable("aurora_books.toolbar.image")),
                     null));
         }
+
+        if (editing && documentTarget != null) {
+            BookDocumentToolbar.create(leftPos, topPos, adder, refresh, documentTarget, pagesSupplier, cropAction, cropActive);
+        }
     }
 
     public static void drawBar(GuiGraphics graphics, int leftPos, int topPos, boolean editing) {
+        drawBar(graphics, leftPos, topPos, editing, null);
+    }
+
+    public static void drawBar(GuiGraphics graphics, int leftPos, int topPos, boolean editing,
+                               @Nullable String counterText) {
         int total = totalWidth(editing);
         int x = leftPos + (BOOK_WIDTH - total) / 2 - 8;
         int y = topPos + BAR_TOP;
@@ -80,6 +103,10 @@ public final class BookToolbar {
         graphics.fill(x + width, y + 8, x + width + 3, y + 14, 0xFF8C6A2A);
         graphics.fill(x - 2, y + 10, x, y + 12, 0xFFE3B44E);
         graphics.fill(x + width, y + 10, x + width + 2, y + 12, 0xFFE3B44E);
+
+        if (editing) {
+            BookDocumentToolbar.drawBar(graphics, leftPos, topPos, counterText);
+        }
     }
 
     private static int totalWidth(boolean editing) {

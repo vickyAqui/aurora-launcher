@@ -2,10 +2,15 @@ package com.aurorastudios.books.network;
 
 import com.aurorastudios.books.AuroraBooks;
 import com.aurorastudios.books.client.BookImageCache;
+import com.aurorastudios.books.server.BookIllustrations;
 import com.aurorastudios.books.server.BookImageStore;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.WritableBookItem;
+import net.minecraft.world.item.WrittenBookItem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
@@ -14,6 +19,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -68,6 +74,11 @@ public final class BookImagePackets {
                 .decoder(UploadRejectedS2C::decode)
                 .consumerMainThread(UploadRejectedS2C::handle)
                 .add();
+        CHANNEL.messageBuilder(SidecarSyncC2S.class, nextId++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SidecarSyncC2S::encode)
+                .decoder(SidecarSyncC2S::decode)
+                .consumerMainThread(SidecarSyncC2S::handle)
+                .add();
     }
 
     public record GalleryRequestC2S() {
@@ -100,7 +111,7 @@ public final class BookImagePackets {
             if (player != null) {
                 BookImageStore.store(player, name, png).ifPresentOrElse(
                         image -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                                new ImageStoredS2C(image.id(), image.name(), image.png())),
+                                new ImageStoredS2C(image.id(), image.name(), image.png(), BookImageStore.slotOf(image.id()))),
                         () -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                                 new UploadRejectedS2C("Falha no upload: PNG invalida, limite 256 KiB / 256x256, galeria cheia ou envio muito rapido."))
                 );
@@ -124,7 +135,7 @@ public final class BookImagePackets {
             if (player != null && ID_PATTERN.matcher(id).matches()) {
                 BookImageStore.get(id).ifPresent(image -> CHANNEL.send(
                         PacketDistributor.PLAYER.with(() -> player),
-                        new ImageS2C(image.id(), image.name(), image.png())));
+                        new ImageS2C(image.id(), image.name(), image.png(), BookImageStore.slotOf(image.id()))));
             }
             context.setPacketHandled(true);
         }
@@ -140,6 +151,7 @@ public final class BookImagePackets {
                 buffer.writeUtf(entry.name(), 64);
                 buffer.writeVarInt(entry.width());
                 buffer.writeVarInt(entry.height());
+                buffer.writeVarInt(entry.slot());
             }
         }
 
@@ -151,7 +163,8 @@ public final class BookImagePackets {
                 String name = buffer.readUtf(64);
                 int width = buffer.readVarInt();
                 int height = buffer.readVarInt();
-                entries.add(new BookImageStore.ImageInfo(id, name, width, height, 0));
+                int slot = buffer.readVarInt();
+                entries.add(new BookImageStore.ImageInfo(id, name, width, height, 0, slot));
             }
             return new GalleryS2C(entries);
         }
@@ -164,43 +177,49 @@ public final class BookImagePackets {
         }
     }
 
-    public record ImageS2C(String id, String name, byte[] png) {
+    public record ImageS2C(String id, String name, byte[] png, int slot) {
         private static void encode(ImageS2C message, FriendlyByteBuf buffer) {
             buffer.writeUtf(message.id, 32);
             buffer.writeUtf(message.name, 64);
+            buffer.writeVarInt(message.slot);
             buffer.writeByteArray(message.png);
         }
 
         private static ImageS2C decode(FriendlyByteBuf buffer) {
-            return new ImageS2C(buffer.readUtf(32), buffer.readUtf(64),
-                    buffer.readByteArray(MAX_IMAGE_BYTES));
+            String id = buffer.readUtf(32);
+            String name = buffer.readUtf(64);
+            int slot = buffer.readVarInt();
+            return new ImageS2C(id, name, buffer.readByteArray(MAX_IMAGE_BYTES), slot);
         }
 
         private void handle(Supplier<NetworkEvent.Context> contextSupplier) {
             NetworkEvent.Context context = contextSupplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> BookImageCache.receive(id, name, png)));
+                    () -> () -> BookImageCache.receive(id, name, png, slot)));
             context.setPacketHandled(true);
         }
     }
 
-    public record ImageStoredS2C(String id, String name, byte[] png) {
+    public record ImageStoredS2C(String id, String name, byte[] png, int slot) {
         private static void encode(ImageStoredS2C message, FriendlyByteBuf buffer) {
             buffer.writeUtf(message.id, 32);
             buffer.writeUtf(message.name, 64);
+            buffer.writeVarInt(message.slot);
             buffer.writeByteArray(message.png);
         }
 
         private static ImageStoredS2C decode(FriendlyByteBuf buffer) {
-            return new ImageStoredS2C(buffer.readUtf(32), buffer.readUtf(64),
-                    buffer.readByteArray(MAX_IMAGE_BYTES));
+            String id = buffer.readUtf(32);
+            String name = buffer.readUtf(64);
+            int slot = buffer.readVarInt();
+            return new ImageStoredS2C(id, name, buffer.readByteArray(MAX_IMAGE_BYTES), slot);
         }
 
         private void handle(Supplier<NetworkEvent.Context> contextSupplier) {
             NetworkEvent.Context context = contextSupplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                BookImageCache.receive(id, name, png);
-                com.aurorastudios.books.client.BookImagePickerScreen.uploadFinished(id);
+                BookImageCache.receive(id, name, png, slot);
+                com.aurorastudios.books.client.BookImagePickerScreen.uploadFinished(id, slot);
                 com.aurorastudios.books.client.BookImagePickerScreen.galleryUpdated();
             }));
             context.setPacketHandled(true);
@@ -220,6 +239,43 @@ public final class BookImagePackets {
             NetworkEvent.Context context = contextSupplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.aurorastudios.books.client.BookImagePickerScreen.uploadRejected(reason)));
+            context.setPacketHandled(true);
+        }
+    }
+
+    /**
+     * Client -> server sidecar sync for the book in the given inventory slot
+     * (hotbar 0-8, offhand 40 — same convention as the vanilla edit-book packet).
+     * The client edits its local stack copy; without this the server's copy
+     * (the one that saves) never learns about illustration changes.
+     */
+    public record SidecarSyncC2S(int slot, CompoundTag tag) {
+        private static void encode(SidecarSyncC2S message, FriendlyByteBuf buffer) {
+            buffer.writeVarInt(message.slot);
+            buffer.writeNbt(message.tag);
+        }
+
+        private static SidecarSyncC2S decode(FriendlyByteBuf buffer) {
+            int slot = buffer.readVarInt();
+            return new SidecarSyncC2S(slot, buffer.readNbt());
+        }
+
+        private void handle(Supplier<NetworkEvent.Context> contextSupplier) {
+            NetworkEvent.Context context = contextSupplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                ItemStack stack = slot == 40 ? player.getOffhandItem()
+                        : slot >= 0 && slot < 9 ? player.getInventory().getItem(slot) : null;
+                if (stack != null && !stack.isEmpty()
+                        && (stack.getItem() instanceof WritableBookItem
+                        || stack.getItem() instanceof WrittenBookItem)) {
+                    var entries = new ArrayList<>(BookIllustrations.parse(tag));
+                    entries.removeIf(e -> !BookImageStore.hasSlot(e.slot()));
+                    if (entries.size() > 64) entries = new ArrayList<>(entries.subList(0, 64));
+                    BookIllustrations.write(stack, entries);
+                    player.getInventory().setChanged();
+                }
+            }
             context.setPacketHandled(true);
         }
     }

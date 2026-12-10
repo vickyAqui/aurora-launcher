@@ -1,6 +1,9 @@
 package com.aurorastudios.books.client;
 
 import com.aurorastudios.books.AuroraBooks;
+import com.aurorastudios.books.convert.SmartBooksScholarConverter;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import io.github.mortuusars.scholar.client.gui.screen.SpreadBookScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -84,6 +87,77 @@ public final class AuroraBooksSelfTest {
             AuroraBooks.LOGGER.info("[selftest] smartbooks not installed");
         } catch (Throwable error) {
             AuroraBooks.LOGGER.error("[selftest] smartbooks check failed", error);
+        }
+        checkSmartBooksExport();
+    }
+
+    /**
+     * Exercises the SmartBooks -> Scholar converter on a synthetic document (heading,
+     * image and a long paragraph) so a conversion regression shows up in the log
+     * without anyone having to open the SmartBooks editor first.
+     */
+    private static void checkSmartBooksExport() {
+        try {
+            JsonObject heading = new JsonObject();
+            heading.addProperty("type", "text");
+            heading.addProperty("x", 10);
+            heading.addProperty("y", 10);
+            heading.addProperty("text", "Titulo Principal");
+            heading.addProperty("fontSize", 28);
+            heading.addProperty("bold", true);
+            heading.addProperty("fontColor", "#FFAA00");
+            heading.addProperty("align", "center");
+
+            JsonObject image = new JsonObject();
+            image.addProperty("type", "image");
+            image.addProperty("x", 40);
+            image.addProperty("y", 120);
+            image.addProperty("imageSource", "data:image/png;base64,AAAA");
+
+            JsonObject paragraph = new JsonObject();
+            paragraph.addProperty("type", "text");
+            paragraph.addProperty("x", 10);
+            paragraph.addProperty("y", 180);
+            paragraph.addProperty("text", "A noite cai sobre o dominio e os sinos calam ao longe. ".repeat(12));
+            paragraph.addProperty("fontSize", 14);
+            paragraph.addProperty("fontColor", "#222222");
+
+            JsonArray elements = new JsonArray();
+            elements.add(heading);
+            elements.add(image);
+            elements.add(paragraph);
+
+            JsonObject page = new JsonObject();
+            page.add("elements", elements);
+            JsonArray pages = new JsonArray();
+            pages.add(page);
+
+            JsonObject document = new JsonObject();
+            document.addProperty("title", "Documento de Teste");
+            document.addProperty("author", "Aurora");
+            document.add("pages", pages);
+
+            SmartBooksScholarConverter.Result result = SmartBooksScholarConverter.convert(
+                    document, source -> 1);
+
+            boolean headingOk = result.pages().stream()
+                    .anyMatch(p -> p.contains("§l") && p.contains("Titulo Principal"));
+            boolean markerOk = result.images().size() == 1 && result.images().get(0).slot() == 1
+                    && result.pages().stream().noneMatch(p -> p.contains("@IMG"));
+            boolean sizesOk = result.pages().size() >= 2 && result.pages().size() <= 100
+                    && result.pages().stream().allMatch(p -> p.replaceAll("§.", "").length() <= 400);
+            boolean ok = headingOk && markerOk && sizesOk
+                    && result.imagesImported() == 1
+                    && "Documento de Teste".equals(result.title());
+
+            AuroraBooks.LOGGER.info("[selftest] smartbooks export pages={} imported={} ok={}",
+                    result.pages().size(), result.imagesImported(), ok);
+            if (!ok) {
+                AuroraBooks.LOGGER.error("[selftest] smartbooks export FAILED: heading={} marker={} sizes={} pages={}",
+                        headingOk, markerOk, sizesOk, result.pages());
+            }
+        } catch (Throwable error) {
+            AuroraBooks.LOGGER.error("[selftest] smartbooks export check crashed", error);
         }
     }
 

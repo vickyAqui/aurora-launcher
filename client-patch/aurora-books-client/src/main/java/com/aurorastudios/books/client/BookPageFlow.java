@@ -22,13 +22,60 @@ public final class BookPageFlow {
     public static boolean fits(FormattedString text, Font font, int width, int height) {
         if (countImageMarkers(text) > 1) return false;
         if (text.isEmpty()) return true;
-        FormattedText styled = BookFontManager.formatted(text, BookTextPalette.current().argb());
-        int required = font.wordWrapHeight(styled, width);
-        if (text.get(text.size() - 1).character() == '\n') required += font.lineHeight;
-        return pageHeight(text, height) >= required;
+        int required = tokenAwareHeight(text, font, width);
+        // Legacy text markers have no layout height of their own: keep the reserve.
+        if (countImageMarkers(text) > 0 && !containsToken(text)) required += IMAGE_BLOCK_HEIGHT;
+        return required <= height;
+    }
+
+    private static boolean containsToken(FormattedString text) {
+        for (int i = 0; i < text.size(); i++) {
+            if (com.aurorastudios.books.BookTokens.isToken(text.get(i).character())) return true;
+        }
+        return false;
+    }
+
+    /** Height in px: wrapped text lines at 9px, token lines at their image height. */
+    private static int tokenAwareHeight(FormattedString text, Font font, int width) {
+        int total = 0;
+        int start = 0;
+        for (int i = 0; i < text.size(); i++) {
+            char c = text.get(i).character();
+            if (!com.aurorastudios.books.BookTokens.isToken(c)) continue;
+            total += segmentHeight(text.subString(start, i), font, width);
+            total += com.aurorastudios.books.client.BookImageCache.displaySize(
+                    com.aurorastudios.books.BookTokens.slotOf(c))[1];
+            start = i + 1;
+            if (start < text.size() && text.get(start).character() == '\n') start++;
+        }
+        total += segmentHeight(text.subString(start, text.size()), font, width);
+        return total;
+    }
+
+    private static int segmentHeight(FormattedString segment, Font font, int width) {
+        if (segment.isEmpty()) return 0;
+        FormattedText styled = BookFontManager.formatted(segment, BookTextPalette.current().argb());
+        int h = font.wordWrapHeight(styled, width);
+        if (segment.get(segment.size() - 1).character() == '\n') h += font.lineHeight;
+        return h;
     }
 
     public static List<String> split(String text, Font font, int width, int height, int maxPages) {
+        // Form feed is the explicit page-break marker (document toolbar): each
+        // segment becomes its own run of pages, empty segments stay blank pages.
+        if (text.contains("\f")) {
+            List<String> out = new ArrayList<>();
+            for (String segment : text.split("\f", -1)) {
+                out.addAll(split(segment, font, width, height, maxPages));
+            }
+            if (maxPages > 0 && out.size() > maxPages) {
+                String rest = String.join("", out.subList(maxPages - 1, out.size()));
+                out = new ArrayList<>(out.subList(0, maxPages - 1));
+                out.add(rest);
+            }
+            return out;
+        }
+
         FormattedString input = FormattedString.parse(text);
         List<String> pages = new ArrayList<>();
         if (input.isEmpty()) {
@@ -161,10 +208,5 @@ public final class BookPageFlow {
             from = Math.max(to, marker + 1);
         }
         return ranges;
-    }
-
-    private static int pageHeight(FormattedString text, int fullHeight) {
-        // If a page contains an image marker, reserve a fixed strip below its text.
-        return countImageMarkers(text) > 0 ? Math.max(24, fullHeight - IMAGE_BLOCK_HEIGHT) : fullHeight;
     }
 }

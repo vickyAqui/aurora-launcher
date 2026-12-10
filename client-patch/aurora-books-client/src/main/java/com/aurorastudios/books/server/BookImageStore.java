@@ -16,9 +16,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -37,7 +39,8 @@ public final class BookImageStore {
 
     private BookImageStore() {}
 
-    public record ImageInfo(String id, String name, int width, int height, int size) {}
+    /** {@code slot} is the token slot (1..128) referencing this image from page text; 0 = unassigned. */
+    public record ImageInfo(String id, String name, int width, int height, int size, int slot) {}
     public record Image(String id, String name, int width, int height, byte[] png) {}
 
     public static synchronized List<ImageInfo> list() {
@@ -62,16 +65,45 @@ public final class BookImageStore {
         }
     }
 
+    public static synchronized int slotOf(String id) {
+        loadIndex();
+        ImageInfo info = id == null ? null : INDEX.get(id);
+        return info == null ? 0 : info.slot();
+    }
+
+    public static synchronized boolean hasSlot(int slot) {
+        loadIndex();
+        for (ImageInfo info : INDEX.values()) {
+            if (info.slot() == slot) return true;
+        }
+        return false;
+    }
+
     public static synchronized Optional<Image> store(ServerPlayer player, String originalName, byte[] input) {
+        return storeInternal(player, originalName, input, true);
+    }
+
+    /**
+     * Same validation and storage as {@link #store}, without the per-player upload cooldown.
+     * Reserved for server-trusted imports (the SmartBooks exporter), where one command may
+     * legitimately import several images in the same tick.
+     */
+    public static synchronized Optional<Image> storeImported(ServerPlayer player, String originalName, byte[] input) {
+        return storeInternal(player, originalName, input, false);
+    }
+
+    private static Optional<Image> storeInternal(ServerPlayer player, String originalName, byte[] input, boolean applyRateLimit) {
         loadIndex();
         if (player == null || input == null || input.length == 0 || input.length > MAX_IMAGE_BYTES) {
             return Optional.empty();
         }
 
         long now = System.currentTimeMillis();
-        Long previous = LAST_UPLOAD.get(player.getUUID());
-        if (previous != null && now - previous < 1_000L) return Optional.empty();
-        LAST_UPLOAD.put(player.getUUID(), now);
+        if (applyRateLimit) {
+            Long previous = LAST_UPLOAD.get(player.getUUID());
+            if (previous != null && now - previous < 1_000L) return Optional.empty();
+            LAST_UPLOAD.put(player.getUUID(), now);
+        }
 
         try {
             int[] dimensions = pngDimensions(input);
@@ -86,10 +118,12 @@ public final class BookImageStore {
             if (INDEX.size() >= MAX_IMAGES) return Optional.empty();
             long total = INDEX.values().stream().mapToLong(ImageInfo::size).sum();
             if (total + input.length > MAX_TOTAL_BYTES) return Optional.empty();
+            int slot = nextFreeSlot();
+            if (slot < 0) return Optional.empty();
 
             String id = UUID.randomUUID().toString().replace("-", "");
             String name = sanitizeName(originalName);
-            ImageInfo info = new ImageInfo(id, name, decoded.getWidth(), decoded.getHeight(), input.length);
+            ImageInfo info = new ImageInfo(id, name, decoded.getWidth(), decoded.getHeight(), input.length, slot);
             Files.createDirectories(directory());
             Files.write(imagePath(id), input);
             INDEX.put(id, info);
@@ -128,6 +162,33 @@ public final class BookImageStore {
         return leaf;
     }
 
+    private static int nextFreeSlot() {
+        Set<Integer> used = new HashSet<>();
+        for (ImageInfo info : INDEX.values()) used.add(info.slot());
+        return nextFreeSlot(used);
+    }
+
+    private static int nextFreeSlot(Set<Integer> used) {
+        for (int slot = 1; slot <= MAX_IMAGES; slot++) {
+            if (!used.contains(slot)) return slot;
+        }
+        return -1;
+    }
+
+    /** Old index files have no slot (or duplicates after edits): assign free ones in place. */
+    private static void fixSlots() {
+        Set<Integer> used = new HashSet<>();
+        for (Map.Entry<String, ImageInfo> entry : new ArrayList<>(INDEX.entrySet())) {
+            ImageInfo info = entry.getValue();
+            int slot = info.slot();
+            if (slot >= 1 && slot <= MAX_IMAGES && used.add(slot)) continue;
+            int free = nextFreeSlot(used);
+            used.add(Math.max(free, 0));
+            INDEX.put(entry.getKey(), new ImageInfo(entry.getKey(), info.name(),
+                    info.width(), info.height(), info.size(), Math.max(free, 0)));
+        }
+    }
+
     private static synchronized void loadIndex() {
         if (loaded) return;
         loaded = true;
@@ -142,6 +203,7 @@ public final class BookImageStore {
                         INDEX.put(entry.getKey(), entry.getValue());
                     }
                 }
+                fixSlots();
             }
         } catch (Exception ignored) {
             INDEX.clear();

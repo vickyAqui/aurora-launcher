@@ -1,30 +1,45 @@
 $ErrorActionPreference = 'Continue'
-$env:JAVA_HOME = 'C:\Users\galax\AppData\Local\Temp\opencode\jdk17\jdk-17.0.21+9'
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+
+# Smoke test separado do launcher: usa a instancia AuroraBooksTest
+# (Scholar + Aurora Books em producao, mappings SRG), nao o runClient.
+# O runClient quebra no mixin do proprio Scholar em ambiente dev (official
+# mappings), antes mesmo de o Aurora Books carregar. Nada aqui toca o
+# modpack/launcher/servidor, e o encerramento atinge somente o processo
+# java da instancia de teste (brand aurora-books-test).
+$testDir = 'C:\Users\galax\Desktop\AuroraBooksTest'
 $env:AURORA_BOOKS_SELFTEST = '1'
-$log = 'run\logs\latest.log'
+$log = Join-Path $testDir 'logs\latest.log'
 Remove-Item $log -ErrorAction SilentlyContinue
-$p = Start-Process -FilePath '.\gradlew.bat' -ArgumentList 'runClient','--no-daemon' -PassThru -NoNewWindow -RedirectStandardOutput 'run\selftest.out' -RedirectStandardError 'run\selftest.err'
-$deadline = (Get-Date).AddMinutes(9)
+
+$p = Start-Process -FilePath 'python' -ArgumentList 'launch.py' -WorkingDirectory $testDir -PassThru -NoNewWindow `
+    -RedirectStandardOutput (Join-Path $testDir 'logs\selftest.out') `
+    -RedirectStandardError (Join-Path $testDir 'logs\selftest.err')
+
+$deadline = (Get-Date).AddMinutes(4)
 $found = $false
 while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 5
     if (Test-Path $log) {
-        $content = Get-Content $log -Raw
-        if ($content -match '\[selftest\] (loaded|failed)') { $found = $true; break }
+        $content = Get-Content $log -Raw -ErrorAction SilentlyContinue
+        if ($content -match '\[selftest\] (done|.*failed)') { $found = $true; break }
         if ($content -match 'Mixin apply failed') { $found = $true; break }
     }
     if ($p.HasExited) { break }
 }
 Start-Sleep -Seconds 4
-Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'forgeclient' -or $_.CommandLine -match 'net.minecraftforge' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+Get-CimInstance Win32_Process |
+    Where-Object { $_.Name -eq 'java.exe' -and $_.CommandLine -like '*aurora-books-test*' -and $_.ProcessId -ne $PID } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+
 Write-Output "SELFTEST_FOUND=$found"
 if (Test-Path $log) {
     Write-Output '--- selftest/mixin/error lines ---'
     Get-Content $log | Select-String -Pattern '\[selftest\]|Mixin apply failed|MixinApplyError|InvalidMixinException|Caused by' | Select-Object -First 100 | ForEach-Object { $_.Line }
 }
-if (Test-Path 'run\selftest.err') {
+$err = Join-Path $testDir 'logs\selftest.err'
+if (Test-Path $err) {
     Write-Output '--- stderr tail ---'
-    Get-Content 'run\selftest.err' -Tail 30
+    Get-Content $err -Tail 30
 }
