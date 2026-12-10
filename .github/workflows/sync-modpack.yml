@@ -45,14 +45,24 @@ jobs:
             fi
           done < "$RUNNER_TEMP/assets.tsv"
 
-          # Never publish a manifest pointing at assets that are not in the release: a file
-          # missing from release-assets/ used to be skipped silently above, leaving players
-          # with downloads that 404. Fail the workflow instead of publishing a broken manifest.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[].name' | sort -u > "$RUNNER_TEMP/after.txt"
+          # Never publish a manifest pointing at assets that are not in the release, or with
+          # diverging sizes: a file missing from release-assets/ used to be skipped silently
+          # above (players got 404s), and a text file normalized to LF by Git diverges in
+          # size/sha1 from the manifest (the downloader refuses to launch). Fail instead.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[] | "\(.name)\t\(.size)"' | sort -u > "$RUNNER_TEMP/after_sizes.txt"
+          cut -f1 "$RUNNER_TEMP/after_sizes.txt" > "$RUNNER_TEMP/after.txt"
           missing_now=$(comm -23 "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/after.txt")
           if [ -n "$missing_now" ]; then
             echo "ERROR: assets still missing from the release, refusing to publish the manifest:"
             echo "$missing_now"
+            exit 1
+          fi
+
+          node -e "const m=require('./modpack.json'); for (const f of m.files) if (f.type !== 'FOLDER' && f.size != null) console.log(decodeURIComponent(f.url.split('/').pop())+'\t'+f.size)" | sort -u > "$RUNNER_TEMP/expected_sizes.txt"
+          awk -F '\t' 'NR==FNR{exp[$1]=$2;next} ($1 in exp) && exp[$1] != $2 {print $1" (manifest "exp[$1]" vs release "$2")"}' "$RUNNER_TEMP/expected_sizes.txt" "$RUNNER_TEMP/after_sizes.txt" > "$RUNNER_TEMP/wrong_sizes.txt"
+          if [ -s "$RUNNER_TEMP/wrong_sizes.txt" ]; then
+            echo "ERROR: assets with size diverging from the manifest, refusing to publish the manifest:"
+            cat "$RUNNER_TEMP/wrong_sizes.txt"
             exit 1
           fi
 

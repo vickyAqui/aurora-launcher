@@ -3,3 +3,12 @@
 
 # Os patches são aplicados com patch(1), que compara bytes: CRLF quebraria as hunks.
 *.patch text eol=lf
+
+# Release assets must be byte-exact: modpack.json is generated from the local files
+# (CRLF on Windows) and the downloader verifies sha1/size. If Git normalizes EOL on
+# commit, CI uploads an LF copy whose sha1 diverges from the manifest and the game
+# refuses to launch. Keep these text assets verbatim.
+release-assets/scholar-client.toml binary
+release-assets/scholar-common.toml binary
+release-assets/kubejs_assets_aurora_books_lang_en_us.json binary
+release-assets/kubejs_assets_aurora_books_lang_pt_br.json binary
