@@ -8,28 +8,6 @@
       },
       "entries": [
         {
-          "type": "minecraft:item",
-          "weight": 1,
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0,
-                "max": 0.6
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": {
-        "min": 2,
-        "max": 5
-      },
-      "entries": [
-        {
           "type": "minecraft:loot_table",
           "name": "irons_spellbooks:magic_items/all_focuses"
         }

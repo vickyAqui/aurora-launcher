@@ -68,54 +68,16 @@
       },
       "entries": [
         {
-          "type": "minecraft:item",
-          "weight": 3,
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0.5,
-                "max": 1
-              }
-            }
-          ]
+          "type": "minecraft:empty",
+          "weight": 3
         },
         {
-          "type": "minecraft:item",
-          "weight": 3,
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0.5,
-                "max": 1
-              },
-              "spell_filter": {
-                "school": "irons_spellbooks:fire"
-              }
-            }
-          ]
+          "type": "minecraft:empty",
+          "weight": 3
         },
         {
-          "type": "minecraft:item",
-          "weight": 2,
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0,
-                "max": 0.5
-              },
-              "spell_filter": {
-                "spells": [
-                  "irons_spellbooks:raise_hell"
-                ]
-              }
-            }
-          ]
+          "type": "minecraft:empty",
+          "weight": 2
         },
         {
           "type": "minecraft:item",

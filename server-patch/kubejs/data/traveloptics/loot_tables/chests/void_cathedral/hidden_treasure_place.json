@@ -36,41 +36,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0.7,
-                "max": 1
-              },
-              "school": "irons_spellbooks:ender"
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0.75,
-                "max": 1
-              },
-              "spells": [
-                "traveloptics:conjure_void_tomes"
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "irons_spellbooks:ender_rune"
         },
         {

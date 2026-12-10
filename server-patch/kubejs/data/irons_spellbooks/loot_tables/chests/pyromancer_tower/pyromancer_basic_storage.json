@@ -5,33 +5,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0,
-                "max": 0.4
-              },
-              "spell_filter": {
-                "school": "irons_spellbooks:fire"
-              }
-            }
-          ]
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.4
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "irons_spellbooks:magic_cloth"
         },
         {

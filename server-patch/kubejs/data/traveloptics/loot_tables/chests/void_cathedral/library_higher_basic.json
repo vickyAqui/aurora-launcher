@@ -23,25 +23,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0.1,
-                "max": 0.7
-              },
-              "school": "irons_spellbooks:ender"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "irons_spellbooks:blank_rune",
           "conditions": [
             {

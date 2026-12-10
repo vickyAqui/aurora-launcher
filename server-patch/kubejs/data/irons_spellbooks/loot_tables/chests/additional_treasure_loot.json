@@ -23,18 +23,8 @@
       "rolls": 2,
       "entries": [
         {
-          "type": "minecraft:item",
-          "weight": 2,
-          "name": "irons_spellbooks:scroll",
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
-              "quality": {
-                "min": 0,
-                "max": 0.7
-              }
-            }
-          ]
+          "type": "minecraft:empty",
+          "weight": 2
         },
         {
           "type": "minecraft:empty",
