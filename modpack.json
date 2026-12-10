@@ -2917,11 +2917,11 @@
       "type": "MOD"
     },
     {
-      "name": "ksmp_utilities-1.20.1-1.0.0.jar",
+      "name": "ksmp_utilities-1.20.1-0.1.0.jar",
       "path": "mods/",
-      "size": 81348,
-      "sha1": "14c2ed4d7502adcc0a0e2d7f1473573a8188c755",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/ksmp_utilities-1.20.1-1.0.0.jar",
+      "size": 81380,
+      "sha1": "1fac8d9784919fa4f80da24cd1f7c81bb6f16d44",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/ksmp_utilities-1.20.1-0.1.0.jar",
       "type": "MOD"
     },
     {
@@ -3461,11 +3461,11 @@
       "type": "MOD"
     },
     {
-      "name": "raccooncore-1.20.1-forge-2.6.0.jar",
+      "name": "raccooncore-1.20.1-forge-2.7.0.jar",
       "path": "mods/",
-      "size": 224948,
-      "sha1": "8f3133493db96416ad483a011649bc8ae126f274",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/raccooncore-1.20.1-forge-2.6.0.jar",
+      "size": 225566,
+      "sha1": "951374122bf664f641b6a873da234072b8376d77",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/raccooncore-1.20.1-forge-2.7.0.jar",
       "type": "MOD"
     },
     {
