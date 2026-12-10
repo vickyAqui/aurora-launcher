@@ -45,4 +45,15 @@ jobs:
             fi
           done < "$RUNNER_TEMP/assets.tsv"
 
+          # Never publish a manifest pointing at assets that are not in the release: a file
+          # missing from release-assets/ used to be skipped silently above, leaving players
+          # with downloads that 404. Fail the workflow instead of publishing a broken manifest.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[].name' | sort -u > "$RUNNER_TEMP/after.txt"
+          missing_now=$(comm -23 "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/after.txt")
+          if [ -n "$missing_now" ]; then
+            echo "ERROR: assets still missing from the release, refusing to publish the manifest:"
+            echo "$missing_now"
+            exit 1
+          fi
+
           gh release upload modpack modpack.json --repo "$GITHUB_REPOSITORY" --clobber
