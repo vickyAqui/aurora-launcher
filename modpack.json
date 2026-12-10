@@ -1653,14 +1653,6 @@
       "type": "MOD"
     },
     {
-      "name": "aurora_books-0.1.0.jar",
-      "path": "mods/",
-      "size": 226720,
-      "sha1": "352097ddf3a8146ad020bc309d9be96b2ee58641",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_books-0.1.0.jar",
-      "type": "MOD"
-    },
-    {
       "name": "aurora_mortis_biomes-1.0.3-forge-1.20.1.jar",
       "path": "mods/",
       "size": 19748099,
@@ -3634,14 +3626,6 @@
       "size": 15202091,
       "sha1": "ff801e939da0f9afc2d96cce4375d8c4bb368533",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/simplyswords-forge-1.56.0-1.20.1.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "smartbooks-forge-1.20.1-1.0-fixed.jar",
-      "path": "mods/",
-      "size": 2554847,
-      "sha1": "417b89d5a4f0a7ce5409330631e83f58a0a594f8",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/smartbooks-forge-1.20.1-1.0-fixed.jar",
       "type": "MOD"
     },
     {
