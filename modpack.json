@@ -217,6 +217,24 @@
       "type": "FOLDER"
     },
     {
+      "name": "scholar",
+      "path": "kubejs/assets/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "textures",
+      "path": "kubejs/assets/scholar/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
+      "name": "gui",
+      "path": "kubejs/assets/scholar/textures/",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
+      "type": "FOLDER"
+    },
+    {
       "name": "smartbooks",
       "path": "kubejs/assets/",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json",
@@ -1408,6 +1426,22 @@
       "size": 4073,
       "sha1": "f5d90f4a48f15d94f4c047f97ee88cb454aae497",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_minecraft_textures_tags_uni-nicos_tag.png",
+      "type": "CONFIG"
+    },
+    {
+      "name": "book.png",
+      "path": "kubejs/assets/scholar/textures/gui/",
+      "size": 26252,
+      "sha1": "52fd2d8d791caa48f40bf7b4ddbf23889148f64c",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_scholar_textures_gui_book.png",
+      "type": "CONFIG"
+    },
+    {
+      "name": "book_signing.png",
+      "path": "kubejs/assets/scholar/textures/gui/",
+      "size": 9944,
+      "sha1": "b74cc4c55757b4d878736d7aeb6f1ad49a60af14",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_scholar_textures_gui_book_signing.png",
       "type": "CONFIG"
     },
     {
