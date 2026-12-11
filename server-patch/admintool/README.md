@@ -80,8 +80,8 @@ preservado.
 
 ### No painel
 
-1. Crie/edite o perfil com **slug exatamente `aurora-studios`**, Forge `1.20.1-47.4.10` e IP
-   `79.182.128.137:25565`.
+1. Crie/edite o perfil com **slug exatamente `aurora-studios`**, Forge `1.20.1-47.4.10` e o IP
+   do servidor (não registre o IP real em documento público).
 2. Envie o conteúdo para o Files Updater mantendo a estrutura do jogo:
    `mods/`, `config/`, `kubejs/assets/minecraft/...`.
 3. **Não envie** `options.txt`, `config/cpm.json`, `user_jvm_args.txt`, `disabled-mods.json`,

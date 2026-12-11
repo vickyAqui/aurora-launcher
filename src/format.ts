@@ -166,20 +166,6 @@ export function findSettingsTabs(query: string): string[] {
   return SETTINGS_SEARCH_INDEX.filter((entry) => words.every((word) => entry.terms.includes(word))).map((entry) => entry.tab)
 }
 
-/**
- * Endereço do servidor para mostrar e copiar no cartão do servidor.
- * A porta padrão (25565) fica de fora, como os jogadores digitam no Minecraft;
- * qualquer outra porta entra como "host:porta". Sem endereço válido, ''.
- */
-export function formatServerAddress(ip: unknown, port: unknown): string {
-  const host = typeof ip === 'string' ? ip.trim() : ''
-  if (!host || /\s/.test(host)) return ''
-  if (/:\d+$/.test(host)) return host
-  const parsed = Number(port)
-  if (!Number.isFinite(parsed) || parsed <= 0 || Math.floor(parsed) === 25565) return host
-  return `${host}:${Math.floor(parsed)}`
-}
-
 /** Chave (no armazenamento local) da última versão cujas novidades já foram mostradas. */
 export const WHATS_NEW_SEEN_KEY = 'aurora-last-seen-version'
 
@@ -190,7 +176,7 @@ export const WHATS_NEW_SEEN_KEY = 'aurora-last-seen-version'
  */
 const WHATS_NEW_BY_VERSION: Record<string, string[]> = {
   '1.4.2': [
-    '• Painel inicial com o servidor (endereço para copiar, ping, jogadores e vagas), novidades e o seu tempo de jogo',
+    '• Painel inicial com o servidor (ping, jogadores e vagas), novidades e o seu tempo de jogo',
     '• Menu lateral único: Início, Screenshots e todas as configurações em um só lugar',
     '• Botão para fechar o jogo pelo launcher, com o tempo da sessão',
     '• Resumo do que vai abrir ao jogar, tempo restante do download e busca nas configurações',

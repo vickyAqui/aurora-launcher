@@ -586,42 +586,6 @@
   }
 }
 
-/* Endereço do servidor para copiar (como no Prism/Modrinth): visível mesmo offline */
-.server-address {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  min-width: 0;
-
-  &.hidden {
-    display: none;
-  }
-}
-
-.server-address-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  white-space: nowrap;
-
-  i {
-    color: var(--accent-cyan);
-    margin-right: 4px;
-  }
-}
-
-.server-address-value {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
-  color: var(--text-main);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .server-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

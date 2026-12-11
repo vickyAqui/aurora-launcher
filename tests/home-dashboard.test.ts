@@ -8,7 +8,6 @@ import {
   formatPlayDuration,
   formatRelativeDay,
   formatRunningTime,
-  formatServerAddress,
   freeSlotsLabel,
   normalizeSearchText,
   pingQualityLabel,
@@ -16,6 +15,7 @@ import {
   stripMinecraftFormatting,
   whatsNewForVersion
 } from '../src/format'
+import { DEFAULT_PROFILE, toPublicProfile } from '../electron/const'
 
 describe('stripMinecraftFormatting (MOTD do servidor)', () => {
   it('remove códigos simples de cor e formatação', () => {
@@ -206,26 +206,19 @@ describe('freeSlotsLabel (vagas do servidor)', () => {
   })
 })
 
-describe('formatServerAddress (endereço para copiar)', () => {
-  it('porta padrão (ou ausente) fica de fora, como se digita no jogo', () => {
-    expect(formatServerAddress('play.aurora.example', 25565)).toBe('play.aurora.example')
-    expect(formatServerAddress('play.aurora.example', undefined)).toBe('play.aurora.example')
-    expect(formatServerAddress(' play.aurora.example ', null)).toBe('play.aurora.example')
+describe('toPublicProfile (endereço fora da tela)', () => {
+  it('não manda ip nem porta para a tela', () => {
+    const publicProfile = toPublicProfile()
+    expect(publicProfile).not.toHaveProperty('ip')
+    expect(publicProfile).not.toHaveProperty('port')
+    expect(JSON.stringify(publicProfile)).not.toContain(DEFAULT_PROFILE.ip)
   })
 
-  it('porta diferente entra no endereço', () => {
-    expect(formatServerAddress('play.aurora.example', 25566)).toBe('play.aurora.example:25566')
-  })
-
-  it('endereço que já traz a porta não ganha outra', () => {
-    expect(formatServerAddress('play.aurora.example:25566', 25565)).toBe('play.aurora.example:25566')
-  })
-
-  it('sem endereço válido devolve vazio', () => {
-    expect(formatServerAddress('', 25565)).toBe('')
-    expect(formatServerAddress('   ', 25565)).toBe('')
-    expect(formatServerAddress(null, 25565)).toBe('')
-    expect(formatServerAddress('tem espaco', 25565)).toBe('')
+  it('mantém o que a tela usa: nome e slug do perfil', () => {
+    const publicProfile = toPublicProfile()
+    expect(publicProfile.name).toBe(DEFAULT_PROFILE.name)
+    expect(publicProfile.slug).toBe(DEFAULT_PROFILE.slug)
+    expect(publicProfile.id).toBe(DEFAULT_PROFILE.id)
   })
 })
 

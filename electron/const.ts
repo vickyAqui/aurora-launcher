@@ -30,3 +30,21 @@ export const DEFAULT_PROFILE = {
   createdAt: new Date(0),
   updatedAt: new Date(0)
 }
+
+/**
+ * Perfil como a tela pode conhecê-lo: sem `ip`/`port` de propósito.
+ *
+ * O endereço continua guardado em `DEFAULT_PROFILE` só para o processo principal
+ * consultar o status do servidor; a tela nunca o recebe, então ele não aparece
+ * na interface, em prints nem no botão de copiar.
+ */
+export function toPublicProfile(profile: typeof DEFAULT_PROFILE = DEFAULT_PROFILE) {
+  return {
+    id: profile.id,
+    isDefault: profile.isDefault,
+    name: profile.name,
+    slug: profile.slug,
+    createdAt: profile.createdAt,
+    updatedAt: profile.updatedAt
+  }
+}

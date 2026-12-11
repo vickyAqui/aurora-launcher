@@ -18,7 +18,6 @@ import {
   pingQualityLabel,
   escapeHtml,
   stripMinecraftFormatting,
-  formatServerAddress,
   shouldShowWhatsNew,
   whatsNewForVersion,
   WHATS_NEW_SEEN_KEY
@@ -87,11 +86,6 @@ export function initHome() {
   const serverVersionEl = document.getElementById('server-version')
   const playersBarFill = document.getElementById('players-bar-fill')
   const refreshNewsBtn = document.getElementById('btn-refresh-news')
-  const serverAddressRow = document.getElementById('server-address-row')
-  const serverAddressEl = document.getElementById('server-address')
-  const copyServerBtn = document.getElementById('btn-copy-server')
-  const copyServerLabel = document.getElementById('copy-server-label')
-  const copyServerIcon = document.getElementById('copy-server-icon')
   const failureLogsBtn = document.getElementById('btn-open-logs-on-failure')
 
   let selectedProfile: any = null
@@ -108,15 +102,6 @@ export function initHome() {
   let runningStartedAt = 0
   let runningTimer: ReturnType<typeof setInterval> | null = null
   let stopFallbackTimer: ReturnType<typeof setTimeout> | null = null
-  let copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null
-
-  /** Endereço do servidor no cartão dela, com botão de copiar (some sem perfil). */
-  const syncServerAddress = () => {
-    const address = formatServerAddress(selectedProfile?.ip, selectedProfile?.port)
-    if (serverAddressEl) serverAddressEl.innerText = address || '—'
-    serverAddressRow?.classList.toggle('hidden', !address)
-    copyServerBtn?.toggleAttribute('disabled', !address)
-  }
 
   const updateStats = async () => {
     const totalTimeEl = document.getElementById('stat-total-time')
@@ -194,7 +179,6 @@ export function initHome() {
     allProfiles = await profiles.get()
     if (allProfiles.length > 0) {
       selectedProfile = allProfiles[0]
-      syncServerAddress()
       updateServerStatus()
       void loadPlaySummary()
     }
@@ -229,10 +213,9 @@ export function initHome() {
       serverSlotsEl.classList.add('hidden')
     }
 
-    // O endereço também aparece no cartão do servidor (com botão de copiar);
-    // aqui ele só é usado para perguntar ao servidor se está online.
-    syncServerAddress()
-    const status = selectedProfile ? await server.getStatus(selectedProfile.ip, selectedProfile.port || 25565) : null
+    // O endereço fica só no processo principal, para perguntar se o servidor está
+    // online: a tela nunca o recebe nem o mostra.
+    const status = selectedProfile ? await server.getStatus() : null
 
     if (status) {
       serverOnline = true
@@ -447,46 +430,6 @@ export function initHome() {
   })
 
   refreshNewsBtn?.addEventListener('click', () => void loadNews())
-
-  const restoreCopyButton = () => {
-    if (copyServerLabel) copyServerLabel.innerText = 'Copiar'
-    if (copyServerIcon) copyServerIcon.className = 'fa-regular fa-copy'
-  }
-
-  copyServerBtn?.addEventListener('click', async () => {
-    const address = formatServerAddress(selectedProfile?.ip, selectedProfile?.port)
-    if (!address) return
-    let copied = false
-    try {
-      await navigator.clipboard.writeText(address)
-      copied = true
-    } catch {
-      // Fallback para quando a área de transferência moderna não está disponível.
-      const temp = document.createElement('textarea')
-      temp.value = address
-      temp.style.position = 'fixed'
-      temp.style.opacity = '0'
-      document.body.appendChild(temp)
-      temp.select()
-      try {
-        copied = document.execCommand('copy')
-      } catch {
-        copied = false
-      }
-      temp.remove()
-    }
-    if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer)
-    if (copied) {
-      if (copyServerLabel) copyServerLabel.innerText = 'Copiado!'
-      if (copyServerIcon) copyServerIcon.className = 'fa-solid fa-check'
-      copyFeedbackTimer = setTimeout(restoreCopyButton, 2000)
-    } else {
-      logger.error('Não foi possível copiar o endereço do servidor.')
-      if (copyServerLabel) copyServerLabel.innerText = 'Não deu'
-      if (copyServerIcon) copyServerIcon.className = 'fa-solid fa-triangle-exclamation'
-      copyFeedbackTimer = setTimeout(restoreCopyButton, 2000)
-    }
-  })
 
   // A falha ao abrir o jogo deixa o caminho para os logs na própria tela.
   failureLogsBtn?.addEventListener('click', () => {

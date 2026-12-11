@@ -62,7 +62,8 @@ declare global {
         get: () => Promise<IProfile[]>
       }
       server: {
-        getStatus: (ip: string, port?: number) => Promise<IServerStatus | null>
+        // Sem endereço: quem sabe onde o servidor fica é o processo principal.
+        getStatus: () => Promise<IServerStatus | null>
       }
       news: {
         getNews: () => Promise<INews[]>
@@ -210,7 +211,7 @@ export const profiles = {
 }
 
 export const server = {
-  getStatus: async (ip: string, port?: number) => await window.api.server.getStatus(ip, port)
+  getStatus: async () => await window.api.server.getStatus()
 }
 
 export const news = {

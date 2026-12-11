@@ -1,8 +1,9 @@
 import { ipcMain } from 'electron'
-import { DEFAULT_PROFILE } from '../const'
+import { toPublicProfile } from '../const'
 
 export function registerProfilesHandlers() {
   ipcMain.handle('profiles:get', async () => {
-    return [DEFAULT_PROFILE]
+    // Versão pública, sem endereço: ip/port ficam só no processo principal.
+    return [toPublicProfile()]
   })
 }

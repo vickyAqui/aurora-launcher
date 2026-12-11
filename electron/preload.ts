@@ -222,7 +222,8 @@ contextBridge.exposeInMainWorld('api', {
     hideCape: (): Promise<ICape[] | null> => ipcRenderer.invoke('skin:hide_cape')
   },
   server: {
-    getStatus: (ip: string, port?: number): Promise<IServerStatus> => ipcRenderer.invoke('server:status', ip, port)
+    // Sem endereço na chamada: ele fica só no processo principal (handlers/server.ts).
+    getStatus: (): Promise<IServerStatus> => ipcRenderer.invoke('server:status')
   },
   news: {
     getNews: (): Promise<INews[]> => ipcRenderer.invoke('news:get_news'),
