@@ -6,6 +6,7 @@ import {
   formatDownloadEta,
   formatDownloadedSize,
   formatPlayDuration,
+  livePlayTimeMs,
   formatRelativeDay,
   formatRunningTime,
   freeSlotsLabel,
@@ -56,6 +57,25 @@ describe('formatPlayDuration (sua jornada)', () => {
   it('trata valores inválidos como zero', () => {
     expect(formatPlayDuration(Number.NaN)).toBe('0m')
     expect(formatPlayDuration(-5)).toBe('0m')
+  })
+})
+
+describe('livePlayTimeMs (tempo de jogo ao vivo)', () => {
+  it('soma só o que passou depois da busca, sem contar em dobro', () => {
+    // Buscou o total às 100s (sessão começou às 0s e o total já inclui esses 100s).
+    expect(livePlayTimeMs(100_000, 100_000, 0, 130_000)).toBe(100_000)
+    expect(livePlayTimeMs(100_000, 100_000, 40_000, 130_000)).toBe(130_000)
+  })
+
+  it('sem sessão aberta, devolve o total buscado', () => {
+    expect(livePlayTimeMs(100_000, 100_000, 0, 999_000)).toBe(100_000)
+    expect(livePlayTimeMs(100_000, 100_000, Number.NaN, 999_000)).toBe(100_000)
+  })
+
+  it('trata valores inválidos como zero e nunca volta para trás', () => {
+    expect(livePlayTimeMs(Number.NaN, 0, 0, 0)).toBe(0)
+    expect(livePlayTimeMs(-5, 0, 0, 0)).toBe(0)
+    expect(livePlayTimeMs(50_000, 200_000, 100_000, 150_000)).toBe(50_000)
   })
 })
 

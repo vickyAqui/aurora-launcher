@@ -6,7 +6,7 @@ import logger from 'electron-log/main'
 import { DEFAULT_PROFILE } from '../const'
 import { getAdminToolConfig } from '../admintool'
 import { buildLauncherConfig } from '../launchConfig'
-import { endSession, startSession } from './stats'
+import { endSession, spawnPlaytimeWatcher, startSession } from './stats'
 import { ModpackUnavailableError, prepareMods, type IPreparedMods } from './mods'
 import { applySelectedModel } from './cpm'
 import { applyStoredPerformanceProfile } from '../performance'
@@ -371,7 +371,11 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
       logger.log(`Launching Minecraft ${info.version} (${info.type}${info.loaderVersion ? ` ${info.loaderVersion}` : ''})...`)
 
       send('game:launch_launch', info)
-      startSession()
+      const sessionStart = startSession()
+      // Com a opção padrão o launcher fecha logo depois disto: sem um vigia separado,
+      // ninguém estaria acordado para encerrar a sessão quando o Minecraft fechar.
+      const gamePid = launcher.minecraftProcess?.pid
+      if (gamePid) spawnPlaytimeWatcher(gamePid, sessionStart)
       if (settings.launcherAction === 'close') {
         setTimeout(() => app.quit(), 5000)
       } else if (settings.launcherAction === 'hide') {

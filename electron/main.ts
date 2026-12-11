@@ -13,7 +13,7 @@ import { registerProfilesHandlers } from './handlers/profiles'
 import { registerSkinHandlers } from './handlers/skin'
 import { registerJavaHandlers } from './handlers/java'
 import { registerScreenshotsHandlers } from './handlers/screenshots'
-import { registerStatsHandlers } from './handlers/stats'
+import { registerStatsHandlers, runPlaytimeWatcherIfRequested } from './handlers/stats'
 import { registerPacksHandlers } from './handlers/packs'
 import { registerModsHandlers } from './handlers/mods'
 import { registerCpmHandlers } from './handlers/cpm'
@@ -125,6 +125,11 @@ function configureAppMenu() {
   Menu.setApplicationMenu(menu)
 }
 
+// Processo-vigia do tempo de jogo: nasceu só para esperar o Minecraft fechar e gravar
+// o tempo (o launcher principal pode já ter fechado pelo "fechar ao jogar"). Sem janela.
+if (runPlaytimeWatcherIfRequested()) {
+  // `runPlaytimeWatcherIfRequested` já está vigiando; o resto do app não sobe neste processo.
+} else {
 app.whenReady().then(() => {
   logger.initialize()
   configureAppMenu()
@@ -167,4 +172,5 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   app.quit()
 })
+}
 

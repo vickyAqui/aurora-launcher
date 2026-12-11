@@ -103,6 +103,20 @@ export function formatRunningTime(ms: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${minutes}:${ss}`
 }
 
+/**
+ * Total de jogo mostrado na tela enquanto o jogo está aberto: o total buscado no processo
+ * principal mais o que passou desde a busca (o relógio da sessão pode ter começado antes
+ * da busca, então vale o mais recente dos dois para não contar em dobro). Sem jogo aberto,
+ * o total fica como foi buscado. Valores inválidos contam como 0.
+ */
+export function livePlayTimeMs(baseTotalMs: number, fetchedAt: number, runningStartedAt: number, now: number): number {
+  const base = Number.isFinite(baseTotalMs) && baseTotalMs > 0 ? baseTotalMs : 0
+  if (!runningStartedAt || !Number.isFinite(runningStartedAt)) return base
+  const liveSince = Math.max(fetchedAt || 0, runningStartedAt)
+  const extra = Number.isFinite(now) ? Math.max(0, now - liveSince) : 0
+  return base + extra
+}
+
 /** Duração de jogo legível: "0m", "45m", "1h 5m", "12h 0m". */
 export function formatPlayDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return '0m'

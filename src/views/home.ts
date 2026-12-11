@@ -10,6 +10,7 @@ import {
   formatBytes,
   formatSpeed,
   formatPlayDuration,
+  livePlayTimeMs,
   formatRunningTime,
   formatDownloadEta,
   formatDownloadedSize,
@@ -103,13 +104,30 @@ export function initHome() {
   let runningTimer: ReturnType<typeof setInterval> | null = null
   let stopFallbackTimer: ReturnType<typeof setTimeout> | null = null
 
+  // Último total buscado no processo principal: a tela soma o tempo corrido por cima
+  // dele a cada segundo, então o tempo de jogo anda sozinho enquanto joga.
+  let playStatsTotalMs: number | null = null
+  let playStatsFetchedAt = 0
+
+  const renderPlayTimeTotal = () => {
+    const totalTimeEl = document.getElementById('stat-total-time')
+    if (!totalTimeEl || playStatsTotalMs === null) return
+    const total = gameRunning
+      ? livePlayTimeMs(playStatsTotalMs, playStatsFetchedAt, runningStartedAt, Date.now())
+      : playStatsTotalMs
+    totalTimeEl.innerText = formatPlayDuration(total)
+  }
+
   const updateStats = async () => {
     const totalTimeEl = document.getElementById('stat-total-time')
     const launchesEl = document.getElementById('stat-launches')
     const lastPlayedEl = document.getElementById('stat-last-played')
     try {
+      const fetchedAt = Date.now()
       const playStats = await stats.get()
-      if (totalTimeEl) totalTimeEl.innerText = formatPlayDuration(playStats.totalPlayTimeMs)
+      playStatsTotalMs = playStats.totalPlayTimeMs
+      playStatsFetchedAt = fetchedAt
+      if (totalTimeEl) renderPlayTimeTotal()
       if (launchesEl) launchesEl.innerText = playStats.launches.toLocaleString('pt-BR')
       if (lastPlayedEl) {
         // "hoje"/"ontem"/"há 3 dias" na tela; a data completa continua no título (tooltip).
@@ -420,6 +438,19 @@ export function initHome() {
     }).observe(settingsViewEl, { attributes: true, attributeFilter: ['class'] })
   }
 
+  // O tempo de jogo se atualiza sozinho: busca de novo de tempos em tempos e sempre
+  // que a pessoa volta para a tela inicial, sem precisar fechar e abrir o jogo.
+  setInterval(() => {
+    if (!document.hidden) void updateStats()
+  }, 30000)
+
+  const homeViewEl = document.getElementById('view-home')
+  if (homeViewEl) {
+    new MutationObserver(() => {
+      if (homeViewEl.classList.contains('active')) void updateStats()
+    }).observe(homeViewEl, { attributes: true, attributeFilter: ['class'] })
+  }
+
   statusIndicator?.addEventListener('click', () => updateServerStatus())
   const serverStatusInterval = setInterval(updateServerStatus, 60000)
 
@@ -541,6 +572,7 @@ Ready to launch the game with the following settings:
     if (progressSpeed) progressSpeed.innerText = ''
     if (progressSize) progressSize.innerText = ''
     failureLogsBtn?.classList.add('hidden')
+    void updateStats()
   }
 
   /**
@@ -564,7 +596,9 @@ Ready to launch the game with the following settings:
     stopRunningTimers()
     runningTimer = setInterval(() => {
       if (runningElapsed) runningElapsed.innerText = formatRunningTime(Date.now() - runningStartedAt)
+      renderPlayTimeTotal()
     }, 1000)
+    void updateStats()
   }
 
   /**
