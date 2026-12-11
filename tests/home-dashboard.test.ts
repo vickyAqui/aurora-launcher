@@ -262,6 +262,16 @@ describe('whatsNew (novidades uma vez após atualizar)', () => {
     expect(highlights.length).toBeGreaterThan(0)
     expect(highlights.every((line) => line.trim().length > 0)).toBe(true)
   })
+
+  it('a 1.4.3 tem novidades cadastradas e nunca vistas mostram uma vez', () => {
+    expect(shouldShowWhatsNew('1.4.2', '1.4.3')).toBe(true)
+    expect(shouldShowWhatsNew(null, '1.4.3')).toBe(true)
+    expect(shouldShowWhatsNew('1.4.3', '1.4.3')).toBe(false)
+    const highlights = whatsNewForVersion('1.4.3') ?? []
+    expect(highlights.length).toBeGreaterThan(0)
+    expect(highlights.every((line) => line.trim().length > 0)).toBe(true)
+    expect(highlights.join(' ')).toContain('tempo de jogo')
+  })
 })
 
 describe('crackUsernameError (login por nickname)', () => {

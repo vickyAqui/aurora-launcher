@@ -189,6 +189,12 @@ export const WHATS_NEW_SEEN_KEY = 'aurora-last-seen-version'
  * aqui simplesmente não mostra aviso: quem lançar a próxima versão adiciona a sua.
  */
 const WHATS_NEW_BY_VERSION: Record<string, string[]> = {
+  '1.4.3': [
+    '• O endereço do servidor não aparece mais na tela inicial — o cartão mostra só status, ping, jogadores e vagas',
+    '• Seu tempo de jogo agora atualiza sozinho enquanto você joga, sem precisar reiniciar o launcher',
+    '• Tempo de jogo salvo para todo mundo: mesmo com o launcher fechado ao abrir o jogo, o tempo é gravado automaticamente quando você sai',
+    '• Seu total de jogo nunca mais é cortado, mesmo depois de muitas partidas'
+  ],
   '1.4.2': [
     '• Painel inicial com o servidor (ping, jogadores e vagas), novidades e o seu tempo de jogo',
     '• Menu lateral único: Início, Screenshots e todas as configurações em um só lugar',
