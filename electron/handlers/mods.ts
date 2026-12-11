@@ -19,6 +19,7 @@ import {
   parseChoices,
   parseManifest,
   serializeChoices,
+  summarizeModpackDownloads,
   toCanonicalName,
   type IModChoices,
   type IModEntry,
@@ -307,6 +308,45 @@ function pruneInvalidKubeJSFiles(slug: string = DEFAULT_PROFILE.slug): number {
   return removed
 }
 
+export interface IModpackDownloadInfo {
+  /** Total size of the pack files the launcher would install for this player. */
+  totalBytes: number
+  /** Bytes still missing on disk. */
+  neededBytes: number
+  fileCount: number
+  /** Free space on the game folder's drive, or `null` when it could not be read. */
+  freeBytes: number | null
+}
+
+/**
+ * Size of the pack and of what is still missing, plus the free space where the game lives.
+ * Like the other launchers, the home screen shows the size up front and Jogar warns before a
+ * download that does not fit — a full disk mid-download leaves a broken half-install.
+ */
+export async function getModpackDownloadInfo(slug: string = DEFAULT_PROFILE.slug): Promise<IModpackDownloadInfo> {
+  const gameDir = getGameDir(slug)
+  const manifest = await fetchModpack(false, slug)
+  const launch = manifest ? buildLaunchManifest(manifest, readChoices(slug)) : null
+  const summary = summarizeModpackDownloads(launch, (rel) => {
+    try {
+      const stat = fs.statSync(path.join(gameDir, rel))
+      return stat.isFile() ? stat.size : null
+    } catch {
+      return null
+    }
+  })
+
+  let freeBytes: number | null = null
+  try {
+    const stats = fs.statfsSync(gameDir)
+    freeBytes = stats.bavail * stats.bsize
+  } catch {
+    freeBytes = null
+  }
+
+  return { ...summary, freeBytes }
+}
+
 export interface IPreparedMods {
   /** Manifest to hand to `eml-lib`. Not optional: a launch either gets one or does not launch. */
   manifest: IModpackManifest
@@ -351,6 +391,15 @@ export function registerModsHandlers() {
     } catch (err) {
       logger.error('Error diagnosing mods:', err)
       return { mods: [], issues: [], scanned: 0 }
+    }
+  })
+
+  ipcMain.handle('mods:download_info', async (_event, slug?: string): Promise<IModpackDownloadInfo> => {
+    try {
+      return await getModpackDownloadInfo(slug)
+    } catch (err) {
+      logger.error('Error reading modpack download info:', err)
+      return { totalBytes: 0, neededBytes: 0, fileCount: 0, freeBytes: null }
     }
   })
 

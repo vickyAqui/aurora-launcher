@@ -14,8 +14,11 @@ import {
   pingQualityLabel,
   shouldShowWhatsNew,
   stripMinecraftFormatting,
-  whatsNewForVersion
+  whatsNewForVersion,
+  diskSpaceWarning,
+  packSizeLabel
 } from '../src/format'
+import { summarizeModpackDownloads } from '../electron/mods'
 import { DEFAULT_PROFILE, toPublicProfile } from '../electron/const'
 
 describe('stripMinecraftFormatting (MOTD do servidor)', () => {
@@ -292,5 +295,63 @@ describe('crackUsernameError (login por nickname)', () => {
     expect(crackUsernameError('joao silva')).toContain('underline')
     expect(crackUsernameError('joão!')).toContain('underline')
     expect(crackUsernameError('a-b')).toContain('underline')
+  })
+})
+
+describe('packSizeLabel (tamanho do pack na tela inicial)', () => {
+  it('mostra a contagem de arquivos e o tamanho total', () => {
+    expect(packSizeLabel(1_310_000_000, 542)).toContain('542 arquivos do pack')
+    expect(packSizeLabel(1_310_000_000, 542)).toContain('GB')
+  })
+
+  it('some sem tamanho ou contagem válidos', () => {
+    expect(packSizeLabel(0, 10)).toBe('')
+    expect(packSizeLabel(1000, 0)).toBe('')
+    expect(packSizeLabel(Number.NaN, 10)).toBe('')
+  })
+})
+
+describe('diskSpaceWarning (espaço em disco antes de baixar)', () => {
+  it('avisa quando o espaço livre não cobre o download que falta', () => {
+    const warning = diskSpaceWarning(500_000_000, 1_300_000_000)
+    expect(warning).toContain('Pouco espaço em disco')
+    expect(warning).toContain('Libere espaço')
+  })
+
+  it('não avisa quando cabe, quando nada falta ou quando não dá para saber', () => {
+    expect(diskSpaceWarning(2_000_000_000, 1_300_000_000)).toBe('')
+    expect(diskSpaceWarning(0, 0)).toBe('')
+    expect(diskSpaceWarning(null, 1_300_000_000)).toBe('')
+    expect(diskSpaceWarning(undefined, 1_300_000_000)).toBe('')
+    expect(diskSpaceWarning(Number.NaN, 1_300_000_000)).toBe('')
+  })
+})
+
+describe('summarizeModpackDownloads (o que falta baixar)', () => {
+  const manifest = {
+    files: [
+      { name: 'a.jar', path: 'mods/', url: 'https://x/a.jar', type: 'MOD' as const, size: 100, sha1: 'a' },
+      { name: 'b.jar', path: 'mods/', url: 'https://x/b.jar', type: 'MOD' as const, size: 200, sha1: 'b' },
+      { name: 'c.json', path: 'config/', url: 'https://x/c.json', type: 'CONFIG' as const, size: 50, sha1: 'c' },
+      { name: 'mods', path: '', url: 'https://x/', type: 'FOLDER' as const }
+    ]
+  }
+
+  it('conta só arquivos com tamanho e soma o que falta (ausente ou diferente)', () => {
+    const onDisk = new Map<string, number>([['mods/a.jar', 100], ['mods/b.jar', 999]])
+    const summary = summarizeModpackDownloads(manifest, (rel) => onDisk.get(rel) ?? null)
+    expect(summary.fileCount).toBe(3)
+    expect(summary.totalBytes).toBe(350)
+    // b.jar divergiu de tamanho e c.json não existe: os dois voltam ao download.
+    expect(summary.neededBytes).toBe(250)
+  })
+
+  it('nada falta quando tudo está no disco com o tamanho certo', () => {
+    const onDisk = new Map<string, number>([['mods/a.jar', 100], ['mods/b.jar', 200], ['config/c.json', 50]])
+    expect(summarizeModpackDownloads(manifest, (rel) => onDisk.get(rel) ?? null).neededBytes).toBe(0)
+  })
+
+  it('manifesto vazio não soma nada', () => {
+    expect(summarizeModpackDownloads(null, () => null)).toEqual({ totalBytes: 0, neededBytes: 0, fileCount: 0 })
   })
 })

@@ -223,6 +223,26 @@ export function shouldShowWhatsNew(seenVersion: string | null | undefined, curre
   return seen !== current
 }
 
+/**
+ * Tamanho do modpack na tela inicial, como os outros launchers mostram antes do primeiro
+ * download: "332 arquivos do pack · 1,25 GB". Sem tamanho ou contagem válidos, ''.
+ */
+export function packSizeLabel(totalBytes: number, fileCount: number): string {
+  if (!Number.isFinite(totalBytes) || totalBytes <= 0 || !Number.isFinite(fileCount) || fileCount <= 0) return ''
+  return `${Math.floor(fileCount)} arquivos do pack · ${formatBytes(totalBytes)}`
+}
+
+/**
+ * Aviso de pouco espaço em disco antes de baixar, em linguagem simples. Devolve '' quando
+ * dá para baixar (ou quando não dá para saber: valor inválido nunca bloqueia o Jogar).
+ */
+export function diskSpaceWarning(freeBytes: number | null | undefined, neededBytes: number): string {
+  if (freeBytes == null || !Number.isFinite(freeBytes) || freeBytes < 0) return ''
+  if (!Number.isFinite(neededBytes) || neededBytes <= 0) return ''
+  if (freeBytes >= neededBytes) return ''
+  return `Pouco espaço em disco: restam ${formatBytes(freeBytes)} e o download precisa de ~${formatBytes(neededBytes)}. Libere espaço e tente de novo — sem espaço o download para no meio e o jogo não abre.`
+}
+
 /** Quanto já baixou do total: "120 MB de 340 MB". Sem total válido, ''. */
 export function formatDownloadedSize(downloaded: number, total: number): string {
   if (!Number.isFinite(downloaded) || !Number.isFinite(total) || total <= 0) return ''

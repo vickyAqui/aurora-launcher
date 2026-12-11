@@ -78,7 +78,12 @@ interface IFileTarget {
   rel: string
   kind: TargetKind
   patch: JsonObject
-  /** Only `options.txt` is created from scratch; a missing mod config means the mod is not installed. */
+  /**
+   * Every target is created from scratch when missing. A config that does not exist yet usually
+   * means the game never ran, and those first-run defaults are exactly what a weak PC cannot
+   * afford; creating the file with only the profile keys lets the mod fill in its own defaults
+   * for the rest on first start. A stray file for a mod that is not installed is inert.
+   */
   create: boolean
 }
 
@@ -318,55 +323,55 @@ function buildTargets(profile: IPerformanceProfile, hasShaderPack: boolean): IFi
       rel: path.posix.join('config', 'embeddium-options.json'),
       kind: 'json',
       patch: profile.embeddium,
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'sodium-extra-options.json'),
       kind: 'json',
       patch: profile.sodiumExtra,
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'chloride-client.json'),
       kind: 'json',
       patch: profile.chloride,
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'entityculling.json'),
       kind: 'json',
       patch: profile.entityCulling,
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'betterfpsdist.json'),
       kind: 'json',
       patch: profile.betterFpsDist,
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'cull-less-leaves.json'),
       kind: 'json',
       patch: profile.cullLessLeaves,
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'alltheleaks.json'),
       kind: 'json',
       patch: profile.allTheLeaks,
-      create: false
+      create: true
     },
     {
       rel: OCULUS_FILE,
       kind: 'properties',
       patch: { enableShaders: shaders ? 'true' : 'false' },
-      create: false
+      create: true
     },
     {
       rel: path.posix.join('config', 'sodiumdynamiclights-client.toml'),
       kind: 'toml',
       patch: { mode: profile.dynamicLights },
-      create: false
+      create: true
     }
   ]
 }
@@ -480,8 +485,9 @@ export function listBackupFiles(gameDir: string): string[] {
 /**
  * Applies a profile to the game files and remembers the choice in the launcher.
  *
- * Files that do not exist are skipped (a missing mod config means the mod is not installed), except
- * `options.txt`, which is created with just the profile keys and completed by the game itself.
+ * Files that do not exist are created with just the profile keys, and the mod/game fills in its
+ * own defaults for everything else on the next start — on a first launch there is nothing else
+ * to preserve, and tuning only the second launch would leave the slowest run untuned.
  */
 export function applyPerformanceProfile(options: IPerformanceApplyOptions): IPerformanceApplyResult {
   if (!isPerformanceProfileId(options.profileId)) {
@@ -560,6 +566,17 @@ export function applyStoredPerformanceProfile(
     memory: memoryOverride ?? state.memory,
     previousMemory: state.previousMemory
   })
+}
+
+/**
+ * Whether this launch is the player's very first one: no stored profile and no `options.txt`
+ * (the game writes that file on its first close, so its absence means the game never ran here).
+ * Only then is a default profile applied automatically — anyone who already played keeps their
+ * own settings untouched, and the choice is still undoable from the Performance tab.
+ */
+export function shouldAutoApplyDefaultProfile(gameDir: string, userDataDir: string, slug: string): boolean {
+  if (readPerformanceState(userDataDir, slug)) return false
+  return !fs.existsSync(path.join(gameDir, OPTIONS_FILE))
 }
 
 /** Puts every backed-up file back and clears the stored profile. */

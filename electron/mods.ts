@@ -284,6 +284,39 @@ export function buildModEntries(
     })
 }
 
+export interface IModpackDownloadSummary {
+  /** Sum of every file size the manifest ships (what a first download fills). */
+  totalBytes: number
+  /** Bytes that still need downloading: missing files, or files whose size no longer matches. */
+  neededBytes: number
+  /** Files with a known size, folders excluded: the "332 arquivos do pack" of the home screen. */
+  fileCount: number
+}
+
+/**
+ * Sums a launch manifest against what is already on disk, so the home screen can show the
+ * pack's size and Jogar can warn before a download that would run out of disk space.
+ * `sizeOf` returns the size of `<gameDir>/<path><name>`, or `null` when the file is absent.
+ * A size mismatch counts as "download again": the downloader replaces it anyway.
+ */
+export function summarizeModpackDownloads(
+  manifest: IModpackManifest | null | undefined,
+  sizeOf: (relativePath: string) => number | null
+): IModpackDownloadSummary {
+  let totalBytes = 0
+  let neededBytes = 0
+  let fileCount = 0
+
+  for (const file of manifest?.files ?? []) {
+    if (file.type === 'FOLDER' || typeof file.size !== 'number' || !Number.isFinite(file.size) || file.size <= 0) continue
+    fileCount++
+    totalBytes += file.size
+    if (sizeOf(`${file.path ?? ''}${file.name}`) !== file.size) neededBytes += file.size
+  }
+
+  return { totalBytes, neededBytes, fileCount }
+}
+
 /**
  * Rewrites a manifest for a single launch so `eml-lib` downloads each mod where Forge can load it.
  *

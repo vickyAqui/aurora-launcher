@@ -13,7 +13,8 @@ import {
   mergeTomlSection,
   normalizeMemory,
   readPerformanceState,
-  restorePerformanceProfile
+  restorePerformanceProfile,
+  shouldAutoApplyDefaultProfile
 } from '../electron/performance'
 import {
   PERFORMANCE_PROFILES,
@@ -306,6 +307,36 @@ describe('apply and restore', () => {
 
     expect(readPerformanceState(userDataDir, slug)).toBeNull()
     expect(existsSync(backupPath(path.join(gameDir, 'options.txt')))).toBe(false)
+  })
+
+  it('creates the mod configs from scratch on a first launch (nothing to preserve yet)', () => {
+    // Pasta de jogo vazia: o jogo nunca rodou, então nenhum config de mod existe ainda.
+    expect(apply('balanced', 6).ok).toBe(true)
+
+    const embeddium = readJson('config/embeddium-options.json')
+    expect(embeddium.performance?.use_entity_culling).toBe(true)
+    expect(readJson('config/entityculling.json').tracingDistance).toBe(96)
+    expect(read('config/sodiumdynamiclights-client.toml')).toContain('mode = "FAST"')
+    expect(read('options.txt')).toContain('renderDistance:10')
+
+    // Desfazer remove os arquivos que o perfil criou, em vez de deixar config pela metade.
+    expect(restorePerformanceProfile(gameDir, userDataDir, slug).ok).toBe(true)
+    expect(existsSync(path.join(gameDir, 'config/embeddium-options.json'))).toBe(false)
+    expect(existsSync(path.join(gameDir, 'options.txt'))).toBe(false)
+  })
+
+  it('auto-aplica o perfil padrão só na primeira abertura', () => {
+    // Sem perfil salvo e sem options.txt: primeira abertura.
+    expect(shouldAutoApplyDefaultProfile(gameDir, userDataDir, slug)).toBe(true)
+
+    // Quem já jogou tem options.txt: as próprias configurações ficam intocadas.
+    write('options.txt', 'renderDistance:16\n')
+    expect(shouldAutoApplyDefaultProfile(gameDir, userDataDir, slug)).toBe(false)
+
+    // Com perfil salvo, quem manda é o perfil — nunca o padrão.
+    rmSync(path.join(gameDir, 'options.txt'))
+    apply('eco', 4)
+    expect(shouldAutoApplyDefaultProfile(gameDir, userDataDir, slug)).toBe(false)
   })
 
   it('removes an options.txt that the profile created, instead of leaving a partial file', () => {

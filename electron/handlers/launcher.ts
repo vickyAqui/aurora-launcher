@@ -9,7 +9,7 @@ import { buildLauncherConfig } from '../launchConfig'
 import { endSession, spawnPlaytimeWatcher, startSession } from './stats'
 import { ModpackUnavailableError, prepareMods, type IPreparedMods } from './mods'
 import { applySelectedModel } from './cpm'
-import { applyStoredPerformanceProfile } from '../performance'
+import { applyPerformanceProfile, applyStoredPerformanceProfile, shouldAutoApplyDefaultProfile } from '../performance'
 import { getGameDir } from '../gamedir'
 import { ensureFreshAccount } from './auth'
 import { parseJvmArgs } from '../../src/jvmArgs'
@@ -201,14 +201,23 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
 
     // O jogo regrava `options.txt` e os configs ao fechar. O perfil de desempenho é reaplicado
     // agora, e as flags JVM vêm do mesmo perfil. O valor do slider de RAM vence o valor salvo.
+    // Na primeira abertura (sem perfil e sem `options.txt`), o perfil equilibrado entra sozinho:
+    // ninguém precisa descobrir a aba Desempenho depois de o jogo já ter rodado pesado uma vez.
     let javaArgs: string[] = []
     try {
-      const applied = applyStoredPerformanceProfile(
-        getGameDir(slug),
-        app.getPath('userData'),
-        slug,
-        settings.memory.max
-      )
+      const gameDir = getGameDir(slug)
+      const userDataDir = app.getPath('userData')
+      let applied = applyStoredPerformanceProfile(gameDir, userDataDir, slug, settings.memory.max)
+      if (!applied && shouldAutoApplyDefaultProfile(gameDir, userDataDir, slug)) {
+        applied = applyPerformanceProfile({
+          gameDir,
+          userDataDir,
+          slug,
+          profileId: 'balanced',
+          memory: settings.memory.max
+        })
+        logger.log('Perfil de desempenho equilibrado aplicado na primeira abertura.')
+      }
       if (applied?.javaArgs) javaArgs = applied.javaArgs
     } catch (err) {
       logger.error('Could not apply the performance profile before launch:', err)

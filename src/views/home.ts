@@ -1,5 +1,5 @@
 import { setView, getUser } from '../state'
-import { game, news, server, settings, profiles, stats, system } from '../ipc'
+import { game, mods, news, server, settings, profiles, stats, system } from '../ipc'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import logger from 'electron-log/renderer'
@@ -21,7 +21,9 @@ import {
   stripMinecraftFormatting,
   shouldShowWhatsNew,
   whatsNewForVersion,
-  WHATS_NEW_SEEN_KEY
+  WHATS_NEW_SEEN_KEY,
+  diskSpaceWarning,
+  packSizeLabel
 } from '../format'
 
 marked.use({
@@ -171,7 +173,12 @@ export function initHome() {
   const loadPlaySummary = async () => {
     if (!playSummaryEl) return
     try {
-      const config = await settings.get()
+      // O tamanho do pack vem junto (como nos outros launchers): quem vai baixar 1,3 GB
+      // pela primeira vez descobre antes de apertar Jogar, não no meio do download.
+      const [config, packInfo] = await Promise.all([
+        settings.get(),
+        mods.downloadInfo().catch(() => null)
+      ])
       const user = getUser()
       const parts: string[] = []
       if (selectedProfile?.name) parts.push(String(selectedProfile.name))
@@ -183,6 +190,10 @@ export function initHome() {
             ? 'tela cheia'
             : `${config.resolution.width}×${config.resolution.height}`
         )
+      }
+      if (packInfo) {
+        const sizeLabel = packSizeLabel(packInfo.totalBytes, packInfo.fileCount)
+        if (sizeLabel) parts.push(sizeLabel)
       }
       playSummaryEl.innerText = parts.join(' · ')
       const visible = parts.length > 0 && !launching && !gameRunning
@@ -480,10 +491,28 @@ export function initHome() {
     openScreenshots()
   })
 
+  /** Confere o espaço em disco antes de baixar qualquer coisa; espaço curto pergunta antes. */
+  const confirmDiskSpace = async (): Promise<boolean> => {
+    try {
+      const info = await mods.downloadInfo()
+      const warning = diskSpaceWarning(info.freeBytes, info.neededBytes)
+      if (!warning) return true
+      return await Dialog.show(`${warning}\n\nContinuar mesmo assim?`, [
+        { text: 'Voltar', type: 'cancel' },
+        { text: 'Continuar', type: 'danger' }
+      ], 'Pouco espaço em disco')
+    } catch (err) {
+      // Não deu para conferir: segue o jogo (o aviso de erro do download continua existindo).
+      logger.error('Error checking disk space before launch:', err)
+      return true
+    }
+  }
+
   const startLaunch = async () => {
     if (launching || gameRunning) return
     const user = getUser()
     if (!user) return
+    if (!(await confirmDiskSpace())) return
     launching = true
     setIndeterminate(progressBar, progressPercent, true)
     if (playBtn) playBtn.style.display = 'none'
