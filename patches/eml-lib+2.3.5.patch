@@ -603,3 +603,80 @@ index c30f730..f9c34b5 100644
      }
    ]
    download_error: [{ filename: string; type: string; message: Error | string }]
+diff --git a/lib/launcher/launcher.js b/lib/launcher/launcher.js
+index 94a9ac0..5cc10ca 100644
+--- a/lib/launcher/launcher.js
++++ b/lib/launcher/launcher.js
+@@ -300,15 +300,43 @@ export default class Launcher extends EventEmitter {
+     async run(javaPath, args) {
+         return new Promise((resolve, reject) => {
+             const minecraft = spawn(javaPath, args, { cwd: this.config.root, detached: true });
++            // Guardamos o processo para o launcher conseguir fechar o jogo depois que ele abre
++            // (a biblioteca não expunha esse handle; sem ele só restava matar o Java na mão).
++            this.minecraftProcess = minecraft;
+             minecraft.unref();
+             minecraft.stdout.on('data', (data) => this.emit('launch_data', data.toString('utf8').replace(/\n$/, '')));
+             minecraft.stderr.on('data', (data) => this.emit('launch_data', data.toString('utf8').replace(/\n$/, '')));
+             minecraft.on('error', reject);
+             minecraft.on('close', (code) => {
++                if (this.minecraftProcess === minecraft)
++                    this.minecraftProcess = null;
+                 this.emit('launch_close', code ?? -1);
+                 resolve();
+             });
+         });
+     }
++    /**
++     * Fecha o processo do Minecraft que está rodando, se houver.
++     * No Windows encerra a árvore inteira (o Java pode ter processos filhos); nos outros
++     * sistemas manda SIGTERM e, se o jogo não sair em 8s, SIGKILL.
++     * @returns `true` quando havia um jogo rodando e o encerramento foi pedido.
++     */
++    stop() {
++        const minecraft = this.minecraftProcess;
++        if (!minecraft || minecraft.exitCode !== null || minecraft.signalCode !== null)
++            return false;
++        if (process.platform === 'win32' && minecraft.pid) {
++            spawn('taskkill', ['/pid', `${minecraft.pid}`, '/t', '/f'], { windowsHide: true });
++        }
++        else {
++            minecraft.kill('SIGTERM');
++            const timer = setTimeout(() => {
++                if (minecraft.exitCode === null && minecraft.signalCode === null)
++                    minecraft.kill('SIGKILL');
++            }, 8000);
++            timer.unref?.();
++        }
++        return true;
++    }
+ }
+ //# sourceMappingURL=launcher.js.map
+\ No newline at end of file
+diff --git a/lib/launcher/launcher.d.ts b/lib/launcher/launcher.d.ts
+index 44d9fa2..cebc5fd 100644
+--- a/lib/launcher/launcher.d.ts
++++ b/lib/launcher/launcher.d.ts
+@@ -5,6 +5,7 @@
+ import { CleanerEvents, DownloaderEvents, FilesManagerEvents, JavaEvents, LauncherEvents, PatcherEvents } from '../../types/events.js';
+ import EventEmitter from '../utils/events.js';
+ import { Config, ResolvedConfig } from './../../types/config.js';
++import type { ChildProcess } from 'node:child_process';
+ export default class Launcher extends EventEmitter<LauncherEvents & DownloaderEvents & CleanerEvents & FilesManagerEvents & JavaEvents & PatcherEvents> {
+     /**
+      * The configuration of the launcher.
+@@ -23,6 +24,15 @@ export default class Launcher extends EventEmitter<LauncherEvents & DownloaderEv
+      * _This method will patch the [Log4j vulnerability](https://help.minecraft.net/hc/en-us/articles/4416199399693-Security-Vulnerability-in-Minecraft-Java-Edition)._
+      */
+     launch(): Promise<void>;
++    /**
++     * O processo do Minecraft enquanto o jogo está aberto; `null` quando ele não está rodando.
++     */
++    minecraftProcess: ChildProcess | null;
++    /**
++     * Fecha o Minecraft que está rodando, se houver.
++     * @returns `true` quando o encerramento foi pedido.
++     */
++    stop(): boolean;
+     private setMinecraft;
+     private setSlug;
+     private setUrl;

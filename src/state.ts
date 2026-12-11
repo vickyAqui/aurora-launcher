@@ -50,23 +50,73 @@ async function updateUserInterface() {
   shared.resetCapesViews()
 }
 
-export function setView(view: ViewName) {
+/** Destaca o item certo da barra lateral única para a tela/aba atual. */
+export function syncMainNav(key: string) {
+  // "settings" sem aba específica acende o primeiro item dela (Jogo).
+  const effectiveKey = key === 'settings' ? 'game' : key
+  document.querySelectorAll<HTMLElement>('.sidebar-item').forEach((item) => {
+    const itemKey =
+      item.dataset.tab ??
+      (item.id === 'btn-home' ? 'home' : item.id === 'btn-screenshots' ? 'screenshots' : item.id === 'btn-settings' ? 'game' : '')
+
+    const active = itemKey !== '' && itemKey === effectiveKey
+    item.classList.toggle('active', active)
+    if (active) item.setAttribute('aria-current', 'page')
+    else item.removeAttribute('aria-current')
+  })
+}
+
+let settingsLeaveGuard: ((destination: ViewName) => Promise<boolean>) | null = null
+
+/** Registrado pelas Configurações: sair da tela salva antes (ou cancela a troca). */
+export function setSettingsLeaveGuard(guard: ((destination: ViewName) => Promise<boolean>) | null) {
+  settingsLeaveGuard = guard
+}
+
+export async function setView(view: ViewName, options?: { settingsTab?: string }): Promise<boolean> {
   const target = document.querySelector(`.view[data-view="${view}"]`) as HTMLElement
-  if (!target) return logger.error(`View ${view} not found`)
-
-  const isOverlay = target.classList.contains('overlay')
-
-  if (view === 'settings') resetSettingsTab()
-
-  if (!isOverlay) {
-    document.querySelectorAll('.view').forEach((el) => {
-      if (!el.classList.contains('overlay')) {
-        el.classList.remove('active')
-      }
-    })
+  if (!target) {
+    logger.error(`View ${view} not found`)
+    return false
   }
 
+  const current = document.querySelector('.view.active')?.getAttribute('data-view') as ViewName | undefined
+
+  // Sair das Configurações para outra tela salva primeiro; se a pessoa
+  // cancelar o aviso de argumentos inválidos, a troca não acontece.
+  if (current === 'settings' && view !== 'settings' && settingsLeaveGuard) {
+    if (!(await settingsLeaveGuard(view))) return false
+  }
+
+  document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'))
   target.classList.add('active')
+
+  // A moldura com a barra lateral só aparece depois do login.
+  document.getElementById('app')?.classList.toggle('in-app', view !== 'login')
+
+  // A busca das Configurações filtra a barra lateral única: ao sair da tela,
+  // o texto limpa para o menu voltar inteiro nas outras telas.
+  if (view !== 'settings') {
+    const searchInput = document.getElementById('settings-search-input') as HTMLInputElement | null
+    if (searchInput?.value) {
+      searchInput.value = ''
+      searchInput.dispatchEvent(new Event('input'))
+    }
+  }
+
+  if (view === 'home') syncMainNav('home')
+  if (view === 'screenshots') syncMainNav('screenshots')
+  if (view === 'settings') {
+    if (options?.settingsTab) {
+      // O clique na aba certa (em settings.ts) destaca o item da barra principal.
+      document.querySelector<HTMLButtonElement>(`.nav-btn[data-tab="${options.settingsTab}"]`)?.click()
+    } else {
+      resetSettingsTab()
+      syncMainNav('settings')
+    }
+  }
+
+  return true
 }
 
 export function setBlockingView(view: BlockingViewName) {
@@ -78,9 +128,13 @@ export function setBlockingView(view: BlockingViewName) {
   }, 200)
 }
 
+/** Chamadas antigas: fechar Configurações/Screenshots agora volta para a tela inicial. */
 export function closeOverlay(view: ViewName) {
-  const target = document.querySelector(`.view[data-view="${view}"]`)
-  target?.classList.remove('active')
+  if (view === 'settings' || view === 'screenshots') {
+    void setView('home')
+    return
+  }
+  document.querySelector(`.view[data-view="${view}"]`)?.classList.remove('active')
 }
 
 function getAccountIcon(type: 'msa' | 'yggdrasil' | 'azuriom' | 'crack') {
@@ -104,8 +158,8 @@ function resetSettingsTab() {
   tabButtons.forEach((b) => b.classList.remove('active'))
   tabContents.forEach((content) => content.classList.remove('active'))
 
-  tabButtons[0].classList.add('active')
-  tabContents[0].classList.add('active')
+  tabButtons[0]?.classList.add('active')
+  tabContents[0]?.classList.add('active')
 }
 
 

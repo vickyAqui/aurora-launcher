@@ -1,4 +1,4 @@
-import { setView, closeOverlay } from '../state'
+import { setView } from '../state'
 import { screenshots } from '../ipc'
 import { Dialog } from './dialog'
 import type { IScreenshot } from '../../electron/handlers/screenshots'
@@ -18,7 +18,7 @@ const formatDate = (ts: number) => {
 export function initScreenshots() {
   document.getElementById('btn-close-screenshots')?.addEventListener('click', () => {
     closeViewer()
-    closeOverlay('screenshots')
+    void setView('home')
   })
 
   document.getElementById('btn-screenshots-folder')?.addEventListener('click', () => {

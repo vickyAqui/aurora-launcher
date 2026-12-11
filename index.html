@@ -124,7 +124,11 @@
               placeholder="Seu nickname"
               maxlength="16"
               autocomplete="off"
+              aria-label="Seu nickname"
+              aria-describedby="crack-error"
+              aria-invalid="false"
             />
+            <p class="login-error hidden" id="crack-error" role="alert"></p>
             <button id="btn-login-crack" type="button">
               Entrar na Terra dos Sonhos
             </button>
@@ -136,25 +140,73 @@
         </div>
       </div>
 
-      <div id="view-home" class="view" data-view="home">
-        <header class="home-topbar">
-          <div class="topbar-left">
-            <div class="social-links">
-              <a href="https://discord.com/invite/fnbw2BDphm" target="_blank" class="btn btn-icon-only" title="Discord"><i class="fa-brands fa-discord"></i></a>
-              <a href="https://x.com/AuroraStudioSMP" target="_blank" class="btn btn-icon-only" title="Twitter"><i class="fa-brands fa-twitter"></i></a>
-              <a href="https://www.tiktok.com/@aurorastudiosmp" target="_blank" class="btn btn-icon-only" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
-              <a href="https://www.youtube.com/@aurorastudiossmp" target="_blank" class="btn btn-icon-only" title="YouTube"><i class="fa-brands fa-youtube"></i></a>
-            </div>
+      <div class="app-shell" id="app-shell">
+        <aside class="home-sidebar" aria-label="Menu principal">
+          <div class="sidebar-brand">
+            <img src="/src/static/images/logoAurora.png" alt="" class="sidebar-logo" />
+            <span class="sidebar-brand-text">
+              <strong>Aurora Studios</strong>
+              <small>Terra dos Sonhos</small>
+            </span>
           </div>
 
-          <div class="topbar-actions">
-            <div class="topbar-icons">
-              <button id="btn-screenshots" class="btn btn-icon-only" title="Screenshots"><i class="fa-fw fa-solid fa-camera"></i></button>
-              <button id="btn-settings" class="btn btn-icon-only" title="Configurações"><i class="fa-fw fa-solid fa-gear"></i></button>
+          <nav class="sidebar-nav" aria-label="Principal">
+            <p class="sidebar-group">Menu</p>
+            <button type="button" class="sidebar-item active" id="btn-home" data-nav-view="home" aria-label="Ir para a tela inicial" aria-current="page">
+              <i class="fa-solid fa-house" aria-hidden="true"></i>
+              <span>Início</span>
+            </button>
+            <button type="button" class="sidebar-item" id="btn-screenshots" data-nav-view="screenshots" aria-label="Abrir galeria de screenshots">
+              <i class="fa-solid fa-camera" aria-hidden="true"></i>
+              <span>Screenshots</span>
+            </button>
+
+            <p class="sidebar-group">Configurações</p>
+            <button type="button" class="sidebar-item nav-btn active" id="btn-settings" data-tab="game" data-nav-view="settings" aria-label="Jogo: RAM, tela e Java">
+              <i class="fa-solid fa-cubes" aria-hidden="true"></i>
+              <span>Jogo</span>
+            </button>
+            <button type="button" class="sidebar-item nav-btn" data-tab="performance" aria-label="Desempenho: perfil para o seu PC">
+              <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+              <span>Desempenho</span>
+            </button>
+            <button type="button" class="sidebar-item nav-btn" data-tab="account" aria-label="Sua conta do Minecraft">
+              <i class="fa-solid fa-user" aria-hidden="true"></i>
+              <span>Conta</span>
+            </button>
+
+            <p class="sidebar-group">Conteúdo</p>
+            <button type="button" class="sidebar-item nav-btn" data-tab="mods" aria-label="Mods: ativar e desativar">
+              <i class="fa-solid fa-cube" aria-hidden="true"></i>
+              <span>Mods</span>
+            </button>
+            <button type="button" class="sidebar-item nav-btn" data-tab="packs" aria-label="Packs: resource packs e shaders">
+              <i class="fa-solid fa-palette" aria-hidden="true"></i>
+              <span>Packs</span>
+            </button>
+            <button type="button" class="sidebar-item nav-btn" data-tab="models" aria-label="Modelos: modelo do personagem">
+              <i class="fa-solid fa-user-astronaut" aria-hidden="true"></i>
+              <span>Modelos</span>
+            </button>
+
+            <p class="sidebar-group">Diagnóstico</p>
+            <button type="button" class="sidebar-item nav-btn" data-tab="logs" aria-label="Logs e erros: ver o que deu errado">
+              <i class="fa-solid fa-bug" aria-hidden="true"></i>
+              <span>Logs &amp; Erros</span>
+            </button>
+          </nav>
+
+          <div class="sidebar-footer">
+            <p class="sidebar-group">Comunidade</p>
+            <div class="social-links">
+              <a href="https://discord.com/invite/fnbw2BDphm" target="_blank" class="btn btn-icon-only" title="Discord" aria-label="Discord da Aurora Studios"><i class="fa-brands fa-discord"></i></a>
+              <a href="https://x.com/AuroraStudioSMP" target="_blank" class="btn btn-icon-only" title="Twitter" aria-label="Twitter da Aurora Studios"><i class="fa-brands fa-twitter"></i></a>
+              <a href="https://www.tiktok.com/@aurorastudiosmp" target="_blank" class="btn btn-icon-only" title="TikTok" aria-label="TikTok da Aurora Studios"><i class="fa-brands fa-tiktok"></i></a>
+              <a href="https://www.youtube.com/@aurorastudiossmp" target="_blank" class="btn btn-icon-only" title="YouTube" aria-label="YouTube da Aurora Studios"><i class="fa-brands fa-youtube"></i></a>
             </div>
 
             <div class="account-switcher" id="account-switcher">
-              <button type="button" class="user-profile" id="account-switcher-toggle" title="Trocar de conta">
+              <button type="button" class="user-profile" id="account-switcher-toggle" title="Trocar de conta" aria-label="Trocar de conta">
                 <img src="" id="user-avatar" alt="Skin" />
                 <span id="user-name">Jogador</span>
                 <i class="fa-solid fa-chevron-down switcher-caret"></i>
@@ -176,67 +228,190 @@
               </div>
             </div>
           </div>
-        </header>
+        </aside>
 
+        <div class="app-pages">
+        <div id="view-home" class="view" data-view="home">
+        <div class="home-main">
         <main class="stage">
-          <div class="stage-inner">
-            <span class="stage-tag">Servidor Oficial</span>
-            <img src="/src/static/images/logoAurora.png" alt="Aurora Studios" class="stage-title" />
-            <p class="stage-subtitle">Terra dos Sonhos</p>
+          <section class="stage-hero">
+            <div class="stage-inner">
+              <span class="stage-tag">Servidor Oficial</span>
+              <img src="/src/static/images/logoAurora.png" alt="Aurora Studios" class="stage-title" />
+              <p class="stage-subtitle">Terra dos Sonhos</p>
 
-            <div class="stage-status">
-              <button type="button" class="status-indicator" id="server-status-indicator" title="Clique para verificar novamente">
-                <div class="status-dot pinging" id="server-status-dot"></div>
-                <span class="status-text" id="server-status-text">Verificando...</span>
-              </button>
-              <span class="player-count" id="player-count"></span>
-            </div>
-
-            <button id="btn-play" class="btn btn-primary btn-play">
-              <i class="fa-solid fa-play"></i>
-              <span>JOGAR</span>
-            </button>
-
-            <div class="progress-container hidden" id="launch-progress-container">
-              <div class="progress-info">
-                <span id="launch-progress-label">Baixando...</span>
-                <span id="launch-progress-percent">0%</span>
+              <div class="stage-status">
+                <button type="button" class="status-indicator" id="server-status-indicator" title="Clique para verificar novamente">
+                  <div class="status-dot pinging" id="server-status-dot"></div>
+                  <span class="status-text" id="server-status-text" aria-live="polite">Verificando...</span>
+                </button>
+                <span class="player-count" id="player-count"></span>
               </div>
-              <div class="progress-bar-bg">
-                <div class="progress-bar-fill" id="launch-progress-bar"></div>
-              </div>
-              <div class="download-list" id="download-list"></div>
-            </div>
-          </div>
-        </main>
-      </div>
 
-      <div id="view-settings" class="view overlay" data-view="settings">
-        <div class="settings-modal">
-          <button id="btn-close-settings" class="btn btn-icon-only btn-close-absolute">
-            <i class="fa-fw fa-solid fa-xmark"></i>
-          </button>
-
-          <aside class="settings-sidebar">
-            <h2>Configurações</h2>
-            <nav>
-              <button class="btn nav-btn active" data-tab="game"><i class="fa-fw fa-solid fa-cubes"></i><span>Jogo</span></button>
-              <button class="btn nav-btn" data-tab="performance"><i class="fa-fw fa-solid fa-gauge-high"></i><span>Desempenho</span></button>
-              <button class="btn nav-btn" data-tab="mods"><i class="fa-fw fa-solid fa-cube"></i><span>Mods</span></button>
-              <button class="btn nav-btn" data-tab="packs"><i class="fa-fw fa-solid fa-palette"></i><span>Packs</span></button>
-              <button class="btn nav-btn" data-tab="models"><i class="fa-fw fa-solid fa-user-astronaut"></i><span>Modelos</span></button>
-              <button class="btn nav-btn" data-tab="account"><i class="fa-fw fa-solid fa-user"></i><span>Conta</span></button>
-              <button class="btn nav-btn" data-tab="logs"><i class="fa-fw fa-solid fa-bug"></i><span>Logs & Erros</span></button>
-            </nav>
-            <div class="update-check">
-              <button id="btn-check-update" class="btn btn-ghost btn-sm">
-                <i class="fa-fw fa-solid fa-cloud-arrow-down"></i>
-                <span>Verificar atualização</span>
+              <button id="btn-play" class="btn btn-primary btn-play">
+                <i class="fa-solid fa-play"></i>
+                <span>JOGAR</span>
               </button>
-              <p id="update-status" class="update-status"></p>
+
+              <div class="running-panel hidden" id="running-panel" role="status">
+                <div class="running-info">
+                  <span class="running-dot" aria-hidden="true"></span>
+                  <span id="running-text">Jogo rodando</span>
+                  <span class="running-elapsed" id="running-elapsed">0:00</span>
+                </div>
+                <button id="btn-stop-game" type="button" class="btn btn-error btn-stop-game">
+                  <i class="fa-solid fa-power-off"></i>
+                  <span>Fechar jogo</span>
+                </button>
+              </div>
+
+              <p class="play-hint" id="play-hint">aperte <kbd>Enter</kbd> para jogar</p>
+
+              <p class="play-summary hidden" id="play-summary"></p>
+
+              <p class="play-warning hidden" id="server-offline-hint" role="status">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <span>O servidor parece estar offline agora — você ainda pode tentar jogar.</span>
+              </p>
+
+              <div class="progress-container hidden" id="launch-progress-container">
+                <div class="progress-info">
+                  <span id="launch-progress-label">Baixando...</span>
+                  <span id="launch-progress-speed"></span>
+                  <span id="launch-progress-percent">0%</span>
+                </div>
+                <div
+                  class="progress-bar-bg"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                  aria-label="Progresso baixando o jogo"
+                >
+                  <div class="progress-bar-fill" id="launch-progress-bar"></div>
+                </div>
+                <div class="download-size" id="launch-progress-size" aria-live="polite"></div>
+                <div class="download-list" id="download-list"></div>
+                <button id="btn-open-logs-on-failure" type="button" class="btn btn-ghost btn-sm launch-failed-action hidden">
+                  <i class="fa-solid fa-bug" aria-hidden="true"></i>
+                  <span>Ver logs e erros</span>
+                </button>
+              </div>
             </div>
-            <p id="version"></p>
+          </section>
+
+          <aside class="home-panel">
+            <section class="panel panel-card server-card" aria-label="Servidor">
+              <div class="panel-card-header">
+                <h3><i class="fa-solid fa-server"></i> Servidor</h3>
+                <span class="server-state" id="server-card-state">Verificando...</span>
+              </div>
+              <p class="server-motd hidden" id="server-motd"></p>
+              <div class="server-address hidden" id="server-address-row">
+                <span class="server-address-label"><i class="fa-solid fa-globe" aria-hidden="true"></i> Endereço</span>
+                <code class="server-address-value" id="server-address">—</code>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  id="btn-copy-server"
+                  title="Copiar endereço do servidor"
+                  aria-label="Copiar endereço do servidor"
+                >
+                  <i class="fa-regular fa-copy" id="copy-server-icon" aria-hidden="true"></i>
+                  <span id="copy-server-label">Copiar</span>
+                </button>
+              </div>
+              <div class="server-stats">
+                <div class="server-stat">
+                  <span class="server-stat-value" id="stat-online">—</span>
+                  <span class="server-stat-label">jogadores</span>
+                </div>
+                <div class="server-stat">
+                  <span class="server-stat-value" id="server-ping">—</span>
+                  <span class="server-stat-label" id="server-ping-label">ping</span>
+                </div>
+                <div class="server-stat">
+                  <span class="server-stat-value" id="server-version">—</span>
+                  <span class="server-stat-label">versão</span>
+                </div>
+              </div>
+              <div
+                class="players-bar-bg"
+                title="Jogadores online"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                aria-label="Jogadores online"
+              >
+                <div class="players-bar-fill" id="players-bar-fill"></div>
+              </div>
+              <p class="server-slots hidden" id="server-slots"></p>
+            </section>
+
+            <section class="panel panel-card news-card" aria-label="Novidades">
+              <div class="panel-card-header">
+                <h3><i class="fa-solid fa-star"></i> Novidades</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-news" title="Atualizar novidades" aria-label="Atualizar novidades">
+                  <i class="fa-solid fa-rotate"></i>
+                </button>
+              </div>
+              <div id="news-list" class="news-list">
+                <div class="news-loading"><i class="fa-solid fa-spinner fa-spin"></i><span>Carregando novidades...</span></div>
+              </div>
+            </section>
+
+            <section class="panel panel-card journey-card" aria-label="Seu tempo de jogo">
+              <div class="journey-item">
+                <span class="journey-value" id="stat-total-time">—</span>
+                <span class="journey-label">tempo jogado</span>
+              </div>
+              <div class="journey-item">
+                <span class="journey-value" id="stat-launches">0</span>
+                <span class="journey-label">vezes que jogou</span>
+              </div>
+              <div class="journey-item">
+                <span class="journey-value" id="stat-last-played">—</span>
+                <span class="journey-label">última vez</span>
+              </div>
+            </section>
           </aside>
+        </main>
+        </div>
+        </div>
+
+      <div id="view-settings" class="view" data-view="settings">
+        <div class="settings-page">
+          <header class="settings-header">
+            <div class="settings-header-row">
+              <div class="settings-title">
+                <h2>Configurações</h2>
+                <p id="version"></p>
+              </div>
+              <div class="settings-search">
+                <i class="fa-fw fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                  type="text"
+                  id="settings-search-input"
+                  placeholder="Buscar ajuste..."
+                  autocomplete="off"
+                  aria-label="Buscar ajuste nas configurações"
+                />
+              </div>
+              <div class="update-check">
+                <button id="btn-check-update" class="btn btn-ghost btn-sm">
+                  <i class="fa-fw fa-solid fa-cloud-arrow-down"></i>
+                  <span>Verificar atualização</span>
+                </button>
+              </div>
+              <button id="btn-close-settings" class="btn btn-ghost btn-sm btn-save-settings" aria-label="Salvar e voltar para a tela inicial">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span>Salvar e voltar</span>
+              </button>
+            </div>
+            <p id="update-status" class="update-status"></p>
+            <p class="settings-search-empty hidden" id="settings-search-empty">Nada encontrado para essa busca.</p>
+          </header>
 
           <main class="settings-content" id="settings-content">
             <section id="tab-game" class="tab-content active">
@@ -516,17 +691,14 @@
         </div>
       </div>
 
-      <div id="view-screenshots" class="view overlay" data-view="screenshots">
-        <div class="screenshots-modal">
+      <div id="view-screenshots" class="view" data-view="screenshots">
+        <div class="screenshots-page">
           <header class="screenshots-header">
             <h2>Galeria de screenshots</h2>
             <div class="screenshots-actions">
               <button id="btn-screenshots-folder" class="btn btn-ghost">
                 <i class="fa-fw fa-solid fa-folder-open"></i>
                 <span>Abrir pasta</span>
-              </button>
-              <button id="btn-close-screenshots" class="btn btn-icon-only" title="Fechar">
-                <i class="fa-fw fa-solid fa-xmark"></i>
               </button>
             </div>
           </header>
@@ -538,8 +710,11 @@
 
           <div id="screenshots-grid" class="screenshots-grid"></div>
         </div>
+      </div>
+        </div>
+      </div>
 
-        <div id="screenshot-viewer" class="screenshot-viewer hidden">
+      <div id="screenshot-viewer" class="screenshot-viewer hidden">
           <img id="screenshot-viewer-img" alt="Screenshot" />
           <button id="screenshot-viewer-prev" class="btn btn-icon-only screenshot-nav prev" title="Anterior">
             <i class="fa-solid fa-chevron-left"></i>
@@ -558,7 +733,6 @@
               <i class="fa-fw fa-solid fa-xmark"></i>
             </button>
           </div>
-        </div>
       </div>
     </div>
 

@@ -70,7 +70,35 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
     mainWindow.webContents.send(channel, ...args)
   }
 
+  /**
+   * O lançamento em andamento (preparando ou rodando) e o `Launcher` dele.
+   *
+   * `launchInProgress` fica verdadeiro do clique em Jogar até o processo do Minecraft fechar:
+   * é o que impede um segundo lançamento por cima do primeiro. `currentLauncher` é por onde o
+   * botão "Fechar jogo" encerra a instância que está aberta.
+   */
+  let currentLauncher: Launcher | null = null
+  let launchInProgress = false
+
+  ipcMain.handle('game:stop', async () => {
+    if (!currentLauncher) return false
+    try {
+      const stopped = currentLauncher.stop()
+      logger.log(stopped ? 'Fechamento do jogo pedido pelo jogador.' : 'Não havia jogo rodando para fechar.')
+      return stopped
+    } catch (err) {
+      logger.error('Não foi possível fechar o jogo:', err)
+      return false
+    }
+  })
+
   ipcMain.handle('game:launch', async (_event, payload: { account: Account; settings: IGameSettings; profileSlug: string }) => {
+    if (launchInProgress) {
+      logger.warn('Launch ignorado: já existe um jogo sendo preparado ou rodando.')
+      send('game:launch_error', 'O jogo já está aberto. Feche ele antes de jogar de novo.')
+      return
+    }
+    launchInProgress = true
     const { settings, profileSlug } = payload
 
     /**
@@ -97,6 +125,7 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
     }
 
     const fail = (reason: string) => {
+      launchInProgress = false
       if (failureReported) return
       failureReported = true
       stopWatchdog()
@@ -221,6 +250,8 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
       fail(describeLaunchError(err))
       return
     }
+
+    currentLauncher = launcher
 
     launcher.on('launch_compute_download', () => {
       touch('calculando o download')
@@ -356,6 +387,7 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
     })
     launcher.on('launch_close', (code) => {
       stopWatchdog()
+      if (currentLauncher === launcher) currentLauncher = null
       logger.log(`Closed with code ${code}.`)
       endSession()
       send('game:launch_close', code)
@@ -390,6 +422,8 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
       fail(describeLaunchError(err))
     } finally {
       stopWatchdog()
+      launchInProgress = false
+      if (currentLauncher === launcher) currentLauncher = null
     }
   })
 }

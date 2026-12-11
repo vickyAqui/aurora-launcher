@@ -7,7 +7,7 @@ Built with **Electron + Vite**, powered by [EML Lib](https://github.com/Electron
 ![Aurora Studios](.github/assets/screenshot.png)
 
 [<p align="center"><img src="https://img.shields.io/badge/platforms-Windows,_macOS,_Linux-0077DA?style=for-the-badge&color=0077DA">](#plataformas)
-[<img src="https://img.shields.io/badge/version-1.3.9-7c6cff?style=for-the-badge&color=7c6cff">](package.json)</p>
+[<img src="https://img.shields.io/badge/version-1.4.2-7c6cff?style=for-the-badge&color=7c6cff">](package.json)</p>
 
 ---
 
@@ -23,6 +23,11 @@ O **Aurora Studios Launcher** é um launcher moderno e rápido para o servidor M
 - **Auto-update**: Sistema de atualização automática via GitHub Releases.
 - **Skin & cape**: Visualize e equipe skins e capes diretamente no launcher.
 - **Modelos CPM**: Escolha o modelo do Customizable Player Models na aba **Modelos**; a escolha fica salva no launcher e é reaplicada em `config/cpm.json` antes de cada inicialização, então o jogo já entra com ele.
+- **Painel inicial**: A tela inicial mostra o servidor (IP com botão de copiar, ping, versão e jogadores online), as novidades, o seu tempo de jogo e o menu lateral único, que leva direto para cada seção das Configurações (Jogo, Desempenho, Conta, Mods, Packs, Modelos e Logs). Aperte **Enter** para jogar.
+- **Fechar o jogo pelo launcher**: depois de clicar em Jogar, a tela mostra que o jogo está rodando (com o tempo da sessão) e o botão **Fechar jogo** encerra a instância dali mesmo, com confirmação; o botão **JOGAR** volta sozinho quando o Minecraft fecha.
+- **Pronto para jogar e progresso honesto**: sob o botão Jogar aparece um resumo do que vai abrir (perfil, conta, RAM e tamanho da tela, atualizado ao voltar das Configurações); se o servidor parecer offline, um aviso aparece sem bloquear o Jogar. O ping ganha qualidade em palavras ("boa", "razoável", "alta"), a "última vez" vira "hoje/ontem/há N dias", o download mostra o tempo restante estimado além da velocidade, e as novidades começam com as três mais recentes atrás de um botão **Mostrar mais novidades**.
+- **Achar o ajuste e saber o tamanho das coisas**: as Configurações ganharam busca no topo da página, que filtra o menu lateral e leva direto à aba (digite "RAM" ou "shader", sem acento mesmo); durante o download aparece "120 MB de 340 MB" sob a barra, além do percentual; e o cartão do servidor mostra as vagas livres ("restam 37 vagas" / "servidor cheio") com a barra de jogadores acessível por leitor de tela.
+- **Endereço para copiar e ajuda quando algo falha**: o cartão do servidor mostra o endereço do servidor com botão **Copiar** (com confirmação "Copiado!"), visível mesmo quando o servidor está offline; se o jogo não abrir, o botão **Ver logs e erros** aparece na mesma tela e leva direto à aba de Logs. Depois de atualizar, as novidades da versão são mostradas uma única vez, na primeira abertura.
 
 ## Instalação & Desenvolvimento
 

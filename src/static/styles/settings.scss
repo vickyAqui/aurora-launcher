@@ -1,104 +1,132 @@
 #view-settings {
-  background: rgba(6, 4, 28, 0.72);
-  z-index: 999;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-
-  &.active {
-    opacity: 1;
-    pointer-events: all;
-  }
-}
-
-.settings-modal {
-  position: relative;
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  width: 820px;
-  height: 580px;
-  background: var(--panel-bg);
-  backdrop-filter: blur(var(--panel-blur)) saturate(150%);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--panel-edge);
+  background: transparent;
   overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 40%;
-    background: var(--panel-shine);
-    pointer-events: none;
-    z-index: 1;
-  }
 }
 
-/* --- SIDEBAR --- */
-.settings-sidebar {
+/* Tela inteira (não é caixinha por cima da inicial): topo fixo com busca e
+   salvamento, e o conteúdo ocupando a largura toda. As seções ficam no
+   menu lateral único — nada de segunda barra repetindo os mesmos itens. */
+.settings-page {
   position: relative;
-  background: rgba(0, 0, 0, 0.2);
-  padding: 28px 18px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border-subtle);
-  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
 
-  h2 {
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    margin-bottom: 22px;
-    color: var(--text-main);
-  }
+/* --- TOPO DA PÁGINA --- */
+.settings-header {
+  flex-shrink: 0;
+  padding: var(--page-pad) var(--page-pad) 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(21, 17, 65, 0.35), rgba(6, 4, 28, 0.12));
 
-  nav {
+  .settings-header-row {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: 1;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
   }
 
-  .nav-btn {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: var(--btn-radius);
+  .settings-title {
+    h2 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    p#version {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: left;
+      opacity: 0.7;
+    }
+  }
+
+  .settings-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 220px;
+    max-width: 360px;
+    margin-left: auto;
+
+    i {
+      position: absolute;
+      left: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px 10px 8px 28px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--btn-radius);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+
+      &::placeholder {
+        color: var(--text-muted);
+      }
+
+      &:focus {
+        border-color: var(--accent-cyan);
+        background: rgba(255, 255, 255, 0.06);
+      }
+    }
+  }
+
+  .settings-search-empty {
+    margin-top: 10px;
+    font-size: 11px;
+    line-height: 1.45;
     color: var(--text-muted);
-    justify-content: flex-start;
-    padding: 10px 14px;
-    font-size: 13px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-main);
-    }
-
-    &.active {
-      background: var(--primary-soft);
-      border-color: rgba(127, 119, 221, 0.4);
-      color: var(--text-main);
-    }
+    text-align: right;
   }
 }
 
-.btn-close-absolute {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
+/* "Salvar e voltar" no topo: diz para onde vai, em vez de um X solto */
+.btn-save-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--panel-border-strong);
+    color: var(--text-main);
+  }
 }
 
 /* --- CONTENT AREA --- */
 .settings-content {
-  padding: 28px;
+  flex: 1;
+  padding: var(--page-pad);
   overflow-y: auto;
+  min-width: 0;
+  min-height: 0;
 
   h3 {
     font-family: var(--font-display);
@@ -108,8 +136,9 @@
     text-transform: uppercase;
     color: var(--text-main);
     border-bottom: 1px solid var(--border-subtle);
-    padding-bottom: 8px;
+    padding-bottom: 12px;
     margin-bottom: 20px;
+    min-height: 36px;
   }
 
   &::-webkit-scrollbar {
@@ -513,6 +542,8 @@ input[type="range"] {
 /* --- PACKS TAB --- */
 .packs-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-bottom: 18px;
 
@@ -631,34 +662,27 @@ input[type="range"] {
   }
 }
 
-p#version {
-  margin-top: 16px;
-  font-size: 11px;
-  color: var(--text-muted);
-  text-align: center;
-  opacity: 0.6;
-}
-
-/* --- UPDATE CHECK --- */
+/* --- UPDATE CHECK (no topo, ao lado da busca) --- */
 .update-check {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 
   #btn-check-update {
-    width: 100%;
-    height: 32px;
+    height: 36px;
+    padding: 0 14px;
     font-size: 12px;
     white-space: nowrap;
   }
+}
 
-  .update-status {
-    margin-top: 8px;
-    font-size: 11px;
-    color: var(--text-muted);
-    text-align: center;
-    line-height: 1.4;
-    min-height: 15px;
+.settings-header .update-status {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: right;
+  line-height: 1.4;
+
+  &:empty {
+    display: none;
   }
 }
 
@@ -681,6 +705,8 @@ p#version {
 
 .mods-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-bottom: 12px;
 
@@ -816,9 +842,9 @@ p#version {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 340px;
-  overflow-y: auto;
-  padding-right: 4px;
+  /* Quem rola é a página inteira: a lista cresce no espaço que a janela dá */
+  max-height: none;
+  overflow: visible;
 }
 
 .mods-empty,
@@ -1017,6 +1043,8 @@ p#version {
 /* --- LOGS TAB --- */
 .logs-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-bottom: 16px;
 
@@ -1072,6 +1100,13 @@ p#version {
   &:hover {
     background: rgba(255, 255, 255, 0.06);
     border-color: var(--border-hover);
+  }
+
+  /* O log aberto fica marcado na lista, como a aba ativa do menu */
+  &.active {
+    background: var(--primary-soft);
+    border-color: rgba(127, 119, 221, 0.45);
+    box-shadow: inset 3px 0 0 var(--accent-cyan);
   }
 }
 
@@ -1497,6 +1532,45 @@ p#version {
 
   strong {
     color: var(--text-main);
+  }
+}
+
+/* Janela estreita: o menu lateral vira trilho (home.scss) e o topo quebra
+   em duas linhas — título e botões em cima, busca ocupando a largura. */
+@media (max-width: 900px) {
+  .settings-header {
+    padding: 20px 20px 12px;
+
+    .settings-search {
+      order: 3;
+      flex-basis: 100%;
+      max-width: none;
+      margin-left: 0;
+    }
+  }
+
+  .btn-save-settings {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+  }
+
+  .settings-content {
+    padding: 20px;
+  }
+
+  .cpm-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-content {
+    padding: 16px;
   }
 }
 

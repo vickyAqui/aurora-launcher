@@ -2,6 +2,7 @@ import { setView } from '../state'
 import { auth } from '../ipc'
 import { activateAccount } from '../account'
 import { Dialog } from './dialog'
+import { crackUsernameError } from '../format'
 import logger from 'electron-log/renderer'
 
 export function initLogin() {
@@ -17,14 +18,14 @@ function initMicrosoftLogin() {
     const originalText = btn.innerHTML
 
     btn.disabled = true
-    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Connecting...'
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Conectando...'
 
     try {
       const session = await auth.login()
       await handleLoginResult(session)
     } catch (err) {
       logger.error(err)
-      await Dialog.show('An error occurred during login.', [{ text: 'OK', type: 'ok' }])
+      await Dialog.show('Algo deu errado ao entrar. Feche e tente de novo.', [{ text: 'OK', type: 'ok' }])
     } finally {
       btn.disabled = false
       btn.innerHTML = originalText
@@ -35,15 +36,32 @@ function initMicrosoftLogin() {
 function initCrackLogin() {
   const btn = document.getElementById('btn-login-crack') as HTMLButtonElement | null
   const input = document.getElementById('input-crack-username') as HTMLInputElement | null
+  const errorEl = document.getElementById('crack-error')
   if (!btn || !input) return
+
+  const showError = (message: string | null) => {
+    input.setAttribute('aria-invalid', message ? 'true' : 'false')
+    if (!errorEl) return
+    errorEl.innerText = message ?? ''
+    errorEl.classList.toggle('hidden', !message)
+  }
+
+  input.addEventListener('input', () => {
+    if (input.value.trim()) showError(null)
+  })
 
   const submit = async () => {
     const username = input.value.trim()
+    const problem = crackUsernameError(username)
 
-    if (!username) {
-      await Dialog.show('Digite um nickname para continuar.', [{ text: 'OK', type: 'ok' }])
+    if (problem) {
+      // Aviso na própria tela, no campo — sem interromper com um diálogo.
+      showError(problem)
+      input.focus()
+      input.select()
       return
     }
+    showError(null)
 
     const originalText = btn.innerHTML
 
@@ -55,7 +73,7 @@ function initCrackLogin() {
       await handleLoginResult(session)
     } catch (err) {
       logger.error(err)
-      await Dialog.show('An error occurred during login.', [{ text: 'OK', type: 'ok' }])
+      await Dialog.show('Algo deu errado ao entrar. Feche e tente de novo.', [{ text: 'OK', type: 'ok' }])
     } finally {
       btn.disabled = false
       btn.innerHTML = originalText
@@ -64,7 +82,7 @@ function initCrackLogin() {
 
   btn.addEventListener('click', submit)
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') submit()
+    if (e.key === 'Enter') void submit()
   })
 }
 

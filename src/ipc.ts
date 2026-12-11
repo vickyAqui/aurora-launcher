@@ -82,6 +82,9 @@ declare global {
       game: {
         launch: (payload: { account: Account; settings: IGameSettings, profileSlug: string }) => Promise<void>
 
+        /** Fecha o jogo que está rodando, se houver. */
+        stop: () => Promise<boolean>
+
         /** The launch was refused before the game started; carries the reason it was refused. */
         launchError: (callback: (reason: string) => void) => () => void
 
@@ -230,6 +233,7 @@ export const bootstraps = {
 
 export const game = {
   launch: async (payload: { account: Account; settings: IGameSettings, profileSlug: string }) => await window.api.game.launch(payload),
+  stop: async () => await window.api.game.stop(),
   launchError: (callback: (reason: string) => void) => window.api.game.launchError(callback),
   launchComputeDownload: (callback: () => void) => window.api.game.launchComputeDownload(callback),
   launchDownload: (callback: (value: LauncherEvents['launch_download'][0]) => void) => window.api.game.launchDownload(callback),

@@ -62,7 +62,8 @@ div.maintenance-card {
 #update-progress-container {
   margin-top: 16px;
   height: 36px;
-  min-width: 260px;
+  max-width: calc(100vw - 32px);
+  min-width: min(260px, calc(100vw - 32px));
 
   &.hidden {
     display: none;

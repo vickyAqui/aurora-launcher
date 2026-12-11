@@ -52,6 +52,9 @@ contextBridge.exposeInMainWorld('api', {
       ipcRenderer.invoke('game:launch', payload)
     },
 
+    /** Fecha o jogo que está rodando, se houver. Resolve `true` quando o encerramento foi pedido. */
+    stop: (): Promise<boolean> => ipcRenderer.invoke('game:stop'),
+
     launchComputeDownload: (callback: () => void) => {
       const listener = (_event: unknown) => callback()
       ipcRenderer.on('game:launch_compute_download', listener)

@@ -69,7 +69,9 @@
   --btn-radius: 10px;
   --radius-pill: 999px;
 
-  /* Layout */
+  /* Layout — uma respiração só para todas as telas (moldura, margens e vãos iguais) */
   --sidebar-width: 232px;
+  --page-pad: 28px;
+  --page-gap: 24px;
   --topbar-height: 64px;
 }

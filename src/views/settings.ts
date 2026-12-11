@@ -1,4 +1,4 @@
-import { setView, closeOverlay } from '../state'
+import { setView, setSettingsLeaveGuard, syncMainNav, type ViewName } from '../state'
 import { settings, system, java, packs, update, logs, mods, cpm } from '../ipc'
 import { logoutCurrentAccount } from '../account'
 import { Dialog } from './dialog'
@@ -9,7 +9,7 @@ import type { IPackEntry } from '../../electron/handlers/packs'
 import type { IModEntry } from '../../electron/handlers/mods'
 import type { ICpmState } from '../../electron/handlers/cpm'
 import logger from 'electron-log/renderer'
-import { formatRemaining, formatSpeed, formatBytes } from '../format'
+import { formatRemaining, formatSpeed, formatBytes, findSettingsTabs } from '../format'
 import { CpmViewer } from '../cpmViewer'
 import { initPerformanceTab, refreshPerformanceTab } from './performance'
 import { initModDiagnosis } from './modDiagnosis'
@@ -59,14 +59,25 @@ function enhanceSettingsSelects() {
   }
 }
 
+/** Sair da tela de Configurações salva primeiro (uma vez só, quando é logout, sem salvar). */
+let leaveWithoutSaving = false
+
 function initUIListeners() {
   const closeBtn = document.getElementById('btn-close-settings')
   const tabContents = document.querySelectorAll('.tab-content')
   const tabButtons = document.querySelectorAll('.nav-btn')
   const logoutBtn = document.getElementById('btn-logout')
 
-  closeBtn?.addEventListener('click', async () => {
-    if (await saveSettings()) closeOverlay('settings')
+  setSettingsLeaveGuard(async (destination: ViewName) => {
+    if (destination === 'login' || leaveWithoutSaving) {
+      leaveWithoutSaving = false
+      return true
+    }
+    return saveSettings()
+  })
+
+  closeBtn?.addEventListener('click', () => {
+    void setView('home')
   })
 
   logoutBtn?.addEventListener('click', async () => {
@@ -76,24 +87,77 @@ function initUIListeners() {
         { text: 'Sair', type: 'danger' }
       ])
     ) {
-      closeOverlay('settings')
+      leaveWithoutSaving = true
       const hasNext = await logoutCurrentAccount()
-      if (!hasNext) setView('login')
+      void setView(hasNext ? 'home' : 'login')
     }
   })
 
   tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
+      const targetTab = btn.getAttribute('data-tab')
+      if (!targetTab) return
+      // As abas vivem na barra lateral única: clicar nelas fora das
+      // Configurações troca de tela de verdade para a aba escolhida
+      // (o setView clica a aba de novo, já com a tela ativa).
+      if (!document.getElementById('view-settings')?.classList.contains('active')) {
+        void setView('settings', { settingsTab: targetTab })
+        return
+      }
       tabButtons.forEach((b) => b.classList.remove('active'))
       btn.classList.add('active')
-      const targetTab = btn.getAttribute('data-tab')
       tabContents.forEach((c) => (c.id === `tab-${targetTab}` ? c.classList.add('active') : c.classList.remove('active')))
+      document.getElementById('settings-content')?.scrollTo({ top: 0 })
+      syncMainNav(targetTab)
       if (targetTab === 'models') loadCpmModels(true)
       if (targetTab === 'performance') void refreshPerformanceTab()
     })
   })
 
+  initSettingsSearch()
   initJvmArgsField()
+}
+
+/**
+ * Busca no topo das Configurações: digitar "RAM" ou "shader" esconde, na
+ * barra lateral única, as abas que não casam e leva para a primeira aba que
+ * casa — como nos outros launchers, sem caçar o ajuste aba por aba.
+ * Apagar o texto mostra tudo de novo.
+ */
+function initSettingsSearch() {
+  const input = document.getElementById('settings-search-input') as HTMLInputElement | null
+  if (!input) return
+  const emptyEl = document.getElementById('settings-search-empty')
+  const sidebarEl = document.querySelector('.home-sidebar')
+  const tabButtons = document.querySelectorAll<HTMLButtonElement>('.nav-btn')
+
+  const applySearch = () => {
+    const query = input.value.trim()
+    const matches = findSettingsTabs(input.value)
+
+    // Buscando, os títulos de grupo somem: só as abas que casam ficam na lista.
+    sidebarEl?.classList.toggle('is-searching', query !== '')
+
+    tabButtons.forEach((btn) => {
+      const tab = btn.getAttribute('data-tab') ?? ''
+      btn.classList.toggle('hidden', query !== '' && !matches.includes(tab))
+    })
+    emptyEl?.classList.toggle('hidden', !(query !== '' && matches.length === 0))
+
+    if (!query || matches.length === 0) return
+    const first = matches[0]
+    const activeTab = document.querySelector('.nav-btn.active')?.getAttribute('data-tab')
+    if (first && (!activeTab || !matches.includes(activeTab))) {
+      document.querySelector<HTMLButtonElement>(`.nav-btn[data-tab="${first}"]`)?.click()
+    }
+  }
+
+  input.addEventListener('input', applySearch)
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return
+    const first = findSettingsTabs(input.value)[0]
+    if (first) document.querySelector<HTMLButtonElement>(`.nav-btn[data-tab="${first}"]`)?.click()
+  })
 }
 
 function initDualSlider(maxRamSystem: number) {
@@ -943,6 +1007,9 @@ async function loadLogFiles() {
         <span class="log-file-size">${sizeLabel}</span>
       `
       item.addEventListener('click', async () => {
+        // Marca o log aberto na lista, para dar para ver qual arquivo está no visor.
+        container.querySelectorAll('.log-file-item.active').forEach((el) => el.classList.remove('active'))
+        item.classList.add('active')
         viewerTitle.innerText = file.name
         viewerContent.innerText = 'Carregando...'
         const content = await logs.read(file.path)

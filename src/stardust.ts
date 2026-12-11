@@ -49,6 +49,9 @@ export function initStardustCanvas(canvasId: string = 'stardust-canvas') {
   let grad1: CanvasGradient | null = null
   let grad2: CanvasGradient | null = null
 
+  // Quem pediu menos movimento ao sistema vê o céu parado, sem loop nem estrelas cadentes.
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
   // Palette celestial vibrante: branco, lavanda, violeta e azul-gelo (aurora)
   const STAR_COLORS = ['#ffffff', '#f5f2ff', '#d9ccff', '#b49cf0', '#7fd0f5', '#66d2ea', '#c3b4ff', '#a9e6f7']
 
@@ -151,6 +154,7 @@ export function initStardustCanvas(canvasId: string = 'stardust-canvas') {
   }
 
   function spawnShootingStar() {
+    if (reducedMotion) return
     if (shootingStars.length < 2 && Math.random() < 0.006) {
       shootingStars.push({
         x: Math.random() * (width * 0.8),
@@ -240,10 +244,13 @@ export function initStardustCanvas(canvasId: string = 'stardust-canvas') {
       ctx!.restore()
     }
 
-    animationFrameId = requestAnimationFrame(render)
+    if (!reducedMotion) animationFrameId = requestAnimationFrame(render)
   }
 
-  window.addEventListener('resize', resize)
+  window.addEventListener('resize', () => {
+    resize()
+    if (reducedMotion) render()
+  })
   resize()
   render()
 
