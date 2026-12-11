@@ -1685,7 +1685,7 @@
       "type": "MOD"
     },
     {
-      "name": "Axiom-6.0.5-for-MC1.20.1.jar",
+      "name": "Axiom-6.0.5-for-MC1.20.1.jar.disabled",
       "path": "mods/",
       "size": 47163660,
       "sha1": "545bb635cea1b3c7b0d4976f8373161ab86b13a9",
@@ -2861,7 +2861,7 @@
       "type": "MOD"
     },
     {
-      "name": "journeymap-1.20.1-5.10.3-forge.jar",
+      "name": "journeymap-1.20.1-5.10.3-forge.jar.disabled",
       "path": "mods/",
       "size": 7160405,
       "sha1": "d0bbe7c23049892b154b6417904dd027fb53a37a",
@@ -3973,7 +3973,7 @@
       "type": "MOD"
     },
     {
-      "name": "watermedia_youtube_plugin-2.1.2.jar",
+      "name": "watermedia_youtube_plugin-2.1.2.jar.disabled",
       "path": "mods/",
       "size": 3830072,
       "sha1": "1f4d208ed9292189dd99147a9dae7c1d4bc95ad5",
@@ -4037,7 +4037,7 @@
       "type": "MOD"
     },
     {
-      "name": "XaeroPlus-2.36.5+forge-1.20.1-WM1.47.0-MM26.6.0.jar",
+      "name": "XaeroPlus-2.36.5+forge-1.20.1-WM1.47.0-MM26.6.0.jar.disabled",
       "path": "mods/",
       "size": 8766545,
       "sha1": "a98e2027d86d580ee0b0021c35ebd8267b99939b",

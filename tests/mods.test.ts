@@ -11,6 +11,7 @@ import {
   indexManifest,
   isModFileName,
   MAX_MOD_SCAN_DEPTH,
+  isDefaultOffMod,
   isModOff,
   isSafeName,
   listDiskMods,
@@ -199,6 +200,53 @@ describe('isModOff', () => {
     const overridden = emptyChoices()
     overridden.enabledOverrides.add('shipped.jar')
     expect(isModOff('shipped.jar', shipped, overridden)).toBe(false)
+  })
+})
+
+describe('default-off heavy mods', () => {
+  const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
+
+  it('ships the heavy client-only tools off, matched by prefix so a version bump keeps them off', () => {
+    expect(isDefaultOffMod(axiom)).toBe(true)
+    expect(isDefaultOffMod('Axiom-9.9.9-for-MC1.20.1.jar')).toBe(true)
+    expect(isDefaultOffMod('journeymap-1.20.1-5.10.3-forge.jar')).toBe(true)
+    expect(isDefaultOffMod('XaeroPlus-2.36.5+forge-1.20.1-WM1.47.0-MM26.6.0.jar')).toBe(true)
+    expect(isDefaultOffMod('watermedia_youtube_plugin-2.1.2.jar')).toBe(true)
+    // The screen mods themselves stay on: placed screens may exist in the world.
+    expect(isDefaultOffMod('watermedia-2.1.37.jar')).toBe(false)
+    expect(isDefaultOffMod('waterframes-FORGE-mc1.20.1-v2.1.22.jar')).toBe(false)
+    expect(isDefaultOffMod('jei-1.20.1-forge-15.20.0.112.jar')).toBe(false)
+  })
+
+  it('turns them off in the launch manifest, but an explicit player choice wins', () => {
+    const manifest = { files: [modEntry(axiom), modEntry('jei.jar')] }
+    expect(buildLaunchManifest(manifest, emptyChoices()).files.map((f) => f.name)).toEqual([
+      `${axiom}.disabled`,
+      'jei.jar'
+    ])
+
+    const choices = emptyChoices()
+    choices.enabledOverrides.add(axiom)
+    expect(buildLaunchManifest(manifest, choices).files.map((f) => f.name)).toEqual([axiom, 'jei.jar'])
+  })
+
+  it('marks them defaultOff in the Mods tab list until the player chooses', () => {
+    writeJar(path.join(modsDir, axiom))
+    const [entry] = buildModEntries({ files: [modEntry(axiom)] }, listDiskMods(modsDir), emptyChoices())
+    expect(entry).toMatchObject({ name: axiom, enabled: false, installed: true, defaultOff: true })
+
+    const choices = emptyChoices()
+    choices.enabledOverrides.add(axiom)
+    const [chosen] = buildModEntries({ files: [modEntry(axiom)] }, listDiskMods(modsDir), choices)
+    expect(chosen).toMatchObject({ enabled: true, defaultOff: false })
+  })
+
+  it('does not mark a normal mod the player turned off as defaultOff', () => {
+    writeJar(path.join(modsDir, 'jei.jar.disabled'))
+    const choices = emptyChoices()
+    choices.disabled.add('jei.jar')
+    const [entry] = buildModEntries({ files: [modEntry('jei.jar')] }, listDiskMods(modsDir), choices)
+    expect(entry).toMatchObject({ enabled: false, defaultOff: false })
   })
 })
 

@@ -500,7 +500,13 @@ function buildModItem(mod: IModEntry): HTMLElement {
   nameEl.textContent = mod.name
 
   const refreshFilename = () => {
-    const status = !mod.installed ? 'será instalado no próximo início' : mod.enabled ? 'ativo' : 'desativado'
+    const status = !mod.installed
+      ? 'será instalado no próximo início'
+      : mod.enabled
+        ? 'ativo'
+        : mod.defaultOff
+          ? 'vem desligado no pack · você pode ligar'
+          : 'desativado'
     filenameEl.textContent = `${mod.size ? formatBytes(mod.size) + ' · ' : ''}${status}`
   }
   refreshFilename()

@@ -354,4 +354,12 @@ describe('summarizeModpackDownloads (o que falta baixar)', () => {
   it('manifesto vazio não soma nada', () => {
     expect(summarizeModpackDownloads(null, () => null)).toEqual({ totalBytes: 0, neededBytes: 0, fileCount: 0 })
   })
+
+  it('um mod que agora vem desligado já baixado com o nome antigo não entra como faltando', () => {
+    const offManifest = {
+      files: [{ name: 'Axiom.jar.disabled', path: 'mods/', url: 'https://x/Axiom.jar', type: 'MOD' as const, size: 100, sha1: 'a' }]
+    }
+    const onDisk = new Map<string, number>([['mods/Axiom.jar', 100]])
+    expect(summarizeModpackDownloads(offManifest, (rel) => onDisk.get(rel) ?? null).neededBytes).toBe(0)
+  })
 })

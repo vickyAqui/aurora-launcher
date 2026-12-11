@@ -13,7 +13,9 @@ import {
   emptyChoices,
   findForeignModFiles,
   findStrayModFiles,
+  indexManifest,
   isModFileName,
+  isModOff,
   isSafeName,
   listDiskMods,
   parseChoices,
@@ -368,8 +370,39 @@ export async function prepareMods(slug: string = DEFAULT_PROFILE.slug): Promise<
   migrateStrayMods(manifest, slug)
   pruneForeignMods(manifest, slug)
   pruneInvalidKubeJSFiles(slug)
+  reconcileOffMods(manifest, slug)
 
   return { manifest: buildLaunchManifest(manifest, readChoices(slug)) }
+}
+
+/**
+ * Renames every mod that is off for this launch to its `.disabled` file, before the downloader runs.
+ *
+ * A mod the player turned off in the Mods tab was already renamed then, but a mod that only starts
+ * shipping off by default (the launcher's default-off list, or a newly published shipped-off entry)
+ * still sits on disk under its enabled name from the previous build. Without this step Forge would
+ * load that enabled copy anyway — and the downloader would fetch a second copy as `.disabled`.
+ * Renaming reuses the jar already downloaded, so nothing is fetched again. Mods the player
+ * explicitly turned on are left alone.
+ */
+function reconcileOffMods(manifest: IModpackManifest, slug: string = DEFAULT_PROFILE.slug): number {
+  const modsDir = getModsDir(slug)
+  const choices = readChoices(slug)
+  const { byName, shippedDisabled } = indexManifest(manifest)
+
+  let renamed = 0
+  for (const name of byName.keys()) {
+    if (!isModOff(name, shippedDisabled, choices)) continue
+
+    try {
+      if (applyFileState(modsDir, name, false)) renamed++
+    } catch (err) {
+      logger.error(`Failed to turn off ${name} before launch:`, err)
+    }
+  }
+
+  if (renamed > 0) logger.log(`Turned off ${renamed} mod(s) that ship off by default.`)
+  return renamed
 }
 
 export function registerModsHandlers() {

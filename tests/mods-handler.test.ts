@@ -313,6 +313,33 @@ describe('set_enabled', () => {
 
     expect((await prepareMods(SLUG)).manifest?.files[0].name).toBe('a.jar.disabled')
   })
+
+  it('turns a default-off heavy mod off on disk before launch, reusing the downloaded jar', async () => {
+    const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
+    writeJar(path.join(modsDir, axiom))
+    respondWith(manifestOf(modEntry(axiom)))
+    const { prepareMods } = await loadHandler()
+
+    const prepared = await prepareMods(SLUG)
+
+    expect(prepared.manifest.files[0].name).toBe(`${axiom}.disabled`)
+    expect(existsSync(path.join(modsDir, axiom))).toBe(false)
+    expect(existsSync(path.join(modsDir, `${axiom}.disabled`))).toBe(true)
+  })
+
+  it('keeps a default-off heavy mod on when the player turned it on', async () => {
+    const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
+    writeFileSync(storePath, JSON.stringify({ disabled: [], enabledOverrides: [axiom] }))
+    writeJar(path.join(modsDir, axiom))
+    respondWith(manifestOf(modEntry(axiom)))
+    const { prepareMods } = await loadHandler()
+
+    const prepared = await prepareMods(SLUG)
+
+    expect(prepared.manifest.files[0].name).toBe(axiom)
+    expect(existsSync(path.join(modsDir, axiom))).toBe(true)
+    expect(existsSync(path.join(modsDir, `${axiom}.disabled`))).toBe(false)
+  })
 })
 
 describe('list', () => {

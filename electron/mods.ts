@@ -90,6 +90,31 @@ export interface IModEntry {
   size: number
   sha1: string
   inManifest: boolean
+  /** Off because the pack ships it that way (or the launcher defaults it off), not because the player chose it. */
+  defaultOff: boolean
+}
+
+/**
+ * Heavy mods that ship turned off by default, matched by file-name prefix so a version bump in the
+ * modpack does not silently turn them back on. The player can still turn any of them on in the Mods
+ * tab; the choice wins over this default.
+ *
+ * - Axiom (~45 MB): a client-side building tool (its own metadata says so); most players never open
+ *   it, but it is loaded on every start.
+ * - JourneyMap (~7 MB): a second minimap/world-map in a pack that already ships Xaero's.
+ * - XaeroPlus (~8 MB): Xaero add-on whose `mods.toml` declares `clientSideOnly = true`.
+ * - WaterMedia YouTube plugin (~4 MB): depends on WaterMedia with `side = "CLIENT"`; the screen
+ *   mods themselves stay on, only this extra video source starts off.
+ *
+ * Nothing here registers world content the server requires, and no other mod in the pack depends on
+ * them, so starting with them off cannot break the connection. WaterMedia/WaterFrames stay enabled
+ * on purpose: placed screens may exist in the world.
+ */
+const DEFAULT_OFF_PREFIXES = ['axiom-', 'journeymap-', 'xaeroplus-', 'watermedia_youtube_plugin-']
+
+export function isDefaultOffMod(name: string): boolean {
+  const lower = toCanonicalName(name).toLowerCase()
+  return DEFAULT_OFF_PREFIXES.some((prefix) => lower.startsWith(prefix))
 }
 
 export interface IDiskMod {
@@ -194,7 +219,13 @@ export function serializeChoices(choices: IModChoices): string {
 export function isModOff(name: string, shippedDisabled: Set<string>, choices: IModChoices): boolean {
   if (choices.enabledOverrides.has(name)) return false
   if (choices.disabled.has(name)) return true
-  return shippedDisabled.has(name)
+  return shippedDisabled.has(name) || isDefaultOffMod(name)
+}
+
+/** Whether a mod is off purely because of a pack/launcher default, with no explicit player choice. */
+export function isDefaultOff(name: string, shippedDisabled: Set<string>, choices: IModChoices): boolean {
+  if (choices.enabledOverrides.has(name) || choices.disabled.has(name)) return false
+  return shippedDisabled.has(name) || isDefaultOffMod(name)
 }
 
 /**
@@ -279,7 +310,8 @@ export function buildModEntries(
         installed: onDisk !== undefined,
         size: file?.size ?? onDisk?.size ?? 0,
         sha1: file?.sha1 ?? '',
-        inManifest: file !== undefined
+        inManifest: file !== undefined,
+        defaultOff: isDefaultOff(name, index.shippedDisabled, choices)
       }
     })
 }
@@ -311,7 +343,13 @@ export function summarizeModpackDownloads(
     if (file.type === 'FOLDER' || typeof file.size !== 'number' || !Number.isFinite(file.size) || file.size <= 0) continue
     fileCount++
     totalBytes += file.size
-    if (sizeOf(`${file.path ?? ''}${file.name}`) !== file.size) neededBytes += file.size
+    const rel = `${file.path ?? ''}${file.name}`
+    // A mod that starts shipping off (`.disabled` in the launch manifest) may already be on disk
+    // under its enabled name from the previous build; the launcher renames it before downloading,
+    // so it is not "still missing" just because the disabled twin is not there yet.
+    const twin = rel.endsWith(DISABLED_SUFFIX) ? rel.slice(0, -DISABLED_SUFFIX.length) : null
+    const onDisk = sizeOf(rel) ?? (twin ? sizeOf(twin) : null)
+    if (onDisk !== file.size) neededBytes += file.size
   }
 
   return { totalBytes, neededBytes, fileCount }
