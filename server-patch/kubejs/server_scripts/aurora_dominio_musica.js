@@ -1,9 +1,11 @@
 // Música do Domínio de Realidade — automação 100% vanilla, só isto:
 //
 //   * o script detecta o jogador entrando/saindo dos biomas de Realidade;
-//   * ao entrar (estável por 2 s), solta UM /playsound vanilla do som que
-//     foi definido por comando (/realidademusica definir <ns:path>);
-//   * ao sair (2 s fora), solta o /stopsound correspondente.
+//   * ao entrar (estável por 2 s), solta UM som vanilla do definido por
+//     comando (/realidademusica definir <ns:path>) — o pacote que o
+//     /playsound manda ao cliente, direto pela conexão (neste servidor o
+//     /playsound em silêncio do KubeJS é rejeitado; o comando fica reserva);
+//   * ao sair (2 s fora), solta o pacote correspondente (/stopsound).
 //
 // Nada de cliente customizado, nada de AuroraSounds/painel, nenhum .ogg
 // enviado: o som é um sound event que os mods do pack já registram (ex.:
@@ -255,7 +257,58 @@ function auroraDmusicaMarcarTocando(auroraDmusicaPlayer, auroraDmusicaSoundId) {
     }
 }
 
-/** Solta o /playsound do som definido, só para este jogador. */
+/**
+ * Envia ao jogador o mesmo pacote que o /playsound (ou /stopsound) vanilla
+ * manda, direto pela conexão dele. Necessário neste servidor: o /playsound
+ * executado em silêncio pelo KubeJS (runCommandSilent) é rejeitado para
+ * todos os sons — visto no log — enquanto o manual no chat funciona. O
+ * pacote é o caminho vanilla do cliente (SoundManager), sem nenhum mod
+ * cliente envolvido. Devolve false (sem lançar) se algo falhar.
+ */
+function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmusicaPararSom) {
+    try {
+        var auroraDmusicaRegCls = Java.tryLoadClass('net.minecraft.core.registries.BuiltInRegistries')
+        var auroraDmusicaRlCls = Java.tryLoadClass('net.minecraft.resources.ResourceLocation')
+        var auroraDmusicaSrcCls = Java.tryLoadClass('net.minecraft.sounds.SoundSource')
+        if (!auroraDmusicaRegCls || !auroraDmusicaRlCls || !auroraDmusicaSrcCls) return false
+
+        var auroraDmusicaRl = auroraDmusicaRlCls.tryParse(auroraDmusicaSom)
+        if (!auroraDmusicaRl) return false
+
+        var auroraDmusicaConn = auroraDmusicaPlayer.connection
+        if (!auroraDmusicaConn) return false
+
+        var auroraDmusicaFonte = auroraDmusicaSrcCls.valueOf(String(AURORA_DMUSICA_SOURCE).toUpperCase())
+
+        if (auroraDmusicaPararSom) {
+            var auroraDmusicaStopCls = Java.tryLoadClass('net.minecraft.network.protocol.game.ClientboundStopSoundPacket')
+            if (!auroraDmusicaStopCls) return false
+            auroraDmusicaConn.send(new auroraDmusicaStopCls(auroraDmusicaRl, auroraDmusicaFonte))
+        } else {
+            var auroraDmusicaHolder = auroraDmusicaRegCls.SOUND_EVENT.getHolder(auroraDmusicaRl)
+            if (!auroraDmusicaHolder || !auroraDmusicaHolder.isPresent()) return false
+            var auroraDmusicaPktCls = Java.tryLoadClass('net.minecraft.network.protocol.game.ClientboundSoundPacket')
+            if (!auroraDmusicaPktCls) return false
+            auroraDmusicaConn.send(new auroraDmusicaPktCls(
+                auroraDmusicaHolder.get(), auroraDmusicaFonte,
+                auroraDmusicaPlayer.x, auroraDmusicaPlayer.y, auroraDmusicaPlayer.z,
+                1.0, 1.0, 0))
+        }
+        return true
+    } catch (auroraDmusicaErrPacote) {
+        console.warn('[aurora-dmusica] pacote de som direto falhou para ' + auroraDmusicaSom + ': ' + auroraDmusicaErrPacote)
+        return false
+    }
+}
+
+/** Tenta tocar um som: pacote direto primeiro, /playsound como reserva. */
+function auroraDmusicaTentarTocar(auroraDmusicaPlayer, auroraDmusicaNome, auroraDmusicaSom) {
+    if (auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, false)) return true
+    return auroraDmusicaEnviar(auroraDmusicaPlayer,
+        'playsound ' + auroraDmusicaSom + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' 1 1')
+}
+
+/** Solta o som definido (pacote do /playsound), só para este jogador. */
 function auroraDmusicaTocar(auroraDmusicaPlayer) {
     var auroraDmusicaNome = auroraDmusicaNomeJogador(auroraDmusicaPlayer)
     if (!auroraDmusicaNome) return false
@@ -263,27 +316,24 @@ function auroraDmusicaTocar(auroraDmusicaPlayer) {
     var auroraDmusicaSom = auroraDmusicaSomEfetivo(auroraDmusicaPlayer.server)
     if (!auroraDmusicaSom) return false
 
-    var auroraDmusicaOk = auroraDmusicaEnviar(auroraDmusicaPlayer,
-        'playsound ' + auroraDmusicaSom + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' 1 1')
+    var auroraDmusicaOk = auroraDmusicaTentarTocar(auroraDmusicaPlayer, auroraDmusicaNome, auroraDmusicaSom)
     if (!auroraDmusicaOk && auroraDmusicaSom !== AURORA_DMUSICA_DEFAULT_SOUND) {
-        // Reserva vanilla: o som definido foi rejeitado (visto no log com
-        // cortinadevidro); tenta o padrão uma vez antes de desistir.
-        console.warn('[aurora-dmusica] playsound de ' + auroraDmusicaSom + ' rejeitado; tentando padrao ' +
+        // Reserva: o som definido foi rejeitado; tenta o padrão uma vez.
+        console.warn('[aurora-dmusica] som ' + auroraDmusicaSom + ' rejeitado; tentando padrao ' +
             AURORA_DMUSICA_DEFAULT_SOUND)
-        auroraDmusicaOk = auroraDmusicaEnviar(auroraDmusicaPlayer,
-            'playsound ' + AURORA_DMUSICA_DEFAULT_SOUND + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' 1 1')
+        auroraDmusicaOk = auroraDmusicaTentarTocar(auroraDmusicaPlayer, auroraDmusicaNome, AURORA_DMUSICA_DEFAULT_SOUND)
         if (auroraDmusicaOk) auroraDmusicaSom = AURORA_DMUSICA_DEFAULT_SOUND
     }
     if (auroraDmusicaOk) {
         auroraDmusicaMarcarTocando(auroraDmusicaPlayer, auroraDmusicaSom)
     } else {
-        console.warn('[aurora-dmusica] servidor nao aceitou o playsound de ' + auroraDmusicaSom +
-            ' para ' + auroraDmusicaNome + ' (som registrado nos mods?)')
+        console.warn('[aurora-dmusica] servidor nao aceitou o som de ' + auroraDmusicaSom +
+            ' para ' + auroraDmusicaNome + ' (pacote e /playsound rejeitados)')
     }
     return auroraDmusicaOk
 }
 
-/** Solta o /stopsound do som que foi tocado para este jogador. */
+/** Para o som deste jogador (pacote do /stopsound, com reserva por comando). */
 function auroraDmusicaParar(auroraDmusicaPlayer) {
     var auroraDmusicaNome = auroraDmusicaNomeJogador(auroraDmusicaPlayer)
     var auroraDmusicaSom = auroraDmusicaTocando(auroraDmusicaPlayer)
@@ -293,8 +343,10 @@ function auroraDmusicaParar(auroraDmusicaPlayer) {
         return
     }
 
-    auroraDmusicaEnviar(auroraDmusicaPlayer,
-        'stopsound ' + auroraDmusicaNome + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaSom)
+    if (!auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, true)) {
+        auroraDmusicaEnviar(auroraDmusicaPlayer,
+            'stopsound ' + auroraDmusicaNome + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaSom)
+    }
     auroraDmusicaMarcarTocando(auroraDmusicaPlayer, '')
 }
 
