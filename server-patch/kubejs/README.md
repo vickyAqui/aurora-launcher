@@ -268,16 +268,21 @@ para. Nenhum outro domínio recebe música por este script — andar na borda
 do bioma não liga/desliga a faixa toda hora (o mesmo debounce do aviso de
 fronteira).
 
-A faixa é **escolhível, mas só entre sons que já existem**: o script lê a
-pasta `plugins/AuroraSounds/audio` da host (os `.ogg` cadastrados no painel
-AuroraSounds), `/realidademusica listar` mostra os IDs, e `escolher`/`definir`
-rejeitam qualquer ID que não esteja nessa lista. A escolha é por jogador
-(`escolher <id>`, salva no NBT dele) ou global por OP (`definir <id>`, salva
-no NBT do mundo, vale para quem não escolheu). Sem escolha, vale
-`AURORA_DMUSICA_DEFAULT_TRACK` (`dawnofthedoors`) no topo do script — e se
-esse nome não estiver entre os sons da host, o script usa o maior `.ogg` já
-cadastrado em vez de deixar o Domínio mudo (com aviso no console). Se a
-pasta não puder ser lida, o script volta a aceitar qualquer ID válido.
+A faixa é **escolhível, mas só entre sons que já existem nos mods**: ela é um
+sound event `namespace:path` já registrado pelo pack — nenhum `.ogg` é
+enviado nem cadastrado no painel para isto. O próprio Aurora Mortis Lib já
+traz temas de domínio (`aurora_mortis_lib:caos`, `:ilusao`, `:nostalgia`,
+`:criatividade5`, `:temaestacao`…), e há centenas de outros (discos e temas
+do Alex's Caves, Cataclysm, Botania etc.). `/realidademusica listar` mostra
+os de música que o servidor registrou, e `escolher`/`definir` rejeitam
+qualquer ID não registrado. A escolha é por jogador (`escolher <ns:path>`,
+salva no NBT dele) ou global por OP (`definir <ns:path>`, salva no NBT do
+mundo, vale para quem não escolheu). Sem escolha, vale
+`AURORA_DMUSICA_DEFAULT_TRACK` (`aurora_mortis_lib:temaestacao`) no topo do
+script — e se ele não estiver registrado, o script usa o primeiro som de
+música já existente em vez de deixar o Domínio mudo (com aviso no console).
+Se o registro de sons não puder ser lido, o script volta a aceitar qualquer
+`ns:path` válido.
 
 ### Controle (só comandos de chat)
 
@@ -289,10 +294,10 @@ pasta não puder ser lida, o script volta a aceitar qualquer ID válido.
 | `/realidademusica continuar` | retoma da mesma posição (ou toca do início, se parou) |
 | `/realidademusica parar` | encerra a faixa agora |
 | `/realidademusica volume <0-100>` | volume da faixa para você |
-| `/realidademusica escolher <id>` | faixa só sua |
+| `/realidademusica escolher <ns:path>` | faixa só sua (som de mod já registrado) |
 | `/realidademusica padrao` | volta à faixa global |
-| `/realidademusica definir <id>` | (OP) faixa global para todos |
-| `/realidademusica listar` | lista os sons que já existem na host |
+| `/realidademusica definir <ns:path>` | (OP) faixa global para todos |
+| `/realidademusica listar` | lista os sons de música que os mods registram |
 
 As preferências por jogador sobrevivem a restart. Para escolher um
 sub-bioma de Realidade com nome próprio (sem "realidade" no caminho),
@@ -300,24 +305,27 @@ adicione o ID completo em `AURORA_DMUSICA_EXTRA_BIOMES` no topo do script.
 
 ### Transporte e pré-requisitos
 
-O servidor manda o controle pelo caminho de `/playsound` que já funciona
-neste servidor, com o prefixo reservado `dominio_musica_`
-(`tocar_<id>`, `pausar`, `continuar`, `parar`, `volume<0-100>`), interpretado
-pelo mod cliente `aurora_sounds_client`. **O jar novo desse mod é
-obrigatório** para loop/pausa funcionarem (o antigo só toca uma vez).
-Se o servidor não reconhecer um ID codificado, o script cai para o
-`/playsound` simples da faixa, que o cliente novo também entende em loop
-quando o ID começa com `dominio_`.
+O servidor manda o controle pelo caminho de `/playsound`, com o prefixo
+reservado `dominio_musica_`: `tocar/<ns>/<path>` (toca o som do mod em loop),
+`pausar`, `continuar`, `parar` e `volume<0-100>`, interpretado pelo mod
+cliente `aurora_sounds_client`. Nesse caminho o cliente lê o `.ogg` de dentro
+do jar do próprio mod (resolvendo o `sounds.json` dele quando o arquivo tem
+outro nome, ex. `criatividade5` → `criatividade_5.ogg`) e ganha loop, pausa
+da mesma posição e volume por faixa. **O jar novo desse mod é obrigatório**
+para isso (o antigo só tocava os sons do painel, uma vez). Se o som não
+tiver `.ogg` mapeável (ex.: só `.wav`, ou streaming), o cliente deixa o
+`/playsound` vanilla tocar uma vez; e se o servidor não reconhecer o ID
+codificado, o script cai para esse mesmo `/playsound` simples da faixa
+(uma vez, sem pausa — mas o `/stopsound` continua parando).
 
 ### Instalação e teste
 
 1. Copie o `.js` para `<servidor>/kubejs/server_scripts/` e rode
    `/kubejs reload server_scripts` (**nunca** `/reload` neste servidor).
-2. Confirme no console: `[aurora-dmusica] ativo: faixa padrao dawnofthedoors`.
-3. Rode `/realidademusica listar` e confirme que a faixa que você quer já
-   existe na host (painel AuroraSounds); se não existir, cadastre-a lá
-   antes — o script só troca entre sons já existentes. Garanta também o
-   jar novo do cliente no modpack.
+2. Confirme no console: `[aurora-dmusica] ativo: faixa padrao aurora_mortis_lib:temaestacao`.
+3. Rode `/realidademusica listar` para ver os sons de música que os mods já
+   registram (os temas do Aurora Mortis Lib vêm primeiro) e garanta o jar
+   novo do cliente no modpack.
 4. No jogo: `/locate biome aurora_mortis:dominio_da_realidade`, vá até lá e
    aguarde ~2 s — a faixa começa. Teste `pausar`, `continuar`, `volume 50`,
    `parar` e sair andando do bioma (a faixa para sozinha).

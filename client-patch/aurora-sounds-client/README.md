@@ -11,13 +11,18 @@ Mod cliente Forge 1.20.1 para o fluxo novo de sons da Aurora.
 - Aceita também `/playsound aurora_mortis:<id> master @a` e `/stopsound @a master aurora_mortis:<id>`:
   o mod intercepta o pacote no cliente e usa o mesmo áudio em memória.
 - Música do Domínio de Realidade (script `aurora_dominio_musica.js` do
-  servidor): toca em **loop** com pausa/retomada sem reiniciar e volume por
-  faixa, via IDs reservados `aurora_mortis:dominio_musica_tocar_<id>`,
-  `dominio_musica_pausar`, `dominio_musica_continuar`, `dominio_musica_parar`
-  e `dominio_musica_volume<0-100>`. Como reserva, um `/playsound` de
-  `aurora_mortis:dominio_...` também toca em loop, um novo `/playsound` da
-  faixa pausada retoma, enquanto ela toca só ajusta o volume, e
-  `/stopsound` de faixa em loop apenas pausa.
+  servidor): a faixa é um **som que já existe num mod do pack**
+  (`namespace:path`, ex. `aurora_mortis_lib:temaestacao`) — nenhum `.ogg` é
+  enviado pela host. Via `aurora_mortis:dominio_musica_tocar/<ns>/<path>` o
+  cliente lê o `.ogg` de dentro do jar do mod (resolvendo o `sounds.json`
+  dele quando o arquivo tem outro nome) e toca em **loop**, com
+  pausa/retomada sem reiniciar e volume por faixa
+  (`dominio_musica_pausar`, `dominio_musica_continuar`,
+  `dominio_musica_parar`, `dominio_musica_volume<0-100>`). Sem `.ogg`
+  mapeável, o pacote não é interceptado e o vanilla toca o som uma vez.
+  Um novo `/playsound` da faixa pausada retoma, enquanto ela toca só ajusta
+  o volume, e `/stopsound` de faixa em loop apenas pausa. Sons de outros
+  mods fora da faixa de domínio seguem pelo SoundManager vanilla, intactos.
 - Não mexe em `SoundEngine`/`SoundManager`; o único mixin é no recebimento de pacotes,
   com nome de classe exclusivo, evitando conflito com outros mods de som.
 

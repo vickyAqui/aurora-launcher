@@ -1,12 +1,22 @@
 package com.aurorasounds.client;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.sounds.SoundSource;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.stb.STBVorbis;
@@ -57,6 +67,104 @@ public final class AudioPlayer {
         if (!ready || Minecraft.getInstance() == null) return;
         Minecraft.getInstance().execute(() -> {
             stop(id);
+            startPlaying(id, ogg, volume, pitch, loop, domain);
+        });
+    }
+
+    /**
+     * Toca em loop um som que já existe num mod do pack, lendo o .ogg de
+     * dentro do jar dele (assets/&lt;ns&gt;/sounds/&lt;path&gt;.ogg, ou o arquivo
+     * que o sounds.json do mod apontar). Nenhum arquivo é enviado pela host:
+     * os bytes já estão no cliente com o modpack.
+     */
+    public static void playDomainLoopFromMod(String fullId, String namespace, String soundPath,
+                                             float volume, float pitch) {
+        if (!ready || Minecraft.getInstance() == null) return;
+        Minecraft.getInstance().execute(() -> {
+            stop(fullId);
+            byte[] ogg = readModSoundOgg(namespace, soundPath);
+            if (ogg == null) {
+                AuroraSoundsClient.LOGGER.warn("Sem .ogg mapeavel para {}, faixa de dominio nao tocada em loop.", fullId);
+                return;
+            }
+            startPlaying(fullId, ogg, volume, pitch, true, true);
+        });
+    }
+
+    /**
+     * true se este som de mod tem .ogg legível (direto ou via sounds.json).
+     * O mixin consulta antes de cancelar o pacote: sem .ogg, o SoundManager
+     * vanilla toca o som uma vez, como sempre.
+     */
+    public static boolean canPlayModSoundLoop(String namespace, String soundPath) {
+        if (!ready || Minecraft.getInstance() == null) return false;
+        try {
+            ResourceManager manager = Minecraft.getInstance().getResourceManager();
+            if (manager.getResource(new ResourceLocation(namespace, "sounds/" + soundPath + ".ogg")).isPresent()) {
+                return true;
+            }
+            String[] mapped = mappedSoundFile(manager, namespace, soundPath);
+            if (mapped == null) return false;
+            return manager.getResource(new ResourceLocation(mapped[0], "sounds/" + mapped[1] + ".ogg")).isPresent();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static byte[] readModSoundOgg(String namespace, String soundPath) {
+        if (Minecraft.getInstance() == null) return null;
+        ResourceManager manager = Minecraft.getInstance().getResourceManager();
+        byte[] direct = readResourceBytes(manager, namespace, "sounds/" + soundPath + ".ogg");
+        if (direct != null) return direct;
+        String[] mapped = mappedSoundFile(manager, namespace, soundPath);
+        if (mapped == null) return null;
+        return readResourceBytes(manager, mapped[0], "sounds/" + mapped[1] + ".ogg");
+    }
+
+    private static byte[] readResourceBytes(ResourceManager manager, String namespace, String path) {
+        try {
+            Optional<Resource> resource = manager.getResource(new ResourceLocation(namespace, path));
+            if (resource.isEmpty()) return null;
+            try (InputStream input = resource.get().open()) {
+                return input.readAllBytes();
+            }
+        } catch (Exception e) {
+            AuroraSoundsClient.LOGGER.warn("Falha ao ler {}/{}: {}", namespace, path, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Resolve o arquivo real de um evento pelo sounds.json do mod (há eventos
+     * cujo arquivo tem outro nome, ex. criatividade5 -&gt; criatividade_5.ogg).
+     * Devolve { namespace, arquivoSemExtensao } ou null.
+     */
+    private static String[] mappedSoundFile(ResourceManager manager, String namespace, String soundPath) {
+        try {
+            Optional<Resource> soundsJson = manager.getResource(new ResourceLocation(namespace, "sounds.json"));
+            if (soundsJson.isEmpty()) return null;
+            JsonObject root;
+            try (InputStream input = soundsJson.get().open();
+                 InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                root = JsonParser.parseReader(reader).getAsJsonObject();
+            }
+            if (!root.has(soundPath)) return null;
+            JsonArray sounds = root.getAsJsonObject(soundPath).getAsJsonArray("sounds");
+            if (sounds == null || sounds.size() == 0) return null;
+            String name = sounds.get(0).getAsJsonObject().get("name").getAsString();
+            int colon = name.indexOf(':');
+            if (colon >= 0) {
+                return new String[]{name.substring(0, colon), name.substring(colon + 1)};
+            }
+            return new String[]{namespace, name};
+        } catch (Exception e) {
+            AuroraSoundsClient.LOGGER.warn("Falha ao ler sounds.json de {}: {}", namespace, e.getMessage());
+            return null;
+        }
+    }
+
+    private static void startPlaying(String id, byte[] ogg, float volume, float pitch,
+                                     boolean loop, boolean domain) {
             ShortBuffer decoded = null;
             IntBuffer channels = MemoryUtil.memAllocInt(1);
             IntBuffer rate = MemoryUtil.memAllocInt(1);
@@ -100,7 +208,6 @@ public final class AudioPlayer {
                 MemoryUtil.memFree(rate);
                 if (decoded != null) MemoryUtil.memFree(decoded);
             }
-        });
     }
 
     public static void stop(String id) {
