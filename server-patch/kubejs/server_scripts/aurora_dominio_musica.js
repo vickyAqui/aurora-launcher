@@ -287,7 +287,11 @@ function auroraDmusicaTocar(auroraDmusicaPlayer) {
 function auroraDmusicaParar(auroraDmusicaPlayer) {
     var auroraDmusicaNome = auroraDmusicaNomeJogador(auroraDmusicaPlayer)
     var auroraDmusicaSom = auroraDmusicaTocando(auroraDmusicaPlayer)
-    if (!auroraDmusicaNome || !auroraDmusicaSom) return
+    if (auroraDmusicaSom === '__rejeitado__') auroraDmusicaSom = ''
+    if (!auroraDmusicaNome || !auroraDmusicaSom) {
+        auroraDmusicaMarcarTocando(auroraDmusicaPlayer, '')
+        return
+    }
 
     auroraDmusicaEnviar(auroraDmusicaPlayer,
         'stopsound ' + auroraDmusicaNome + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaSom)
@@ -324,6 +328,20 @@ function auroraDmusicaCheck(auroraDmusicaPlayer, auroraDmusicaTick) {
     if (auroraDmusicaDentroAgora === auroraDmusicaEstavel) {
         if (auroraDmusicaData.getLong(AURORA_DMUSICA_NBT_PEND_ATIVO) !== 0) {
             auroraDmusicaLimparPendente(auroraDmusicaData)
+        }
+        // Estado preso: jogador já estava dentro quando o script recarregou
+        // (ou o reset de login de uma versão antiga falhou), então a transição
+        // de entrada nunca acontece de novo. Se está dentro, ligado, e o som
+        // marcado não é o definido, tenta tocar uma vez; se for rejeitado,
+        // marca para não repetir até sair e entrar de novo.
+        if (auroraDmusicaDentroAgora && auroraDmusicaLigado(auroraDmusicaPlayer.server)) {
+            var auroraDmusicaTocandoAgora = auroraDmusicaTocando(auroraDmusicaPlayer)
+            if (auroraDmusicaTocandoAgora !== '__rejeitado__' &&
+                auroraDmusicaTocandoAgora !== auroraDmusicaSomEfetivo(auroraDmusicaPlayer.server)) {
+                if (!auroraDmusicaTocar(auroraDmusicaPlayer)) {
+                    auroraDmusicaMarcarTocando(auroraDmusicaPlayer, '__rejeitado__')
+                }
+            }
         }
         return
     }
