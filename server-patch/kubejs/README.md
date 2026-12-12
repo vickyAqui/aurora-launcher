@@ -6,6 +6,7 @@ Dois scripts de servidor **independentes** (um não interfere no outro):
 |---|---|---|
 | `aurora_mortis_biomes.js` | operadores (OP) | jogador troca de **sub-bioma** dentro do mesmo domínio do mod |
 | `aurora_mortis_fronteira.js` | operadores (OP) e, na travessia entre domínios, quem cruzou | jogador entra, sai ou passa de um domínio do mod para outro |
+| `aurora_dominio_musica.js` | quem está no Domínio de Realidade | entra/sai do bioma de Realidade (música em loop, controlável por comando) |
 | `aurora_born_in_chaos_spawns.js` | — (controle de spawn) | spawn natural de mobs do Born in Chaos |
 | `aurora_born_world_time.js` | — (ciclo do mundo) | ativa o ciclo de dia/noite do Overworld |
 | `aurora_ajuda.js` | operadores (OP) | jogador usa `/ajuda {motivo}` |
@@ -257,6 +258,62 @@ são travessias entre biomas do Mortis.
 - Envio aos OPs por `tellraw` um a um (fallback `player.tell`), que é o caminho
   de chat mais confiável neste servidor; a lista de OPs vem do próprio servidor,
   como no `aurora_mortis_biomes.js`.
+
+## Música do Domínio de Realidade (`aurora_dominio_musica.js`)
+
+Ao entrar de forma estável (2 s) nos biomas de Realidade
+(`aurora_mortis:dominio_da_realidade` e qualquer sub-bioma do domínio
+`realidade`), o jogador ouve **uma faixa em loop**; ao sair (2 s fora), ela
+para. Nenhum outro domínio recebe música por este script — andar na borda
+do bioma não liga/desliga a faixa toda hora (o mesmo debounce do aviso de
+fronteira).
+
+A faixa é **escolhível**: por jogador com `escolher <id>` (salva no NBT dele)
+ou globalmente por OP com `definir <id>` (salva no NBT do mundo, vale para
+quem não escolheu). Sem escolha, vale `AURORA_DMUSICA_DEFAULT_TRACK`
+(`dominio_realidade`) no topo do script. O `<id>` é o nome do `.ogg` já
+cadastrado no painel AuroraSounds da host — sem a faixa na memória do
+cliente, ele simplesmente não toca nada.
+
+### Controle (só comandos de chat)
+
+| Comando | Efeito |
+|---|---|
+| `/realidademusica` ou `status` | estado, faixa efetiva e volume |
+| `/realidademusica on` / `off` | liga/desliga a música do Domínio para você |
+| `/realidademusica pausar` | pausa a faixa (a música é parável) |
+| `/realidademusica continuar` | retoma da mesma posição (ou toca do início, se parou) |
+| `/realidademusica parar` | encerra a faixa agora |
+| `/realidademusica volume <0-100>` | volume da faixa para você |
+| `/realidademusica escolher <id>` | faixa só sua |
+| `/realidademusica padrao` | volta à faixa global |
+| `/realidademusica definir <id>` | (OP) faixa global para todos |
+
+As preferências por jogador sobrevivem a restart. Para escolher um
+sub-bioma de Realidade com nome próprio (sem "realidade" no caminho),
+adicione o ID completo em `AURORA_DMUSICA_EXTRA_BIOMES` no topo do script.
+
+### Transporte e pré-requisitos
+
+O servidor manda o controle pelo caminho de `/playsound` que já funciona
+neste servidor, com o prefixo reservado `dominio_musica_`
+(`tocar_<id>`, `pausar`, `continuar`, `parar`, `volume<0-100>`), interpretado
+pelo mod cliente `aurora_sounds_client`. **O jar novo desse mod é
+obrigatório** para loop/pausa funcionarem (o antigo só toca uma vez).
+Se o servidor não reconhecer um ID codificado, o script cai para o
+`/playsound` simples da faixa, que o cliente novo também entende em loop
+quando o ID começa com `dominio_`.
+
+### Instalação e teste
+
+1. Copie o `.js` para `<servidor>/kubejs/server_scripts/` e rode
+   `/kubejs reload server_scripts` (**nunca** `/reload` neste servidor).
+2. Confirme no console: `[aurora-dmusica] ativo: faixa padrao dominio_realidade`.
+3. Cadastre/confirme a faixa no painel AuroraSounds (`.ogg` com o ID da
+   faixa) e garanta o jar novo do cliente no modpack.
+4. No jogo: `/locate biome aurora_mortis:dominio_da_realidade`, vá até lá e
+   aguarde ~2 s — a faixa começa. Teste `pausar`, `continuar`, `volume 50`,
+   `parar` e sair andando do bioma (a faixa para sozinha).
 
 ## Livro de Documentos (SmartBooks)
 

@@ -12,9 +12,19 @@ import org.lwjgl.openal.AL10;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryUtil;
 
-/** Toca os OGG recebidos direto no OpenAL, sem SoundManager e sem resource pack. */
+/**
+ * Toca os OGG recebidos direto no OpenAL, sem SoundManager e sem resource pack.
+ *
+ * <p>Além do toque único de sempre, sabe tocar em loop a faixa do Domínio de
+ * Realidade e pausar/retomar essa faixa sem reiniciar do começo — é o que o
+ * servidor usa para a música controlável por comando de chat
+ * ({@code /realidademusica pausar|continuar|parar|volume}). A faixa de
+ * domínio em loop é no máximo uma por cliente: quando outra começa, a
+ * anterior é substituída.
+ */
 public final class AudioPlayer {
     private static final Map<String, Track> TRACKS = new ConcurrentHashMap<>();
+    private static volatile String domainTrackId;
     private static boolean ready;
 
     private AudioPlayer() {
@@ -29,6 +39,21 @@ public final class AudioPlayer {
     }
 
     public static void play(String id, byte[] ogg, float volume, float pitch) {
+        playInternal(id, ogg, volume, pitch, false, false);
+    }
+
+    /** Toca a faixa de domínio em loop até ser parada ou pausada de vez. */
+    public static void playDomainLoop(String id, byte[] ogg, float volume, float pitch) {
+        playInternal(id, ogg, volume, pitch, true, true);
+    }
+
+    /** Toca em loop sem virar a faixa de domínio (reserva para loops futuros). */
+    public static void playLoop(String id, byte[] ogg, float volume, float pitch) {
+        playInternal(id, ogg, volume, pitch, true, false);
+    }
+
+    private static void playInternal(String id, byte[] ogg, float volume, float pitch,
+                                     boolean loop, boolean domain) {
         if (!ready || Minecraft.getInstance() == null) return;
         Minecraft.getInstance().execute(() -> {
             stop(id);
@@ -56,12 +81,18 @@ public final class AudioPlayer {
                 float safeVolume = Math.max(0.0f, Math.min(1.0f, volume));
                 float safePitch = Math.max(0.5f, Math.min(2.0f, pitch));
                 AL10.alSourcei(source, AL10.AL_BUFFER, buffer);
+                AL10.alSourcei(source, AL10.AL_LOOPING, loop ? AL10.AL_TRUE : AL10.AL_FALSE);
                 AL10.alSourcef(source, AL10.AL_GAIN, safeVolume * volume());
                 AL10.alSourcef(source, AL10.AL_PITCH, safePitch);
                 AL10.alSourcePlay(source);
-                TRACKS.put(id, new Track(source, buffer, safeVolume, safePitch));
-                AuroraSoundsClient.LOGGER.info("Tocando {} via {}, volume {}, pitch {}.",
-                        id, "OpenAL", safeVolume, safePitch);
+                TRACKS.put(id, new Track(source, buffer, safeVolume, safePitch, loop));
+                if (domain) {
+                    String previous = domainTrackId;
+                    domainTrackId = id;
+                    if (previous != null && !previous.equals(id)) stop(previous);
+                }
+                AuroraSoundsClient.LOGGER.info("Tocando {} via {}, volume {}, pitch {}, loop {}.",
+                        id, "OpenAL", safeVolume, safePitch, loop);
             } catch (Exception e) {
                 AuroraSoundsClient.LOGGER.warn("Falha ao tocar {}: {}", id, e.getMessage());
             } finally {
@@ -82,10 +113,80 @@ public final class AudioPlayer {
         } catch (Exception e) {
             AuroraSoundsClient.LOGGER.warn("Falha ao parar {}: {}", id, e.getMessage());
         }
+        if (id.equals(domainTrackId)) domainTrackId = null;
     }
 
     static void stopAll() {
         for (String id : TRACKS.keySet().toArray(new String[0])) stop(id);
+        domainTrackId = null;
+    }
+
+    /** Pausa sem apagar a faixa: continuar retoma da mesma posição. */
+    public static void pause(String id) {
+        Track track = TRACKS.get(id);
+        if (track == null || track.paused) return;
+        try {
+            AL10.alSourcePause(track.source);
+            track.paused = true;
+        } catch (Exception e) {
+            AuroraSoundsClient.LOGGER.warn("Falha ao pausar {}: {}", id, e.getMessage());
+        }
+    }
+
+    /** Retoma uma faixa pausada da mesma posição em que parou. */
+    public static void resume(String id) {
+        Track track = TRACKS.get(id);
+        if (track == null || !track.paused) return;
+        try {
+            AL10.alSourcePlay(track.source);
+            track.paused = false;
+        } catch (Exception e) {
+            AuroraSoundsClient.LOGGER.warn("Falha ao continuar {}: {}", id, e.getMessage());
+        }
+    }
+
+    /** Ajusta o ganho (0..1) de uma faixa em andamento, sem reiniciá-la. */
+    public static void setGain(String id, float gain) {
+        Track track = TRACKS.get(id);
+        if (track == null) return;
+        track.gain = Math.max(0.0f, Math.min(1.0f, gain));
+        try {
+            AL10.alSourcef(track.source, AL10.AL_GAIN, track.gain * volume());
+        } catch (Exception e) {
+            AuroraSoundsClient.LOGGER.warn("Falha ao ajustar volume de {}: {}", id, e.getMessage());
+        }
+    }
+
+    public static void pauseDomain() {
+        if (domainTrackId != null) pause(domainTrackId);
+    }
+
+    public static void resumeDomain() {
+        if (domainTrackId != null) resume(domainTrackId);
+    }
+
+    /** Para de vez a faixa de domínio (não é pausa: apaga a fonte). */
+    public static void stopDomain() {
+        if (domainTrackId != null) stop(domainTrackId);
+    }
+
+    public static void setDomainVolume(float gain) {
+        if (domainTrackId != null) setGain(domainTrackId, gain);
+    }
+
+    public static boolean isPaused(String id) {
+        Track track = TRACKS.get(id);
+        return track != null && track.paused;
+    }
+
+    /** true se a faixa existe e está em loop (faixa de domínio ou loop futuro). */
+    public static boolean isLooping(String id) {
+        Track track = TRACKS.get(id);
+        return track != null && track.loop;
+    }
+
+    public static boolean isDomainPaused() {
+        return domainTrackId != null && isPaused(domainTrackId);
     }
 
     static void tick() {
@@ -93,6 +194,7 @@ public final class AudioPlayer {
         float volume = volume();
         for (Map.Entry<String, Track> entry : TRACKS.entrySet()) {
             Track track = entry.getValue();
+            if (track.paused) continue;
             AL10.alSourcef(track.source, AL10.AL_GAIN, track.gain * volume);
             int state = AL10.alGetSourcei(track.source, AL10.AL_SOURCE_STATE);
             if (state == AL10.AL_STOPPED || state == AL10.AL_INITIAL) {
@@ -109,6 +211,20 @@ public final class AudioPlayer {
         }
     }
 
-    private record Track(int source, int buffer, float gain, float pitch) {
+    private static final class Track {
+        private final int source;
+        private final int buffer;
+        private volatile float gain;
+        private final float pitch;
+        private final boolean loop;
+        private volatile boolean paused;
+
+        private Track(int source, int buffer, float gain, float pitch, boolean loop) {
+            this.source = source;
+            this.buffer = buffer;
+            this.gain = gain;
+            this.pitch = pitch;
+            this.loop = loop;
+        }
     }
 }
