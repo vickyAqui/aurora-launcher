@@ -282,7 +282,7 @@ cadastrado no painel. Como é `/playsound` vanilla, o som toca **uma vez**
 O som é definido por comando, para todos, e fica salvo no NBT do mundo:
 `/realidademusica definir <ns:path>` (OP) rejeita ID não registrado e
 reaplica na hora a quem já está no Domínio. Sem definição, vale
-`AURORA_DMUSICA_DEFAULT_SOUND` (`aurora_mortis_lib:temaestacao`) no topo do
+`AURORA_DMUSICA_DEFAULT_SOUND` (`aurora_mortis_lib:cortinadevidro`) no topo do
 script — e se ele não estiver registrado, o script usa o primeiro som de
 música já existente em vez de deixar o Domínio mudo (com aviso no console).
 Se o registro de sons não puder ser lido, o script volta a aceitar qualquer
@@ -313,7 +313,7 @@ os sons do painel, como antes).
 
 1. Copie o `.js` para `<servidor>/kubejs/server_scripts/` e rode
    `/kubejs reload server_scripts` (**nunca** `/reload` neste servidor).
-2. Confirme no console: `[aurora-dmusica] ativo (100% vanilla): som padrao aurora_mortis_lib:temaestacao`.
+2. Confirme no console: `[aurora-dmusica] ativo (100% vanilla): som padrao aurora_mortis_lib:cortinadevidro`.
 3. Rode `/realidademusica listar` para ver os sons de música que os mods já
    registram (os temas do Aurora Mortis Lib vêm primeiro) e, se quiser
    outro, `/realidademusica definir <ns:path>`.

@@ -39,7 +39,7 @@ const AURORA_DMUSICA_NAMESPACE = 'aurora_mortis'
 const AURORA_DMUSICA_CHECK_EVERY_TICKS = 10   // checa a cada 0,5 s
 const AURORA_DMUSICA_ENTER_TICKS = 40         // 2 s dentro do Domínio para tocar
 const AURORA_DMUSICA_EXIT_TICKS = 40          // 2 s fora do Domínio para parar
-const AURORA_DMUSICA_DEFAULT_SOUND = 'aurora_mortis_lib:temaestacao'
+const AURORA_DMUSICA_DEFAULT_SOUND = 'aurora_mortis_lib:cortinadevidro'
 const AURORA_DMUSICA_SOURCE = 'ambient'       // fonte do som (pacote do playsound e stopsound)
 
 // Sub-biomas de Realidade com nome próprio (sem "realidade" no caminho após
