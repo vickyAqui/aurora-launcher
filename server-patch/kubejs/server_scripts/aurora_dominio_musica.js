@@ -20,6 +20,7 @@
 //   /realidademusica on                 (OP) automação ligada (padrão)
 //   /realidademusica off                (OP) automação desligada (para quem está tocando)
 //   /realidademusica listar             (OP) sons de música já registrados nos mods
+//   /realidademusica volume <0-100>     volume da faixa para você (salvo)
 //   /realidademusica ajuda              esta ajuda
 //
 // O som definido e o liga/desliga ficam salvos no NBT do mundo e sobrevivem
@@ -53,6 +54,7 @@ const AURORA_DMUSICA_NBT_PEND_ATIVO = 'aurora_dmusica_pendente_ativo'
 const AURORA_DMUSICA_NBT_PEND_PARA = 'aurora_dmusica_pendente_para'
 const AURORA_DMUSICA_NBT_PEND_DESDE = 'aurora_dmusica_pendente_desde'
 const AURORA_DMUSICA_NBT_TOCANDO = 'aurora_dmusica_tocando' // som enviado ao jogador
+const AURORA_DMUSICA_NBT_VOLUME = 'aurora_dmusica_volume'   // '' = 100, senão 0..100 do jogador
 
 // NBT do mundo: definição do servidor.
 const AURORA_DMUSICA_NBT_SOM = 'aurora_dmusica_som'         // '' = padrão do script
@@ -257,6 +259,25 @@ function auroraDmusicaMarcarTocando(auroraDmusicaPlayer, auroraDmusicaSoundId) {
     }
 }
 
+/** Volume 0..100 salvo do jogador ('' = 100). */
+function auroraDmusicaVolumeDoJogador(auroraDmusicaPlayer) {
+    var auroraDmusicaRaw = ''
+    try {
+        auroraDmusicaRaw = auroraDmusicaPlayer.persistentData.getString(AURORA_DMUSICA_NBT_VOLUME)
+    } catch (auroraDmusicaErr) {
+        return 100
+    }
+    if (!auroraDmusicaRaw) return 100
+    var auroraDmusicaVol = parseInt(auroraDmusicaRaw, 10)
+    if (isNaN(auroraDmusicaVol)) return 100
+    return Math.max(0, Math.min(100, auroraDmusicaVol))
+}
+
+/** Volume do pacote/comando: 0..1 a partir do % salvo do jogador. */
+function auroraDmusicaVolumeFloat(auroraDmusicaPlayer) {
+    return auroraDmusicaVolumeDoJogador(auroraDmusicaPlayer) / 100
+}
+
 /**
  * Envia ao jogador o mesmo pacote que o /playsound (ou /stopsound) vanilla
  * manda, direto pela conexão dele. Necessário neste servidor: o /playsound
@@ -265,7 +286,7 @@ function auroraDmusicaMarcarTocando(auroraDmusicaPlayer, auroraDmusicaSoundId) {
  * pacote é o caminho vanilla do cliente (SoundManager), sem nenhum mod
  * cliente envolvido. Devolve false (sem lançar) se algo falhar.
  */
-function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmusicaPararSom) {
+function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmusicaPararSom, auroraDmusicaVolume) {
     try {
         var auroraDmusicaRegCls = Java.tryLoadClass('net.minecraft.core.registries.BuiltInRegistries')
         var auroraDmusicaRlCls = Java.tryLoadClass('net.minecraft.resources.ResourceLocation')
@@ -307,7 +328,7 @@ function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmu
             auroraDmusicaConn.send(new auroraDmusicaPktCls(
                 auroraDmusicaHolder, auroraDmusicaFonte,
                 auroraDmusicaPlayer.x, auroraDmusicaPlayer.y, auroraDmusicaPlayer.z,
-                1.0, 1.0, 0))
+                auroraDmusicaVolume, 1.0, 0))
         }
         return true
     } catch (auroraDmusicaErrPacote) {
@@ -318,9 +339,10 @@ function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmu
 
 /** Tenta tocar um som: pacote direto primeiro, /playsound como reserva. */
 function auroraDmusicaTentarTocar(auroraDmusicaPlayer, auroraDmusicaNome, auroraDmusicaSom) {
-    if (auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, false)) return true
+    var auroraDmusicaVol = auroraDmusicaVolumeFloat(auroraDmusicaPlayer)
+    if (auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, false, auroraDmusicaVol)) return true
     return auroraDmusicaEnviar(auroraDmusicaPlayer,
-        'playsound ' + auroraDmusicaSom + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' 1 1')
+        'playsound ' + auroraDmusicaSom + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' ' + String(auroraDmusicaVol) + ' 1')
 }
 
 /** Solta o som definido (pacote do /playsound), só para este jogador. */
@@ -478,6 +500,46 @@ PlayerEvents.tick(event => {
 // Comando /realidademusica (definir o som, ligar/desligar, listar, status)
 // ---------------------------------------------------------------------------
 
+/** UUID (minúsculo) da entidade da origem do comando, ou ''. */
+function auroraDmusicaUuidDaOrigem(auroraDmusicaSource) {
+    var auroraDmusicaEntidade = null
+    try {
+        auroraDmusicaEntidade = auroraDmusicaSource.getEntity()
+    } catch (auroraDmusicaErr) {
+        try {
+            auroraDmusicaEntidade = auroraDmusicaSource.entity
+        } catch (auroraDmusicaErr2) {
+            auroraDmusicaEntidade = null
+        }
+    }
+    if (!auroraDmusicaEntidade) return ''
+    try {
+        return String(auroraDmusicaEntidade.getUUID()).toLowerCase()
+    } catch (auroraDmusicaErr3) {
+        try {
+            return String(auroraDmusicaEntidade.uuid).toLowerCase()
+        } catch (auroraDmusicaErr4) {
+            return ''
+        }
+    }
+}
+
+/** Jogador (wrapper KubeJS) da origem do comando, ou null (console). */
+function auroraDmusicaJogadorDaOrigem(auroraDmusicaServer, auroraDmusicaSource) {
+    var auroraDmusicaUuid = auroraDmusicaUuidDaOrigem(auroraDmusicaSource)
+    if (!auroraDmusicaUuid) return null
+    var auroraDmusicaJogadores = auroraDmusicaServer.players
+    for (var auroraDmusicaI = 0; auroraDmusicaI < auroraDmusicaJogadores.size(); auroraDmusicaI++) {
+        var auroraDmusicaJogador = auroraDmusicaJogadores.get(auroraDmusicaI)
+        try {
+            if (String(auroraDmusicaJogador.profile.id).toLowerCase() === auroraDmusicaUuid) return auroraDmusicaJogador
+        } catch (auroraDmusicaErrJog) {
+            // jogador sem uuid legível
+        }
+    }
+    return null
+}
+
 function auroraDmusicaResponder(auroraDmusicaSource, auroraDmusicaMsg) {
     try {
         auroraDmusicaSource.sendSuccess(Text.of(auroraDmusicaMsg), false)
@@ -504,6 +566,7 @@ function auroraDmusicaAjuda(auroraDmusicaSource) {
     auroraDmusicaResponder(auroraDmusicaSource, '§6[Aurora] Música do Domínio de Realidade — §f/realidademusica')
     auroraDmusicaResponder(auroraDmusicaSource, '§7definir <ns:path> §8(OP) — som que toca ao entrar no Domínio')
     auroraDmusicaResponder(auroraDmusicaSource, '§7on|off §8(OP) — liga/desliga a automação para todos')
+    auroraDmusicaResponder(auroraDmusicaSource, '§7volume <0-100> §8— volume da faixa para você (salvo)')
     auroraDmusicaResponder(auroraDmusicaSource, '§7listar §8— sons de música já registrados nos mods · §7status §8— estado atual')
 }
 
@@ -528,11 +591,16 @@ function auroraDmusicaComando(auroraDmusicaSource, auroraDmusicaAcao, auroraDmus
     }
 
     if (auroraDmusicaAcaoLower === '' || auroraDmusicaAcaoLower === 'status') {
-        auroraDmusicaResponder(auroraDmusicaSource,
+        var auroraDmusicaMsgStatus =
             '§6[Aurora] Música do Domínio de Realidade: ' +
             (auroraDmusicaLigado(auroraDmusicaServer) ? '§aLIGADA' : '§cDESLIGADA') +
             ' §7| som: §f' + auroraDmusicaSomEfetivo(auroraDmusicaServer) +
-            ' §7| fonte: §f' + AURORA_DMUSICA_SOURCE)
+            ' §7| fonte: §f' + AURORA_DMUSICA_SOURCE
+        var auroraDmusicaJogadorStatus = auroraDmusicaJogadorDaOrigem(auroraDmusicaServer, auroraDmusicaSource)
+        if (auroraDmusicaJogadorStatus) {
+            auroraDmusicaMsgStatus += ' §7| seu volume: §f' + auroraDmusicaVolumeDoJogador(auroraDmusicaJogadorStatus) + '%'
+        }
+        auroraDmusicaResponder(auroraDmusicaSource, auroraDmusicaMsgStatus)
         return
     }
 
@@ -560,6 +628,34 @@ function auroraDmusicaComando(auroraDmusicaSource, auroraDmusicaAcao, auroraDmus
             (auroraDmusicaIds.length > 25 ? ' §7(...)' : ''))
         auroraDmusicaResponder(auroraDmusicaSource,
             '§7Defina um com /realidademusica definir <ns:path> (OP). Atual: §f' + auroraDmusicaSomEfetivo(auroraDmusicaServer))
+        return
+    }
+
+    if (auroraDmusicaAcaoLower === 'volume') {
+        var auroraDmusicaJogadorVol = auroraDmusicaJogadorDaOrigem(auroraDmusicaServer, auroraDmusicaSource)
+        if (!auroraDmusicaJogadorVol) {
+            auroraDmusicaResponder(auroraDmusicaSource, '§c[Aurora] O volume é por jogador — use o comando dentro do jogo.')
+            return
+        }
+        var auroraDmusicaVolNovo = parseInt(String(auroraDmusicaValor || ''), 10)
+        if (isNaN(auroraDmusicaVolNovo) || auroraDmusicaVolNovo < 0 || auroraDmusicaVolNovo > 100) {
+            auroraDmusicaResponder(auroraDmusicaSource, '§c[Aurora] Use: /realidademusica volume <0-100>')
+            return
+        }
+        try {
+            auroraDmusicaJogadorVol.persistentData.putString(AURORA_DMUSICA_NBT_VOLUME, String(auroraDmusicaVolNovo))
+        } catch (auroraDmusicaErrVolSalvar) {
+            console.warn('[aurora-dmusica] nao salvei o volume: ' + auroraDmusicaErrVolSalvar)
+        }
+        // Som vanilla nao muda de ganho no meio: se esta tocando, reinicia
+        // a faixa ja no volume novo.
+        if (auroraDmusicaTocando(auroraDmusicaJogadorVol) && auroraDmusicaTocando(auroraDmusicaJogadorVol) !== '__rejeitado__') {
+            auroraDmusicaParar(auroraDmusicaJogadorVol)
+            auroraDmusicaTocar(auroraDmusicaJogadorVol)
+            auroraDmusicaResponder(auroraDmusicaSource, '§a[Aurora] Volume: §f' + auroraDmusicaVolNovo + '% §7(faixa reiniciada neste volume)')
+        } else {
+            auroraDmusicaResponder(auroraDmusicaSource, '§a[Aurora] Volume: §f' + auroraDmusicaVolNovo + '% §7(vale ao entrar no Domínio)')
+        }
         return
     }
 
@@ -651,6 +747,9 @@ ServerEvents.commandRegistry(event => {
             .then(auroraDmusicaLit('status').executes(ctx => { auroraDmusicaComando(ctx.source, 'status', null); return 1 }))
             .then(auroraDmusicaLit('ajuda').executes(ctx => { auroraDmusicaComando(ctx.source, 'ajuda', null); return 1 }))
             .then(auroraDmusicaLit('listar').executes(ctx => { auroraDmusicaComando(ctx.source, 'listar', null); return 1 }))
+            .then(auroraDmusicaLit('volume')
+                .then(auroraDmusicaCmds.argument('valor', auroraDmusicaArg())
+                    .executes(ctx => { auroraDmusicaComando(ctx.source, 'volume', auroraDmusicaArgs.GREEDY_STRING.getResult(ctx, 'valor')); return 1 })))
             .then(auroraDmusicaLit('definir')
                 .requires(src => src.hasPermission(2))
                 .then(auroraDmusicaCmds.argument('som', auroraDmusicaArg())

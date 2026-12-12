@@ -277,7 +277,9 @@ domínio (`aurora_mortis_lib:caos`, `:ilusao`, `:nostalgia`,
 `:criatividade5`, `:temaestacao`…), e há centenas de outros (discos e temas
 do Alex's Caves, Cataclysm, Botania etc.); nenhum `.ogg` é enviado nem
 cadastrado no painel. Como é `/playsound` vanilla, o som toca **uma vez**
-(sem loop) e o volume segue a fonte `ambient` das opções do jogo.
+(sem loop); o volume ouvido é o do pacote (definido por jogador com
+`/realidademusica volume`, padrão 100%) multiplicado pelo slider `ambient`
+das opções do jogo.
 
 O som é definido por comando, para todos, e fica salvo no NBT do mundo:
 `/realidademusica definir <ns:path>` (OP) rejeita ID não registrado e
@@ -296,6 +298,7 @@ Se o registro de sons não puder ser lido, o script volta a aceitar qualquer
 | `/realidademusica definir <ns:path>` | (OP) som que toca ao entrar no Domínio |
 | `/realidademusica on` / `off` | (OP) liga/desliga a automação para todos |
 | `/realidademusica listar` | sons de música que os mods registram |
+| `/realidademusica volume <0-100>` | volume da faixa para você (salvo; se estiver tocando, a faixa reinicia neste volume) |
 | `/realidademusica ajuda` | ajuda no chat |
 
 A definição e o liga/desliga sobrevivem a restart. Para escolher um
