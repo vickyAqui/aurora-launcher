@@ -265,6 +265,15 @@ function auroraDmusicaTocar(auroraDmusicaPlayer) {
 
     var auroraDmusicaOk = auroraDmusicaEnviar(auroraDmusicaPlayer,
         'playsound ' + auroraDmusicaSom + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' 1 1')
+    if (!auroraDmusicaOk && auroraDmusicaSom !== AURORA_DMUSICA_DEFAULT_SOUND) {
+        // Reserva vanilla: o som definido foi rejeitado (visto no log com
+        // cortinadevidro); tenta o padrão uma vez antes de desistir.
+        console.warn('[aurora-dmusica] playsound de ' + auroraDmusicaSom + ' rejeitado; tentando padrao ' +
+            AURORA_DMUSICA_DEFAULT_SOUND)
+        auroraDmusicaOk = auroraDmusicaEnviar(auroraDmusicaPlayer,
+            'playsound ' + AURORA_DMUSICA_DEFAULT_SOUND + ' ' + AURORA_DMUSICA_SOURCE + ' ' + auroraDmusicaNome + ' 1 1')
+        if (auroraDmusicaOk) auroraDmusicaSom = AURORA_DMUSICA_DEFAULT_SOUND
+    }
     if (auroraDmusicaOk) {
         auroraDmusicaMarcarTocando(auroraDmusicaPlayer, auroraDmusicaSom)
     } else {
@@ -355,7 +364,10 @@ function auroraDmusicaCheck(auroraDmusicaPlayer, auroraDmusicaTick) {
 // após o debounce, e a marca da sessão anterior não engana a saída.
 PlayerEvents.loggedIn(event => {
     try {
-        const auroraDmusicaData = event.player.persistentData
+        // var, não const: const dentro do handler dispara
+        // "redeclaration of var auroraDmusicaData" no Rhino deste servidor
+        // (visto no log) e o reset não roda — o estado antigo fica preso.
+        var auroraDmusicaData = event.player.persistentData
         auroraDmusicaData.putLong(AURORA_DMUSICA_NBT_DENTRO, 0)
         auroraDmusicaLimparPendente(auroraDmusicaData)
         auroraDmusicaData.putString(AURORA_DMUSICA_NBT_TOCANDO, '')
