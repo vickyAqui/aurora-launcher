@@ -270,14 +270,14 @@ fronteira).
 
 A lógica é **100% vanilla, sem mod cliente e sem AuroraSounds**: o script
 detecta o jogador e solta um `/playsound` comum do som definido, endereçado
-só a ele (`playsound <som> music <jogador> 1 1` ao entrar; o `/stopsound`
+só a ele (`playsound <som> ambient <jogador> 1 1` ao entrar; o `/stopsound`
 correspondente ao sair). O som é um sound event `namespace:path` que os
 mods do pack já registram — o próprio Aurora Mortis Lib já traz temas de
 domínio (`aurora_mortis_lib:caos`, `:ilusao`, `:nostalgia`,
 `:criatividade5`, `:temaestacao`…), e há centenas de outros (discos e temas
 do Alex's Caves, Cataclysm, Botania etc.); nenhum `.ogg` é enviado nem
 cadastrado no painel. Como é `/playsound` vanilla, o som toca **uma vez**
-(sem loop) e o volume segue a fonte `music` das opções do jogo.
+(sem loop) e o volume segue a fonte `ambient` das opções do jogo.
 
 O som é definido por comando, para todos, e fica salvo no NBT do mundo:
 `/realidademusica definir <ns:path>` (OP) rejeita ID não registrado e

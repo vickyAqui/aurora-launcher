@@ -10,9 +10,9 @@
 // Nada de cliente customizado, nada de AuroraSounds/painel, nenhum .ogg
 // enviado: o som é um sound event que os mods do pack já registram (ex.:
 // aurora_mortis_lib:temaestacao, os temas do próprio Aurora Mortis Lib).
-// O /playsound é vanilla, então toca uma vez (sem loop) e respeita a
-// categoria/fonte declarada em AURORA_DMUSICA_SOURCE (padrão: music — o
-// slider "Música" das opções do jogo controla o volume).
+// O som é vanilla, então toca uma vez (sem loop) e respeita a
+// categoria/fonte declarada em AURORA_DMUSICA_SOURCE (padrão: ambient — o
+// slider "Ambiente" das opções do jogo controla o volume).
 //
 // Comandos:
 //   /realidademusica                    estado atual (som definido, ligado?)
@@ -40,7 +40,7 @@ const AURORA_DMUSICA_CHECK_EVERY_TICKS = 10   // checa a cada 0,5 s
 const AURORA_DMUSICA_ENTER_TICKS = 40         // 2 s dentro do Domínio para tocar
 const AURORA_DMUSICA_EXIT_TICKS = 40          // 2 s fora do Domínio para parar
 const AURORA_DMUSICA_DEFAULT_SOUND = 'aurora_mortis_lib:temaestacao'
-const AURORA_DMUSICA_SOURCE = 'music'         // fonte do /playsound (e do /stopsound)
+const AURORA_DMUSICA_SOURCE = 'ambient'       // fonte do som (pacote do playsound e stopsound)
 
 // Sub-biomas de Realidade com nome próprio (sem "realidade" no caminho após
 // tirar o dominio_da/do/de). Adicione aqui um ID completo por linha, se o mod
