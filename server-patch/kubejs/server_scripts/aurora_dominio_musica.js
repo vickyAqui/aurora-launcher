@@ -272,8 +272,15 @@ function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmu
         var auroraDmusicaSrcCls = Java.tryLoadClass('net.minecraft.sounds.SoundSource')
         if (!auroraDmusicaRegCls || !auroraDmusicaRlCls || !auroraDmusicaSrcCls) return false
 
-        var auroraDmusicaRl = auroraDmusicaRlCls.tryParse(auroraDmusicaSom)
-        if (!auroraDmusicaRl) return false
+        // Construtor (namespace, path) em vez de tryParse: no runtime SRG
+        // deste servidor o tryParse nao devolve ResourceLocation (o Rhino
+        // acabava chamando getHolder(int) — visto no log como
+        // "Cannot convert <som> to java.lang.Integer").
+        var auroraDmusicaSep = auroraDmusicaSom.indexOf(':')
+        if (auroraDmusicaSep < 0) return false
+        var auroraDmusicaRl = new auroraDmusicaRlCls(
+            auroraDmusicaSom.substring(0, auroraDmusicaSep),
+            auroraDmusicaSom.substring(auroraDmusicaSep + 1))
 
         var auroraDmusicaConn = auroraDmusicaPlayer.connection
         if (!auroraDmusicaConn) return false
