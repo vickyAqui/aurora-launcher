@@ -292,12 +292,20 @@ function auroraDmusicaPacoteSom(auroraDmusicaPlayer, auroraDmusicaSom, auroraDmu
             if (!auroraDmusicaStopCls) return false
             auroraDmusicaConn.send(new auroraDmusicaStopCls(auroraDmusicaRl, auroraDmusicaFonte))
         } else {
-            var auroraDmusicaHolder = auroraDmusicaRegCls.SOUND_EVENT.getHolder(auroraDmusicaRl)
-            if (!auroraDmusicaHolder || !auroraDmusicaHolder.isPresent()) return false
+            // No 1.20.1 o Registry nao tem getHolder(ResourceLocation) — so
+            // getHolder(int) e getHolder(ResourceKey): o Rhino tentava o int
+            // ("Cannot convert <som> to Integer" no log). Monta a ResourceKey.
+            var auroraDmusicaRegistriesCls = Java.tryLoadClass('net.minecraft.core.registries.Registries')
+            var auroraDmusicaRkCls = Java.tryLoadClass('net.minecraft.resources.ResourceKey')
+            if (!auroraDmusicaRegistriesCls || !auroraDmusicaRkCls) return false
+            var auroraDmusicaChave = auroraDmusicaRkCls.create(
+                auroraDmusicaRegistriesCls.SOUND_EVENT, auroraDmusicaRl)
+            var auroraDmusicaHolder = auroraDmusicaRegCls.SOUND_EVENT.getHolderOrThrow(auroraDmusicaChave)
+            if (!auroraDmusicaHolder) return false
             var auroraDmusicaPktCls = Java.tryLoadClass('net.minecraft.network.protocol.game.ClientboundSoundPacket')
             if (!auroraDmusicaPktCls) return false
             auroraDmusicaConn.send(new auroraDmusicaPktCls(
-                auroraDmusicaHolder.get(), auroraDmusicaFonte,
+                auroraDmusicaHolder, auroraDmusicaFonte,
                 auroraDmusicaPlayer.x, auroraDmusicaPlayer.y, auroraDmusicaPlayer.z,
                 1.0, 1.0, 0))
         }
