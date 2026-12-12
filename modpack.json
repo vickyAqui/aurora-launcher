@@ -1693,7 +1693,7 @@
       "type": "MOD"
     },
     {
-      "name": "babel_core-2.0.0.jar",
+      "name": "babel_core-2.0.0.jar.disabled",
       "path": "mods/",
       "size": 17402448,
       "sha1": "6cf972da31f876a2c5ff44205cf37ed72bd5d0fa",
@@ -2205,7 +2205,7 @@
       "type": "MOD"
     },
     {
-      "name": "customlights-forge-1.20.1-1.0.5 (1).jar",
+      "name": "customlights-forge-1.20.1-1.0.5 (1).jar.disabled",
       "path": "mods/",
       "size": 976390,
       "sha1": "0a0e82f350b4de34bb97878afb79a1ee1e0a9afc",
@@ -2557,7 +2557,7 @@
       "type": "MOD"
     },
     {
-      "name": "FpsReducer2-forge-1.20.1-2.5.1.jar",
+      "name": "FpsReducer2-forge-1.20.1-2.5.1.jar.disabled",
       "path": "mods/",
       "size": 125660,
       "sha1": "4920a2e1d17090007179a568181624847fba0993",
@@ -2653,7 +2653,7 @@
       "type": "MOD"
     },
     {
-      "name": "gpumemleakfix-1.20.1-1.8.jar",
+      "name": "gpumemleakfix-1.20.1-1.8.jar.disabled",
       "path": "mods/",
       "size": 7997,
       "sha1": "54301c2db5467e0f9f5c504887436f358335331f",
@@ -2829,7 +2829,7 @@
       "type": "MOD"
     },
     {
-      "name": "itemeditor-2.0.0.jar",
+      "name": "itemeditor-2.0.0.jar.disabled",
       "path": "mods/",
       "size": 315851,
       "sha1": "4545f52d18c609cdbfa151b9d2f80dcfe2a4dced",

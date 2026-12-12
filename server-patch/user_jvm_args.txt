@@ -1,8 +1,28 @@
 # Memoria e GC ajustados para 315 mods / ~9.4GB de limite do container
+# Flags G1/Aikar: as mesmas que o launcher aplica no cliente (src/performancePresets.ts
+# buildJvmArgs), adaptadas ao heap do servidor. O AlwaysPreTouch reserva o heap na
+# abertura (alguns segundos mais lenta) e evita pausa de GC por expansao no meio do jogo.
 -Xms6G
 -Xmx7G
 -XX:+UseG1GC
+-XX:+ParallelRefProcEnabled
 -XX:MaxGCPauseMillis=200
+-XX:+UnlockExperimentalVMOptions
+-XX:+DisableExplicitGC
+-XX:G1NewSizePercent=30
+-XX:G1MaxNewSizePercent=40
+-XX:G1HeapRegionSize=8M
+-XX:G1ReservePercent=20
+-XX:G1HeapWastePercent=5
+-XX:G1MixedGCCountTarget=4
+-XX:InitiatingHeapOccupancyPercent=15
+-XX:G1MixedGCLiveThresholdPercent=90
+-XX:G1RSetUpdatingPauseTimePercent=5
+-XX:SurvivorRatio=32
+-XX:+PerfDisableSharedMem
+-XX:MaxTenuringThreshold=1
+-XX:+AlwaysPreTouch
+-XX:+UseStringDeduplication
 -XX:+HeapDumpOnOutOfMemoryError
 -XX:HeapDumpPath=./crash-reports/heapdump.hprof
 # GC logging: sem isso nao ha como saber se pausas de GC contribuem nos picos.

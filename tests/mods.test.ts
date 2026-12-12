@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   buildLaunchManifest,
   buildModEntries,
+  defaultOffCompanionPrefixes,
   disabledPathOf,
   emptyChoices,
   findForeignModFiles,
@@ -216,6 +217,31 @@ describe('default-off heavy mods', () => {
     expect(isDefaultOffMod('watermedia-2.1.37.jar')).toBe(false)
     expect(isDefaultOffMod('waterframes-FORGE-mc1.20.1-v2.1.22.jar')).toBe(false)
     expect(isDefaultOffMod('jei-1.20.1-forge-15.20.0.112.jar')).toBe(false)
+  })
+
+  it('ships the redundant client-only mods off, keeping the mod that already does their job on', () => {
+    // FpsReducer duplicates Dynamic FPS; CustomLights duplicates Sodium Dynamic Lights;
+    // GPU Memory Leak Fix duplicates GPUTape; ItemEditor+BabelCore are dev-only duplicates of IBEEditor.
+    expect(isDefaultOffMod('FpsReducer2-forge-1.20.1-2.5.1.jar')).toBe(true)
+    expect(isDefaultOffMod('customlights-forge-1.20.1-1.0.5 (1).jar')).toBe(true)
+    expect(isDefaultOffMod('gpumemleakfix-1.20.1-1.8.jar')).toBe(true)
+    expect(isDefaultOffMod('itemeditor-2.0.0.jar')).toBe(true)
+    expect(isDefaultOffMod('babel_core-2.0.0.jar')).toBe(true)
+
+    // The kept counterparts stay on.
+    expect(isDefaultOffMod('dynamic-fps-3.11.4+minecraft-1.20.0-forge.jar')).toBe(false)
+    expect(isDefaultOffMod('sodiumdynamiclights-forge-1.0.10-1.20.1.jar')).toBe(false)
+    expect(isDefaultOffMod('GPUTape-1.18x-1.21x-1.0.5.1-forge.jar')).toBe(false)
+    expect(isDefaultOffMod('IBEEditor-1.20-2.2.8-forge.jar')).toBe(false)
+    // EntityCulling stays: ATM9/BMC4 ship it next to Embeddium's built-in culling.
+    expect(isDefaultOffMod('entityculling-forge-1.10.1-mc1.20.1.jar')).toBe(false)
+  })
+
+  it('pairs ItemEditor with BabelCore so they toggle together', () => {
+    expect(defaultOffCompanionPrefixes('itemeditor-2.0.0.jar')).toEqual(['babel_core-'])
+    expect(defaultOffCompanionPrefixes('babel_core-2.0.0.jar')).toEqual(['itemeditor-'])
+    expect(defaultOffCompanionPrefixes('Axiom-6.0.5-for-MC1.20.1.jar')).toEqual([])
+    expect(defaultOffCompanionPrefixes('jei.jar')).toEqual([])
   })
 
   it('turns them off in the launch manifest, but an explicit player choice wins', () => {

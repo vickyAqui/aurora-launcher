@@ -327,6 +327,26 @@ describe('set_enabled', () => {
     expect(existsSync(path.join(modsDir, `${axiom}.disabled`))).toBe(true)
   })
 
+  it('turns the paired BabelCore on together with ItemEditor (mandatory dependency)', async () => {
+    const itemeditor = 'itemeditor-2.0.0.jar'
+    const babel = 'babel_core-2.0.0.jar'
+    writeJar(path.join(modsDir, `${itemeditor}.disabled`))
+    writeJar(path.join(modsDir, `${babel}.disabled`))
+    respondWith(manifestOf(modEntry(itemeditor), modEntry(babel)))
+    const { registerModsHandlers } = await loadHandler()
+    registerModsHandlers()
+
+    expect(await ipcHandlers.get('mods:set_enabled')?.(null, itemeditor, true, SLUG)).toBe(true)
+    expect(existsSync(path.join(modsDir, itemeditor))).toBe(true)
+    expect(existsSync(path.join(modsDir, babel))).toBe(true)
+    expect(existsSync(path.join(modsDir, `${babel}.disabled`))).toBe(false)
+
+    // Turning one off turns the pair off too.
+    expect(await ipcHandlers.get('mods:set_enabled')?.(null, babel, false, SLUG)).toBe(true)
+    expect(existsSync(path.join(modsDir, itemeditor))).toBe(false)
+    expect(existsSync(path.join(modsDir, `${itemeditor}.disabled`))).toBe(true)
+  })
+
   it('keeps a default-off heavy mod on when the player turned it on', async () => {
     const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
     writeFileSync(storePath, JSON.stringify({ disabled: [], enabledOverrides: [axiom] }))

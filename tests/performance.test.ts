@@ -59,6 +59,10 @@ function seedGameFiles() {
   write('config/betterfpsdist.json', JSON.stringify({ horizontalScaling: 1.1, debugMode: false }))
   write('config/cull-less-leaves.json', JSON.stringify({ enabled: true, depth: 2 }))
   write('config/alltheleaks.json', JSON.stringify({ ingredientDedupe: false, logIntervalInMinutes: 10 }))
+  write(
+    'config/modernfix-mixins.properties',
+    '#mixin.perf.dynamic_resources=false\nmixin.perf.kubejs=true\n'
+  )
   write('config/oculus.properties', '#config\nshaderPack=\nenableShaders=true\n')
   write(
     'config/sodiumdynamiclights-client.toml',
@@ -264,6 +268,12 @@ describe('apply and restore', () => {
 
     expect(read('config/sodiumdynamiclights-client.toml')).toContain('mode = "OFF"')
 
+    // ModernFix: a linha comentada do default fica, o override entra no fim (como no ATM9)
+    // e as chaves que o perfil nao controla sobrevivem ao merge.
+    const modernFix = read('config/modernfix-mixins.properties')
+    expect(modernFix).toContain('mixin.perf.dynamic_resources=true')
+    expect(modernFix).toContain('mixin.perf.kubejs=true')
+
     for (const rel of result.files ?? []) {
       expect(existsSync(backupPath(path.join(gameDir, rel)))).toBe(true)
     }
@@ -316,6 +326,17 @@ describe('apply and restore', () => {
     const embeddium = readJson('config/embeddium-options.json')
     expect(embeddium.performance?.use_entity_culling).toBe(true)
     expect(readJson('config/entityculling.json').tracingDistance).toBe(96)
+    // AllTheLeaks inteiro, alinhado ao config do servidor (server-patch/config/alltheleaks.json).
+    expect(readJson('config/alltheleaks.json')).toMatchObject({
+      ingredientDedupe: false,
+      resourceLocationDedupe: true,
+      debugThreadsStuck: false,
+      logIntervalInMinutes: 30
+    })
+    // ModernFix: os opt-ins que ATM9/BMC4 embarcam (nascem desligados no jar).
+    const modernFix = read('config/modernfix-mixins.properties')
+    expect(modernFix).toContain('mixin.perf.dynamic_resources=true')
+    expect(modernFix).toContain('mixin.perf.faster_item_rendering=true')
     expect(read('config/sodiumdynamiclights-client.toml')).toContain('mode = "FAST"')
     expect(read('options.txt')).toContain('renderDistance:10')
 
@@ -323,6 +344,15 @@ describe('apply and restore', () => {
     expect(restorePerformanceProfile(gameDir, userDataDir, slug).ok).toBe(true)
     expect(existsSync(path.join(gameDir, 'config/embeddium-options.json'))).toBe(false)
     expect(existsSync(path.join(gameDir, 'options.txt'))).toBe(false)
+  })
+
+  it('writes the eco-only ModernFix memory opt-ins from the Ultra-Low Memory wiki', () => {
+    expect(apply('eco', 4).ok).toBe(true)
+
+    const modernFix = read('config/modernfix-mixins.properties')
+    expect(modernFix).toContain('mixin.perf.dynamic_resources=true')
+    expect(modernFix).toContain('mixin.perf.clear_mixin_classinfo=true')
+    expect(modernFix).toContain('mixin.feature.disable_unihex_font=true')
   })
 
   it('auto-aplica o perfil padrão só na primeira abertura', () => {

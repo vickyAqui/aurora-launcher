@@ -41,6 +41,12 @@ export interface IPerformanceProfile {
   /** Nested patch for `config/alltheleaks.json`. */
   allTheLeaks: Record<string, unknown>
   /**
+   * `config/modernfix-mixins.properties`: opt-in mixins do ModernFix (quase tudo já vem ligado
+   * por padrão no jar; aqui só entram os que nascem desligados). Propriedades são mergeadas
+   * chave a chave antes da abertura — o arquivo é lido na fase early, antes dos mods carregarem.
+   */
+  modernFixMixins: Record<string, string>
+  /**
    * Whether Oculus should enable shaders. `auto` means "only when a shader pack is already
    * selected", so the quality profile never turns on an empty shader pipeline.
    */
@@ -150,8 +156,26 @@ export const PERFORMANCE_PROFILES: IPerformanceProfile[] = [
       depth: 1
     },
     allTheLeaks: {
+      // Alinhado a server-patch/config/alltheleaks.json: os dedupes sao o ganho real;
+      // o resto desliga resumo/debug thread a thread e espaça o log de vazamentos
+      // (era a cada 10 min) para nao virar ruido de disco no log do cliente.
       ingredientDedupe: false,
-      resourceLocationDedupe: true
+      resourceLocationDedupe: true,
+      preventSearchIgnoredItems: false,
+      debugItemStackModifications: false,
+      debugThreadsStuck: false,
+      showSummaryOnDebugScreen: true,
+      memoryUsageWarningPercentage: 90,
+      logIntervalInMinutes: 30
+    },
+    // Opt-ins do ModernFix (nascem desligados no jar). dynamic_resources e
+    // faster_item_rendering sao o tuning que ATM9/BMC4/Prominence embarcam;
+    // os dois extras do eco vem da wiki "Ultra-Low Memory" do proprio ModernFix.
+    modernFixMixins: {
+      'mixin.perf.dynamic_resources': 'true',
+      'mixin.perf.faster_item_rendering': 'true',
+      'mixin.perf.clear_mixin_classinfo': 'true',
+      'mixin.feature.disable_unihex_font': 'true'
     },
     oculusShaders: false,
     dynamicLights: 'OFF',
@@ -257,8 +281,21 @@ export const PERFORMANCE_PROFILES: IPerformanceProfile[] = [
       depth: 2
     },
     allTheLeaks: {
+      // Alinhado a server-patch/config/alltheleaks.json: os dedupes sao o ganho real;
+      // o resto desliga resumo/debug thread a thread e espaça o log de vazamentos
+      // (era a cada 10 min) para nao virar ruido de disco no log do cliente.
       ingredientDedupe: false,
-      resourceLocationDedupe: true
+      resourceLocationDedupe: true,
+      preventSearchIgnoredItems: false,
+      debugItemStackModifications: false,
+      debugThreadsStuck: false,
+      showSummaryOnDebugScreen: true,
+      memoryUsageWarningPercentage: 90,
+      logIntervalInMinutes: 30
+    },
+    modernFixMixins: {
+      'mixin.perf.dynamic_resources': 'true',
+      'mixin.perf.faster_item_rendering': 'true'
     },
     oculusShaders: false,
     dynamicLights: 'FAST',
@@ -364,8 +401,21 @@ export const PERFORMANCE_PROFILES: IPerformanceProfile[] = [
       depth: 2
     },
     allTheLeaks: {
+      // Alinhado a server-patch/config/alltheleaks.json: os dedupes sao o ganho real;
+      // o resto desliga resumo/debug thread a thread e espaça o log de vazamentos
+      // (era a cada 10 min) para nao virar ruido de disco no log do cliente.
       ingredientDedupe: false,
-      resourceLocationDedupe: true
+      resourceLocationDedupe: true,
+      preventSearchIgnoredItems: false,
+      debugItemStackModifications: false,
+      debugThreadsStuck: false,
+      showSummaryOnDebugScreen: true,
+      memoryUsageWarningPercentage: 90,
+      logIntervalInMinutes: 30
+    },
+    modernFixMixins: {
+      'mixin.perf.dynamic_resources': 'true',
+      'mixin.perf.faster_item_rendering': 'true'
     },
     oculusShaders: 'auto',
     dynamicLights: 'REALTIME',

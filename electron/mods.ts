@@ -105,16 +105,56 @@ export interface IModEntry {
  * - XaeroPlus (~8 MB): Xaero add-on whose `mods.toml` declares `clientSideOnly = true`.
  * - WaterMedia YouTube plugin (~4 MB): depends on WaterMedia with `side = "CLIENT"`; the screen
  *   mods themselves stay on, only this extra video source starts off.
+ * - FpsReducer2: throttles FPS when idle/minimized — the exact job Dynamic FPS already does
+ *   (and does with instant resume); two throttlers hooking the render loop fight each other.
+ *   Its deps are `side = "CLIENT"` and nothing else in the pack depends on it.
+ * - CustomLights: a second dynamic-lights system (screen-space shaped lights + editor) on top of
+ *   Sodium Dynamic Lights, which the performance profiles already drive. One system is enough;
+ *   CustomLights is client-side per its README and `displayTest = IGNORE_ALL_VERSION`.
+ * - GPU Memory Leak Fix: the same `RenderTarget` leak patch GPUTape already applies, with the
+ *   weaker `finalize()` trigger instead of `Cleaner`. Fully redundant, kept off.
+ * - ItemEditor + BabelCore (~18 MB together): a dev-only NBT item editor (the pack already ships
+ *   IBEEditor for that) whose mandatory library carries 908 classes and a 16 MB CJK font asset.
+ *   The two are a pair — ItemEditor declares `babel_core` mandatory — so they toggle together
+ *   (see `DEFAULT_OFF_GROUPS`); nothing else in the pack references either.
  *
  * Nothing here registers world content the server requires, and no other mod in the pack depends on
  * them, so starting with them off cannot break the connection. WaterMedia/WaterFrames stay enabled
  * on purpose: placed screens may exist in the world.
  */
-const DEFAULT_OFF_PREFIXES = ['axiom-', 'journeymap-', 'xaeroplus-', 'watermedia_youtube_plugin-']
+const DEFAULT_OFF_PREFIXES = [
+  'axiom-',
+  'journeymap-',
+  'xaeroplus-',
+  'watermedia_youtube_plugin-',
+  'fpsreducer2-',
+  'customlights-',
+  'gpumemleakfix-',
+  'itemeditor-',
+  'babel_core-'
+]
 
 export function isDefaultOffMod(name: string): boolean {
   const lower = toCanonicalName(name).toLowerCase()
   return DEFAULT_OFF_PREFIXES.some((prefix) => lower.startsWith(prefix))
+}
+
+/**
+ * Default-off mods that must toggle together because one declares the other as a mandatory
+ * dependency: turning on ItemEditor alone would crash on the missing BabelCore (and vice versa).
+ * Matched by file-name prefix like `DEFAULT_OFF_PREFIXES`; the handler resolves the prefixes to
+ * the actual jar names on disk.
+ */
+const DEFAULT_OFF_GROUPS: string[][] = [['itemeditor-', 'babel_core-']]
+
+/** Prefixes of the mods that must share `name`'s on/off state, or [] when it toggles alone. */
+export function defaultOffCompanionPrefixes(name: string): string[] {
+  const lower = toCanonicalName(name).toLowerCase()
+  for (const group of DEFAULT_OFF_GROUPS) {
+    const mine = group.find((prefix) => lower.startsWith(prefix))
+    if (mine) return group.filter((prefix) => prefix !== mine)
+  }
+  return []
 }
 
 export interface IDiskMod {

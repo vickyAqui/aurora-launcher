@@ -9,6 +9,7 @@ import { scanModsDir, type IModScanResult } from '../modscan'
 import {
   buildLaunchManifest,
   buildModEntries,
+  defaultOffCompanionPrefixes,
   disabledPathOf,
   emptyChoices,
   findForeignModFiles,
@@ -201,16 +202,34 @@ function setModEnabled(name: string, enabled: boolean, slug: string = DEFAULT_PR
     enabledOverrides: new Set(choices.enabledOverrides)
   }
 
-  if (enabled) {
-    next.disabled.delete(canonical)
-    next.enabledOverrides.add(canonical)
-  } else {
-    next.disabled.add(canonical)
-    next.enabledOverrides.delete(canonical)
+  const recordChoice = (target: string) => {
+    if (enabled) {
+      next.disabled.delete(target)
+      next.enabledOverrides.add(target)
+    } else {
+      next.disabled.add(target)
+      next.enabledOverrides.delete(target)
+    }
   }
+  recordChoice(canonical)
 
+  // Paired default-off mods (ItemEditor <-> BabelCore) toggle together: one declares the other
+  // mandatory, so enabling only one would crash the next launch on the missing dependency.
+  const companions: string[] = []
   try {
     applyFileState(modsDir, canonical, enabled)
+
+    const companionPrefixes = defaultOffCompanionPrefixes(canonical)
+    if (companionPrefixes.length > 0 && fs.existsSync(modsDir)) {
+      for (const file of fs.readdirSync(modsDir)) {
+        if (!isModFileName(file)) continue
+        const companion = toCanonicalName(file)
+        if (!companionPrefixes.some((prefix) => companion.toLowerCase().startsWith(prefix))) continue
+        recordChoice(companion)
+        applyFileState(modsDir, companion, enabled)
+        companions.push(companion)
+      }
+    }
   } catch (err) {
     logger.error(`Error toggling mod ${name}:`, err)
     return false
@@ -219,6 +238,9 @@ function setModEnabled(name: string, enabled: boolean, slug: string = DEFAULT_PR
   if (!writeChoices(next, slug)) return false
 
   logger.log(`${enabled ? 'Enabled' : 'Disabled'} mod: ${canonical}`)
+  if (companions.length > 0) {
+    logger.log(`Paired mod(s) ${enabled ? 'enabled' : 'disabled'} together: ${companions.join(', ')}`)
+  }
   return true
 }
 

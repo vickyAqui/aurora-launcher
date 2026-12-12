@@ -362,6 +362,14 @@ function buildTargets(profile: IPerformanceProfile, hasShaderPack: boolean): IFi
       create: true
     },
     {
+      // Lido pelo ModernFix na fase early (antes dos mods): os opt-ins de
+      // dynamic_resources/faster_item_rendering reduzem memoria e tempo de abertura.
+      rel: path.posix.join('config', 'modernfix-mixins.properties'),
+      kind: 'properties',
+      patch: profile.modernFixMixins,
+      create: true
+    },
+    {
       rel: OCULUS_FILE,
       kind: 'properties',
       patch: { enableShaders: shaders ? 'true' : 'false' },

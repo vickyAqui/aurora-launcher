@@ -5,7 +5,10 @@ var auroraPerfApplyTick = 0
 
 var auroraPerfComandos = [
     // 'betterchunkloading setsimdist 1', // DESATIVADO (teste spawn)
-    'servercore reload'
+    // No ServerCore 1.20.1 o comando e `/servercore config reload`
+    // (ServerCoreCommand.java:80); `/servercore reload` nao existe nessa versao
+    // e falhava em silencio aqui. Fonte: README/codigo oficial do ServerCore.
+    'servercore config reload'
 ]
 
 ServerEvents.tick(event => {
