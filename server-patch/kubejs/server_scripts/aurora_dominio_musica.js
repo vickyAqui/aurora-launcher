@@ -8,13 +8,16 @@
 // em loop, só para aquele jogador. Ao sair do domínio, a faixa para. Nenhum
 // outro domínio recebe música por este script.
 //
-// A faixa é escolhível de duas formas, nesta ordem:
+// A faixa é escolhível — mas só entre sons que JÁ EXISTEM na host (os .ogg
+// de plugins/AuroraSounds/audio, cadastrados no painel AuroraSounds). O
+// script descobre essa lista sozinho (/realidademusica listar) e rejeita
+// escolher/definir um ID que não esteja nela. Formas de escolha, nesta ordem:
 //   1. por jogador:  /realidademusica escolher <id>   (fica salva no jogador)
 //   2. global:       /realidademusica definir <id>   (OP, salva no mundo,
 //                                                     vale para quem não escolheu)
-// Sem escolha, vale AURORA_DMUSICA_DEFAULT_TRACK abaixo. O <id> é o nome do
-// .ogg cadastrado no painel AuroraSounds da host (arquivo <id>.ogg); se a
-// faixa não estiver na memória do cliente, o cliente apenas não toca nada.
+// Sem escolha, vale AURORA_DMUSICA_DEFAULT_TRACK abaixo; se esse nome não
+// estiver entre os sons existentes, o script usa o maior .ogg já cadastrado
+// em vez de deixar o Domínio mudo (e avisa no console).
 //
 // CONTROLE (só comandos de chat, sem teclas nem HUD)
 //   /realidademusica                 mostra estado, faixa e volume
@@ -25,9 +28,10 @@
 //   /realidademusica continuar       retoma a pausa / toca do início se parou
 //   /realidademusica parar           encerra a faixa agora
 //   /realidademusica volume <0-100>  volume da faixa para você
-//   /realidademusica escolher <id>   faixa só sua
+//   /realidademusica escolher <id>   faixa só sua (ID já existente na host)
 //   /realidademusica padrao          volta à faixa global do servidor
-//   /realidademusica definir <id>    (OP) faixa global para todos
+//   /realidademusica definir <id>    (OP) faixa global para todos (ID existente)
+//   /realidademusica listar          lista os sons que já existem na host
 //
 // As preferências de cada jogador (ligado/pausado/volume/faixa) ficam no
 // NBT dele e sobrevivem a restart; a faixa global fica no NBT do mundo.
@@ -60,7 +64,15 @@ const AURORA_DMUSICA_NAMESPACE = 'aurora_mortis'
 const AURORA_DMUSICA_CHECK_EVERY_TICKS = 10   // checa a cada 0,5 s
 const AURORA_DMUSICA_ENTER_TICKS = 40         // 2 s dentro do Domínio para tocar
 const AURORA_DMUSICA_EXIT_TICKS = 40          // 2 s fora do Domínio para parar
-const AURORA_DMUSICA_DEFAULT_TRACK = 'dominio_realidade' // faixa se ninguém escolheu
+const AURORA_DMUSICA_DEFAULT_TRACK = 'dawnofthedoors' // faixa inicial: um som que já existe; se não estiver na host, vale o maior .ogg cadastrado
+
+// Onde procurar os .ogg que já existem na host (pasta do plugin AuroraSounds,
+// a mesma que o painel alimenta). Se nenhum caminho for legível, o script
+// volta a aceitar qualquer ID válido em vez de bloquear a escolha.
+const AURORA_DMUSICA_AUDIO_DIRS = [
+    'plugins/AuroraSounds/audio',
+    './plugins/AuroraSounds/audio'
+]
 
 // Sub-biomas de Realidade com nome próprio (sem "realidade" no caminho após
 // tirar o dominio_da/do/de). Adicione aqui um ID completo por linha, se o mod
@@ -83,6 +95,9 @@ const AURORA_DMUSICA_NBT_GLOBAL = 'aurora_dmusica_faixa_global'
 
 var auroraDmusicaGlobalCarregada = false
 var auroraDmusicaGlobalValor = ''
+var auroraDmusicaExistentesCache = null   // null = ainda não se sabe (pasta ilegível)
+var auroraDmusicaExistentesAte = 0
+var auroraDmusicaFallbackAvisado = false
 
 /** Id do bioma onde o jogador está, ex.: "aurora_mortis:dominio_da_realidade" */
 function auroraDmusicaBiomeIdAt(auroraDmusicaPlayer) {
@@ -142,11 +157,115 @@ function auroraDmusicaVolumeDoJogador(auroraDmusicaPlayer) {
 }
 
 // ---------------------------------------------------------------------------
+// Sons que já existem na host (descobertos em plugins/AuroraSounds/audio)
+// ---------------------------------------------------------------------------
+
+/**
+ * Lista os .ogg que já existem na host: [{ id, size }], ou null quando não
+ * foi possível ler a pasta (nesse caso ninguém bloqueia a escolha por falta
+ * de lista). Cache de 30 s, como o JSON de OPs dos outros scripts.
+ */
+function auroraDmusicaListarExistentes(auroraDmusicaServer, auroraDmusicaForcar) {
+    var auroraDmusicaAgora = Date.now()
+    if (!auroraDmusicaForcar && auroraDmusicaAgora < auroraDmusicaExistentesAte) {
+        return auroraDmusicaExistentesCache
+    }
+    auroraDmusicaExistentesAte = auroraDmusicaAgora + 30000
+
+    var auroraDmusicaPaths = null
+    var auroraDmusicaFiles = null
+    try {
+        auroraDmusicaPaths = Java.tryLoadClass('java.nio.file.Paths')
+        auroraDmusicaFiles = Java.tryLoadClass('java.nio.file.Files')
+    } catch (auroraDmusicaErrJava) {
+        // sem Java.tryLoadClass nesta versão: lista desconhecida
+    }
+    if (!auroraDmusicaPaths || !auroraDmusicaFiles) {
+        auroraDmusicaExistentesCache = null
+        return null
+    }
+
+    for (var auroraDmusicaDirI = 0; auroraDmusicaDirI < AURORA_DMUSICA_AUDIO_DIRS.length; auroraDmusicaDirI++) {
+        var auroraDmusicaStream = null
+        try {
+            var auroraDmusicaDir = auroraDmusicaPaths.get(AURORA_DMUSICA_AUDIO_DIRS[auroraDmusicaDirI])
+            if (!auroraDmusicaFiles.isDirectory(auroraDmusicaDir)) continue
+
+            auroraDmusicaStream = auroraDmusicaFiles.list(auroraDmusicaDir)
+            var auroraDmusicaArquivos = auroraDmusicaStream.toArray()
+            var auroraDmusicaAchados = []
+            for (var auroraDmusicaArqI = 0; auroraDmusicaArqI < auroraDmusicaArquivos.length; auroraDmusicaArqI++) {
+                var auroraDmusicaArq = auroraDmusicaArquivos[auroraDmusicaArqI]
+                var auroraDmusicaNomeArq = String(auroraDmusicaArq.getFileName())
+                if (auroraDmusicaNomeArq.length < 5) continue
+                if (auroraDmusicaNomeArq.substring(auroraDmusicaNomeArq.length - 4) !== '.ogg') continue
+                var auroraDmusicaIdArq = auroraDmusicaNomeArq.substring(0, auroraDmusicaNomeArq.length - 4).toLowerCase()
+                if (!/^[a-z0-9_]+$/.test(auroraDmusicaIdArq)) continue
+                if (auroraDmusicaIdArq.indexOf('dominio_musica_') === 0) continue
+                auroraDmusicaAchados.push({ id: auroraDmusicaIdArq, size: Number(auroraDmusicaFiles.size(auroraDmusicaArq)) })
+            }
+            auroraDmusicaAchados.sort(function (auroraDmusicaA, auroraDmusicaB) {
+                return auroraDmusicaA.id < auroraDmusicaB.id ? -1 : (auroraDmusicaA.id > auroraDmusicaB.id ? 1 : 0)
+            })
+            auroraDmusicaExistentesCache = auroraDmusicaAchados
+            return auroraDmusicaAchados
+        } catch (auroraDmusicaErrDir) {
+            console.warn('[aurora-dmusica] nao consegui ler ' + AURORA_DMUSICA_AUDIO_DIRS[auroraDmusicaDirI] + ': ' + auroraDmusicaErrDir)
+        } finally {
+            try {
+                if (auroraDmusicaStream) auroraDmusicaStream.close()
+            } catch (auroraDmusicaErrClose) {
+                // stream já fechado
+            }
+        }
+    }
+
+    auroraDmusicaExistentesCache = null
+    return null
+}
+
+/** true se o ID está entre os sons existentes (ou se a lista é desconhecida). */
+function auroraDmusicaExiste(auroraDmusicaServer, auroraDmusicaTrack) {
+    var auroraDmusicaLista = auroraDmusicaListarExistentes(auroraDmusicaServer, false)
+    if (!auroraDmusicaLista) return true
+    for (var auroraDmusicaExI = 0; auroraDmusicaExI < auroraDmusicaLista.length; auroraDmusicaExI++) {
+        if (auroraDmusicaLista[auroraDmusicaExI].id === auroraDmusicaTrack) return true
+    }
+    return false
+}
+
+/** O som já existente mais plausível para faixa: o maior .ogg cadastrado. */
+function auroraDmusicaMaiorExistente(auroraDmusicaLista) {
+    var auroraDmusicaMaior = ''
+    var auroraDmusicaMaiorSize = -1
+    for (var auroraDmusicaMaiI = 0; auroraDmusicaMaiI < auroraDmusicaLista.length; auroraDmusicaMaiI++) {
+        if (auroraDmusicaLista[auroraDmusicaMaiI].size > auroraDmusicaMaiorSize) {
+            auroraDmusicaMaiorSize = auroraDmusicaLista[auroraDmusicaMaiI].size
+            auroraDmusicaMaior = auroraDmusicaLista[auroraDmusicaMaiI].id
+        }
+    }
+    return auroraDmusicaMaior
+}
+
+/** Resumo curto dos sons existentes, para mensagens de erro/ajuda. */
+function auroraDmusicaResumoExistentes(auroraDmusicaServer) {
+    var auroraDmusicaLista = auroraDmusicaListarExistentes(auroraDmusicaServer, false)
+    if (!auroraDmusicaLista) return ''
+    var auroraDmusicaIds = []
+    for (var auroraDmusicaResI = 0; auroraDmusicaResI < auroraDmusicaLista.length && auroraDmusicaResI < 6; auroraDmusicaResI++) {
+        auroraDmusicaIds.push(auroraDmusicaLista[auroraDmusicaResI].id)
+    }
+    var auroraDmusicaResumo = auroraDmusicaIds.join(', ')
+    if (auroraDmusicaLista.length > 6) auroraDmusicaResumo += ', ...'
+    return auroraDmusicaResumo
+}
+
+// ---------------------------------------------------------------------------
 // Faixa global (NBT do mundo, carregada uma vez por carga do script)
 // ---------------------------------------------------------------------------
 
-/** Faixa global: NBT do mundo, ou a padrão do script se nunca foi definida. */
-function auroraDmusicaFaixaGlobal(auroraDmusicaServer) {
+/** Faixa global crua do NBT do mundo ('' se nunca foi definida por OP). */
+function auroraDmusicaFaixaGlobalCrua(auroraDmusicaServer) {
     if (!auroraDmusicaGlobalCarregada) {
         auroraDmusicaGlobalCarregada = true
         try {
@@ -155,7 +274,29 @@ function auroraDmusicaFaixaGlobal(auroraDmusicaServer) {
             auroraDmusicaGlobalValor = ''
         }
     }
-    return auroraDmusicaGlobalValor ? auroraDmusicaGlobalValor : AURORA_DMUSICA_DEFAULT_TRACK
+    return auroraDmusicaGlobalValor || ''
+}
+
+/**
+ * Faixa global efetiva, sempre um som que já existe quando a lista da host é
+ * conhecida: global definida > padrão do script > maior .ogg cadastrado.
+ */
+function auroraDmusicaFaixaGlobal(auroraDmusicaServer) {
+    var auroraDmusicaCandidata = auroraDmusicaFaixaGlobalCrua(auroraDmusicaServer) || AURORA_DMUSICA_DEFAULT_TRACK
+    var auroraDmusicaLista = auroraDmusicaListarExistentes(auroraDmusicaServer, false)
+    if (!auroraDmusicaLista || auroraDmusicaLista.length === 0) return auroraDmusicaCandidata
+
+    for (var auroraDmusicaGlobI = 0; auroraDmusicaGlobI < auroraDmusicaLista.length; auroraDmusicaGlobI++) {
+        if (auroraDmusicaLista[auroraDmusicaGlobI].id === auroraDmusicaCandidata) return auroraDmusicaCandidata
+    }
+
+    var auroraDmusicaMaior = auroraDmusicaMaiorExistente(auroraDmusicaLista)
+    if (!auroraDmusicaFallbackAvisado && auroraDmusicaMaior) {
+        auroraDmusicaFallbackAvisado = true
+        console.warn('[aurora-dmusica] faixa ' + auroraDmusicaCandidata + ' nao esta nos sons da host; usando o maior ja cadastrado: ' +
+            auroraDmusicaMaior + '. Para trocar: /realidademusica definir <id> (veja /realidademusica listar)')
+    }
+    return auroraDmusicaMaior || auroraDmusicaCandidata
 }
 
 /** Salva a faixa global no mundo; vale na hora e após restart. */
@@ -189,7 +330,7 @@ function auroraDmusicaPausado(auroraDmusicaPlayer) {
     }
 }
 
-/** Faixa efetiva: a escolhida pelo jogador, ou a global. */
+/** Faixa efetiva: a escolhida pelo jogador (se ainda existir), ou a global. */
 function auroraDmusicaFaixaDoJogador(auroraDmusicaPlayer) {
     var auroraDmusicaEscolha = ''
     try {
@@ -197,7 +338,9 @@ function auroraDmusicaFaixaDoJogador(auroraDmusicaPlayer) {
     } catch (auroraDmusicaErr) {
         auroraDmusicaEscolha = ''
     }
-    if (auroraDmusicaEscolha) return auroraDmusicaEscolha
+    if (auroraDmusicaEscolha && auroraDmusicaExiste(auroraDmusicaPlayer.server, auroraDmusicaEscolha)) {
+        return auroraDmusicaEscolha
+    }
     return auroraDmusicaFaixaGlobal(auroraDmusicaPlayer.server)
 }
 
@@ -491,6 +634,7 @@ function auroraDmusicaAjuda(auroraDmusicaSource) {
     auroraDmusicaResponder(auroraDmusicaSource, '§7on|off §8— liga/desliga para você · §7pausar|continuar|parar')
     auroraDmusicaResponder(auroraDmusicaSource, '§7volume <0-100> §8— volume da faixa · §7escolher <id> §8— faixa só sua')
     auroraDmusicaResponder(auroraDmusicaSource, '§7padrao §8— volta à faixa global · §7definir <id> §8— (OP) faixa global')
+    auroraDmusicaResponder(auroraDmusicaSource, '§7listar §8— mostra os sons que já existem na host para escolher')
 }
 
 function auroraDmusicaStatus(auroraDmusicaSource, auroraDmusicaPlayer) {
@@ -557,6 +701,13 @@ function auroraDmusicaComando(auroraDmusicaSource, auroraDmusicaAcao, auroraDmus
             auroraDmusicaResponder(auroraDmusicaSource, '§c[Aurora] Use: /realidademusica definir <id-da-faixa>')
             return
         }
+        if (!auroraDmusicaExiste(auroraDmusicaServer, auroraDmusicaNovaTrack)) {
+            auroraDmusicaResponder(auroraDmusicaSource,
+                '§c[Aurora] Esse som não existe na host. Já existentes: §f' +
+                (auroraDmusicaResumoExistentes(auroraDmusicaServer) || '(nenhum)') +
+                ' §7— veja /realidademusica listar')
+            return
+        }
         auroraDmusicaSalvarFaixaGlobal(auroraDmusicaServer, auroraDmusicaNovaTrack)
 
         // Reaplica na hora a quem está no Domínio sem escolha própria.
@@ -578,6 +729,31 @@ function auroraDmusicaComando(auroraDmusicaSource, auroraDmusicaAcao, auroraDmus
         auroraDmusicaResponder(auroraDmusicaSource,
             '§a[Aurora] Faixa global do Domínio de Realidade definida: §f' + auroraDmusicaNovaTrack)
         console.info('[aurora-dmusica] faixa global definida: ' + auroraDmusicaNovaTrack)
+        return
+    }
+
+    // Listar os sons já existentes: vale no chat e no console (não precisa de jogador).
+    if (auroraDmusicaAcaoLower === 'listar') {
+        var auroraDmusicaListaCmd = auroraDmusicaListarExistentes(auroraDmusicaServer, true)
+        if (!auroraDmusicaListaCmd) {
+            auroraDmusicaResponder(auroraDmusicaSource,
+                '§c[Aurora] Não consegui ler a pasta de sons da host (' + AURORA_DMUSICA_AUDIO_DIRS.join(' ou ') + ').')
+            return
+        }
+        if (auroraDmusicaListaCmd.length === 0) {
+            auroraDmusicaResponder(auroraDmusicaSource,
+                '§e[Aurora] Nenhum som cadastrado na host ainda — cadastre um .ogg no painel AuroraSounds.')
+            return
+        }
+        var auroraDmusicaIdsCmd = []
+        for (var auroraDmusicaListI = 0; auroraDmusicaListI < auroraDmusicaListaCmd.length; auroraDmusicaListI++) {
+            auroraDmusicaIdsCmd.push(auroraDmusicaListaCmd[auroraDmusicaListI].id)
+        }
+        auroraDmusicaResponder(auroraDmusicaSource,
+            '§6[Aurora] Sons que já existem na host (' + auroraDmusicaListaCmd.length + '): §f' + auroraDmusicaIdsCmd.join(', '))
+        auroraDmusicaResponder(auroraDmusicaSource,
+            '§7Escolha uma com /realidademusica escolher <id> (sua) ou definir <id> (OP, global). Padrão atual: §f' +
+            auroraDmusicaFaixaGlobal(auroraDmusicaServer))
         return
     }
 
@@ -667,6 +843,13 @@ function auroraDmusicaComando(auroraDmusicaSource, auroraDmusicaAcao, auroraDmus
             auroraDmusicaResponder(auroraDmusicaSource, '§c[Aurora] Use: /realidademusica escolher <id-da-faixa>')
             return
         }
+        if (!auroraDmusicaExiste(auroraDmusicaServer, auroraDmusicaEscolhida)) {
+            auroraDmusicaResponder(auroraDmusicaSource,
+                '§c[Aurora] Esse som não existe na host. Já existentes: §f' +
+                (auroraDmusicaResumoExistentes(auroraDmusicaServer) || '(nenhum)') +
+                ' §7— veja /realidademusica listar')
+            return
+        }
         auroraDmusicaData.putString(AURORA_DMUSICA_NBT_FAIXA, auroraDmusicaEscolhida)
         auroraDmusicaTrocarFaixaSeTocando(auroraDmusicaJogador)
         auroraDmusicaResponder(auroraDmusicaSource, '§a[Aurora] Sua faixa do Domínio: §f' + auroraDmusicaEscolhida)
@@ -700,6 +883,7 @@ ServerEvents.commandRegistry(event => {
             .then(auroraDmusicaLit('status').executes(ctx => { auroraDmusicaComando(ctx.source, 'status', null); return 1 }))
             .then(auroraDmusicaLit('ajuda').executes(ctx => { auroraDmusicaComando(ctx.source, 'ajuda', null); return 1 }))
             .then(auroraDmusicaLit('padrao').executes(ctx => { auroraDmusicaComando(ctx.source, 'padrao', null); return 1 }))
+            .then(auroraDmusicaLit('listar').executes(ctx => { auroraDmusicaComando(ctx.source, 'listar', null); return 1 }))
             .then(auroraDmusicaLit('volume')
                 .then(auroraDmusicaCmds.argument('valor', auroraDmusicaArg())
                     .executes(ctx => { auroraDmusicaComando(ctx.source, 'volume', auroraDmusicaArgs.GREEDY_STRING.getResult(ctx, 'valor')); return 1 })))
@@ -756,7 +940,7 @@ ServerEvents.command(event => {
 // Diagnóstico único ao carregar/recarregar.
 try {
     console.info('[aurora-dmusica] ativo: faixa padrao ' + AURORA_DMUSICA_DEFAULT_TRACK +
-        ' (global definida por OP tem prioridade; /realidademusica controla por jogador)')
+        ' (apenas sons ja existentes na host; /realidademusica listar mostra os IDs)')
 } catch (auroraDmusicaBootErr) {
     console.warn('[aurora-dmusica] diagnostico falhou: ' + auroraDmusicaBootErr)
 }

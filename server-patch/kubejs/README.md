@@ -268,12 +268,16 @@ para. Nenhum outro domínio recebe música por este script — andar na borda
 do bioma não liga/desliga a faixa toda hora (o mesmo debounce do aviso de
 fronteira).
 
-A faixa é **escolhível**: por jogador com `escolher <id>` (salva no NBT dele)
-ou globalmente por OP com `definir <id>` (salva no NBT do mundo, vale para
-quem não escolheu). Sem escolha, vale `AURORA_DMUSICA_DEFAULT_TRACK`
-(`dominio_realidade`) no topo do script. O `<id>` é o nome do `.ogg` já
-cadastrado no painel AuroraSounds da host — sem a faixa na memória do
-cliente, ele simplesmente não toca nada.
+A faixa é **escolhível, mas só entre sons que já existem**: o script lê a
+pasta `plugins/AuroraSounds/audio` da host (os `.ogg` cadastrados no painel
+AuroraSounds), `/realidademusica listar` mostra os IDs, e `escolher`/`definir`
+rejeitam qualquer ID que não esteja nessa lista. A escolha é por jogador
+(`escolher <id>`, salva no NBT dele) ou global por OP (`definir <id>`, salva
+no NBT do mundo, vale para quem não escolheu). Sem escolha, vale
+`AURORA_DMUSICA_DEFAULT_TRACK` (`dawnofthedoors`) no topo do script — e se
+esse nome não estiver entre os sons da host, o script usa o maior `.ogg` já
+cadastrado em vez de deixar o Domínio mudo (com aviso no console). Se a
+pasta não puder ser lida, o script volta a aceitar qualquer ID válido.
 
 ### Controle (só comandos de chat)
 
@@ -288,6 +292,7 @@ cliente, ele simplesmente não toca nada.
 | `/realidademusica escolher <id>` | faixa só sua |
 | `/realidademusica padrao` | volta à faixa global |
 | `/realidademusica definir <id>` | (OP) faixa global para todos |
+| `/realidademusica listar` | lista os sons que já existem na host |
 
 As preferências por jogador sobrevivem a restart. Para escolher um
 sub-bioma de Realidade com nome próprio (sem "realidade" no caminho),
@@ -308,9 +313,11 @@ quando o ID começa com `dominio_`.
 
 1. Copie o `.js` para `<servidor>/kubejs/server_scripts/` e rode
    `/kubejs reload server_scripts` (**nunca** `/reload` neste servidor).
-2. Confirme no console: `[aurora-dmusica] ativo: faixa padrao dominio_realidade`.
-3. Cadastre/confirme a faixa no painel AuroraSounds (`.ogg` com o ID da
-   faixa) e garanta o jar novo do cliente no modpack.
+2. Confirme no console: `[aurora-dmusica] ativo: faixa padrao dawnofthedoors`.
+3. Rode `/realidademusica listar` e confirme que a faixa que você quer já
+   existe na host (painel AuroraSounds); se não existir, cadastre-a lá
+   antes — o script só troca entre sons já existentes. Garanta também o
+   jar novo do cliente no modpack.
 4. No jogo: `/locate biome aurora_mortis:dominio_da_realidade`, vá até lá e
    aguarde ~2 s — a faixa começa. Teste `pausar`, `continuar`, `volume 50`,
    `parar` e sair andando do bioma (a faixa para sozinha).
