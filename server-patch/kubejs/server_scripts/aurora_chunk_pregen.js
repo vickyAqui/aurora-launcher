@@ -22,8 +22,14 @@ var PREGEN_RAIO = 160
 var PREGEN_CICLO = 3600        // 3 min entre trocas de jogador
 var PREGEN_MIN_MOVIMENTO = 128 // 8 chunks: ignora deslocamentos curtos
 var PREGEN_MIN_RECADASTRO = 3600
-var PREGEN_PAUSA = 52
+// O "MSPT" medido aqui e o intervalo entre ticks (~50 ms saudavel, com o sono
+// do servidor incluso), nao a duracao do tick. Pausar em 52 so disparava ja
+// abaixo de ~19 TPS; 51 aperta um pouco, mas o freio de verdade continua
+// sendo limitar quando ele roda (jogadores online, abaixo) ate ter spark
+// para medir a geracao por mod.
+var PREGEN_PAUSA = 51
 var PREGEN_RETOMA = 50.5
+var PREGEN_MAX_JOGADORES = 4   // acima disso, pregen desligado: quem joga vem primeiro
 
 function pregenEhOverworld(jogador) {
     try {
@@ -110,9 +116,16 @@ ServerEvents.tick(event => {
         }
 
         // Freio por carga com histerese e intervalo minimo entre mudancas.
-        // Como o tick saudavel dura ~50 ms, o limite antigo (60) so disparava
-        // depois de o servidor ja estar abaixo de 17 TPS.
+        // Como o intervalo saudavel fica em ~50 ms, o limite antigo (60) so
+        // disparava depois de o servidor ja estar abaixo de 17 TPS.
         if (pregenTick - pregenLastChange > 300) {
+            if (!pregenPaused && jogadores.length > PREGEN_MAX_JOGADORES) {
+                event.server.runCommandSilent('chunky pause')
+                pregenPaused = true
+                pregenLastChange = pregenTick
+                console.info('[aurora-pregen] pausado: jogadores demais (' + jogadores.length + ' > ' + PREGEN_MAX_JOGADORES + ')')
+                return
+            }
             if (!pregenPaused && pregenMspt > PREGEN_PAUSA) {
                 event.server.runCommandSilent('chunky pause')
                 pregenPaused = true
@@ -120,7 +133,7 @@ ServerEvents.tick(event => {
                 console.info('[aurora-pregen] pausado por carga: MSPT=' + pregenMspt.toFixed(1))
                 return
             }
-            if (pregenPaused && pregenMspt < PREGEN_RETOMA) {
+            if (pregenPaused && pregenMspt < PREGEN_RETOMA && jogadores.length <= PREGEN_MAX_JOGADORES) {
                 event.server.runCommandSilent('chunky continue')
                 pregenPaused = false
                 pregenLastChange = pregenTick

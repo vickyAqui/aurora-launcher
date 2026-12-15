@@ -27,7 +27,7 @@
 // levam o prefixo `aurora`.
 
 const AURORA_BIOME_NAMESPACE = 'aurora_mortis' // só biomas deste mod
-const AURORA_CHECK_EVERY_TICKS = 10            // checa a cada 0,5 s
+const AURORA_CHECK_EVERY_TICKS = 20            // checa a cada 1 s (era 0,5 s; polling de bioma cortado pela metade no fix de lag 15/12)
 const AURORA_ENTER_COOLDOWN_TICKS = 600        // evita spam ao andar na borda do sub-bioma (30 s)
 const AURORA_ANNOUNCE_ON_JOIN = false          // true = avisa também quando o jogador loga já dentro do bioma
 

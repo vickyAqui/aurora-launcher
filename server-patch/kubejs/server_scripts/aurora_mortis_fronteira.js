@@ -44,7 +44,7 @@
 // levam o prefixo `auroraFronteira`/`AURORA_FRONTEIRA_`.
 
 const AURORA_FRONTEIRA_NAMESPACE = 'aurora_mortis'
-const AURORA_FRONTEIRA_CHECK_EVERY_TICKS = 10    // checa a cada 0,5 s (debounce é 40 ticks)
+const AURORA_FRONTEIRA_CHECK_EVERY_TICKS = 20    // checa a cada 1 s (debounce é 40 ticks; era 10, polling de bioma cortado pela metade no fix de lag 15/12)
 const AURORA_FRONTEIRA_DEBOUNCE_TICKS = 40       // 2 s no novo domínio antes de avisar
 const AURORA_FRONTEIRA_EXIT_GRACE_TICKS = 200    // 10 s fora antes de avisar a saída
 const AURORA_FRONTEIRA_COOLDOWN_TICKS = 1        // 1 tick: rede de segurança, não engole travessia

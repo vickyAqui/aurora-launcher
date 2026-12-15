@@ -23,7 +23,7 @@
 const AURORA_GAOL_BIOMES = [
     'the_deep_void:gaol_of_heretics'
 ]
-const AURORA_GAOL_CHECK_EVERY_TICKS = 10    // checa a cada 0,5 s
+const AURORA_GAOL_CHECK_EVERY_TICKS = 20    // checa a cada 1 s (era 0,5 s; dano continua a cada 40 ticks)
 const AURORA_GAOL_DAMAGE_EVERY_TICKS = 40   // 2 s entre cada dano
 const AURORA_GAOL_DAMAGE_AMOUNT = 8         // 4 coracoes = 8 pontos de vida
 

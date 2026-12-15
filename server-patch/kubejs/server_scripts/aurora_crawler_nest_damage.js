@@ -28,7 +28,7 @@
 // levam o prefixo `aurora`.
 
 const AURORA_CRAWLER_BIOME = 'the_deep_void:crawler_nest'
-const AURORA_CRAWLER_CHECK_EVERY_TICKS = 10    // checa a cada 0,5 s
+const AURORA_CRAWLER_CHECK_EVERY_TICKS = 20    // checa a cada 1 s (era 0,5 s; dano continua a cada 40 ticks)
 const AURORA_CRAWLER_DAMAGE_EVERY_TICKS = 40   // 2 s entre cada dano
 const AURORA_CRAWLER_DAMAGE_AMOUNT = 4         // 2 corações = 4 pontos de vida
 

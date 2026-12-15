@@ -1,10 +1,16 @@
 # ServerCore 1.20.1 — PREPARADO no repo (so vale depois de copiar para config/ do
-# servidor, se o mod estiver instalado la, e reiniciar).
+# servidor, com o jar servercore-forge-1.5.2+1.20.1.jar em mods/, e reiniciar).
 # Fonte dos defaults: README oficial do ServerCore (branch 1.20.1).
-# Unica mudanca em relacao ao default: [dynamic] ligado, com max_view_distance=12
-# (view distance atual do servidor) e min_view_distance=6 para o terreno nao sumir
-# em horario de pico. Activation range continua DESLIGADO (muda comportamento de
-# mobs distantes; decisao de gameplay, nao de performance pura).
+# Mudancas em relacao ao default:
+# - [dynamic] ligado, com max_view_distance=12 (view distance atual do servidor)
+#   e min_view_distance=6 para o terreno nao sumir em horario de pico;
+# - [features] lobotomize_villagers ligado (villager preso em 1x1 ticka a cada
+#   20 ticks em vez de todo tick; sem mudanca visivel de gameplay);
+# - [activation_range] LIGADO (15/12/2026, a pedido para resolver o lag — em
+#   11/12 estava desligado por decisao de gameplay). Mobs fora do raio de um
+#   jogador tickam em intervalo maior em vez de todo tick: e o maior corte de
+#   custo de entidade num pack com dezenas de mods de mob. Para reverter e so
+#   voltar enabled=false (sem restart: /servercore config reload).
 # Acompanhar com: /servercore status   Aplicar mudancas sem restart: /servercore config reload
 
 [features]
@@ -12,8 +18,8 @@
     disable_spawn_chunks = false
     # (Default = false) Prevents lagspikes caused by players moving into unloaded chunks.
     prevent_moving_into_unloaded_chunks = false
-    # (Default = false) Makes villagers tick less often if they are stuck in a 1x1 space.
-    lobotomize_villagers = false
+    # Villager preso em 1x1 ticka a cada 20 ticks em vez de todo tick.
+    lobotomize_villagers = true
     lobotomized_tick_interval = 20
     autosave_interval = 6000
     xp_merge_chance = 40
@@ -54,3 +60,43 @@
     reduce_sync_loads = true
     cache_ticking_chunks = true
     fast_biome_lookups = false
+
+# Entidades fora do raio de um jogador acordam em intervalo maior em vez de
+# tickarem todo tick. Valores = defaults do README oficial, exceto enabled.
+# Monstro a mais de 32 blocos de todo jogador, por exemplo, ticka a cada
+# 20 ticks (1 s) — suficiente para o comportamento parecer o mesmo de perto.
+[activation_range]
+    enabled = true
+    use_vertical_range = false
+    skip_non_immune = false
+    villager_tick_panic = true
+    villager_tick_always = false
+    villager_work_immunity_after = 20
+    villager_work_immunity_for = 20
+    excluded_entity_types = ["minecraft:hopper_minecart", "minecraft:warden", "minecraft:ghast"]
+    villager_activation_range = 16
+    villager_tick_interval = 20
+    villager_wakeup_max = 4
+    villager_wakeup_interval = 30
+    monster_activation_range = 32
+    monster_tick_interval = 20
+    monster_wakeup_max = 8
+    monster_wakeup_interval = 20
+    animal_activation_range = 16
+    animal_tick_interval = 20
+    animal_wakeup_max = 4
+    animal_wakeup_interval = 60
+    flying_activation_range = 48
+    flying_tick_interval = 20
+    flying_wakeup_max = 8
+    flying_wakeup_interval = 10
+    water_activation_range = 16
+    water_tick_interval = 20
+    neutral_activation_range = 24
+    neutral_tick_interval = 20
+    zombie_activation_range = 16
+    zombie_tick_interval = 20
+    raider_activation_range = 48
+    raider_tick_interval = 20
+    misc_activation_range = 16
+    misc_tick_interval = 20

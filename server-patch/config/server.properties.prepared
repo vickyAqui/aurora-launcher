@@ -1,0 +1,20 @@
+# server.properties — SOMENTE as chaves da correcao de lag (15/12/2026).
+# NAO substitua o server.properties inteiro da host por este arquivo:
+# copie estes valores para as chaves existentes no arquivo real
+# (view-distance / simulation-distance / network-compression-threshold).
+# Todo o resto (level-name, motd, rcon, online-mode, portas...) continua
+# exatamente como esta na host.
+
+# Era 12: terreno continua visivel, menos chunks enviados por jogador.
+# Com o [dynamic] do ServerCore ligado, cai sozinho para ate 6 sob pico.
+view-distance=10
+
+# Era 10 (conferir na host): sim 10 ticka ~441 chunks por jogador.
+# 6 ticka ~169 — maior corte de custo fixo por jogador que entra.
+# Farms/mobs muito distantes passam a parar mais perto; e o tradeoff
+# aceito na correcao de lag. Para voltar atras: simulation-distance=10.
+simulation-distance=6
+
+# Default vanilla (256). Pacotes menores que isso nao sao comprimidos,
+# o que reduz CPU de rede em servidor cheio de pacotes pequenos (mods).
+network-compression-threshold=256
