@@ -23,9 +23,10 @@ function ensureScoreboard(server) {
   }
   if (!board.getObjective(ENABLED_OBJ)) {
     server.runCommandSilent(`scoreboard objectives add ${ENABLED_OBJ} dummy "Painel de times"`)
-    // So na primeira criacao: ligado por padrao.
-    server.runCommandSilent(`scoreboard players set global ${ENABLED_OBJ} 1`)
   }
+  // Painel religado em cada start/reload. Para desativar, troque o 1 por 0
+  // aqui e de /kubejs reload server_scripts (o comando sozinho era sobrescrito).
+  server.runCommandSilent(`scoreboard players set global ${ENABLED_OBJ} 1`)
 
   // Sidebar vanilla desativada: o painel estilizado do cliente (aurora_vicky) já mostra os times.
   // (Não usar setdisplay sidebar aqui, senão a sidebar da direita volta.)

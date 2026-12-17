@@ -39,8 +39,10 @@ Arquivo: `server_scripts/aurora_team_scoreboard.js`.
 - **Por jogador:** aperte **F7** para abrir a interface interativa. Lá você liga/desliga
   o painel e muda a posição (direita/esquerda). A preferência fica em
   `config/aurora_vicky_scoreboard.json`.
-- **No servidor:** `global aurora_enabled` liga/desliga para todos. Quando estiver `0`,
-  nenhum cliente desenha o painel.
+- **No servidor:** o script religa `global aurora_enabled` para `1` em cada start/reload.
+  Para desativar para todos, troque o `1` por `0` na linha do `ENABLED_OBJ` no script e rode
+  `/kubejs reload server_scripts`. Um `/scoreboard players set global aurora_enabled 0`
+  sozinho é sobrescrito no próximo reload.
 
 Para trocar o título, edite `TITLE` no script e dê reload.
 
