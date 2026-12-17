@@ -158,7 +158,6 @@ function handleDeath(event) {
 
 EntityEvents.death(handleDeath)
 try { if (typeof LivingEntityEvents !== 'undefined' && LivingEntityEvents.death) LivingEntityEvents.death(handleDeath) } catch (e) {}
-try { if (typeof PlayerEvents !== 'undefined' && PlayerEvents.death) PlayerEvents.death(handleDeath) } catch (e) {}
 
 // Comandos uteis para o admin (vanilla):
 //   /team add roxo                        (use um id simples em minusculas)
