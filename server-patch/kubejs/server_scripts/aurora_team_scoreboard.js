@@ -6,14 +6,10 @@ const ELIMS_OBJ = 'aurora_elims'
 const ENABLED_OBJ = 'aurora_enabled'
 const TITLE = 'Arkanis Corrida'
 
-const TEAMS = [
-  { id: 'azul', name: 'Azul', color: 'blue' },
-  { id: 'verde', name: 'Verde', color: 'green' },
-  { id: 'amarelo', name: 'Amarelo', color: 'yellow' },
-  { id: 'vermelho', name: 'Vermelho', color: 'red' }
-]
-
-const TEAM_IDS = TEAMS.map(t => t.id)
+// Times sao criados pelo admin com /team add <id>; o script nao cria nenhum.
+// Use ids simples em minusculas (a-z, 0-9, _) para o painel do cliente
+// conseguir associar os numeros ao time correspondente.
+const TEAM_ID_PATTERN = /^[a-z0-9_]+$/
 
 function ensureScoreboard(server) {
   if (!server) return
@@ -35,15 +31,15 @@ function ensureScoreboard(server) {
   // (Não usar setdisplay sidebar aqui, senão a sidebar da direita volta.)
   server.runCommandSilent('scoreboard objectives setdisplay sidebar')
 
-  for (const team of TEAMS) {
-    if (!board.getTeamNames().contains(team.id)) {
-      server.runCommandSilent(`team add ${team.id}`)
-    }
-    server.runCommandSilent(`team modify ${team.id} color ${team.color}`)
-    server.runCommandSilent(`team modify ${team.id} displayname "${team.name}"`)
-    // add 0 cria a entrada se ela nao existir, sem apagar o placar atual.
-    server.runCommandSilent(`scoreboard players add ${team.id} ${KILLS_OBJ} 0`)
-    server.runCommandSilent(`scoreboard players add ${team.id} ${ELIMS_OBJ} 0`)
+  // Nao cria times: o admin decide quais existem com /team add <id>.
+  // Apenas espelha os times ja existentes no scoreboard, para aparecerem no
+  // painel mesmo antes da primeira morte. `add 0` nao apaga o placar atual.
+  const teamNames = board.getTeamNames().toArray()
+  for (let i = 0; i < teamNames.length; i++) {
+    const tid = String(teamNames[i])
+    if (!TEAM_ID_PATTERN.test(tid)) continue
+    server.runCommandSilent(`scoreboard players add ${tid} ${KILLS_OBJ} 0`)
+    server.runCommandSilent(`scoreboard players add ${tid} ${ELIMS_OBJ} 0`)
   }
 }
 
@@ -73,6 +69,16 @@ function asName(entity) {
   return ''
 }
 
+function isKnownTeam(server, id) {
+  if (!id || !TEAM_ID_PATTERN.test(id)) return false
+  try {
+    const board = server && server.scoreboard
+    return !!board && !!board.getTeamNames && board.getTeamNames().contains(id)
+  } catch (e) {
+    return false
+  }
+}
+
 function teamIdOf(server, entity) {
   if (!entity) return null
   try {
@@ -83,7 +89,7 @@ function teamIdOf(server, entity) {
     try { if (!id && entity.getTeamId) id = String(entity.getTeamId()) } catch (e) {}
     try { if (!id && entity.team && entity.team.getName) id = String(entity.team.getName()) } catch (e) {}
     id = String(id || '').toLowerCase()
-    if (TEAM_IDS.indexOf(id) >= 0) return id
+    if (isKnownTeam(server, id)) return id
 
     // Fallback por nome no scoreboard (mais confiavel para players)
     const name = asName(entity)
@@ -94,7 +100,7 @@ function teamIdOf(server, entity) {
     try { if (!tid && team && team.name) tid = String(team.name) } catch (e) {}
     try { if (!tid && team && team.id) tid = String(team.id) } catch (e) {}
     tid = String(tid || '').toLowerCase()
-    return TEAM_IDS.indexOf(tid) >= 0 ? tid : null
+    return isKnownTeam(server, tid) ? tid : null
   } catch (e) {
     return null
   }
@@ -154,7 +160,10 @@ try { if (typeof LivingEntityEvents !== 'undefined' && LivingEntityEvents.death)
 try { if (typeof PlayerEvents !== 'undefined' && PlayerEvents.death) PlayerEvents.death(handleDeath) } catch (e) {}
 
 // Comandos uteis para o admin (vanilla):
-//   /team join azul <jogador>
-//   /scoreboard players set azul aurora_kills 0
-//   /scoreboard players set azul aurora_elims 0
+//   /team add roxo                        (use um id simples em minusculas)
+//   /team modify roxo color purple
+//   /team modify roxo displayname "Roxo"
+//   /team join roxo <jogador>
+//   /scoreboard players set roxo aurora_kills 0
+//   /scoreboard players set roxo aurora_elims 0
 //   /kubejs reload server_scripts

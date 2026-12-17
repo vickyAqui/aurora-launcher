@@ -4,7 +4,10 @@ Arquivo: `server_scripts/aurora_team_scoreboard.js`.
 
 ## Como funciona
 
-- Cria os times `azul`, `verde`, `amarelo` e `vermelho` com as cores correspondentes.
+- **Não cria times automaticamente.** O admin cria os times com `/team add <id>`.
+  Use ids simples em minúsculas (`a-z`, `0-9`, `_`), por exemplo `roxo`.
+- O script cria os objetivos e espelha no painel **todos** os times que existirem
+  no scoreboard (mesmo os criados à mão), com a cor e o nome definidos no `/team modify`.
 - Cria os objetivos:
   - `aurora_kills` — total de kills do time (soma dos integrantes, mantido automaticamente);
   - `aurora_elims` — quantos integrantes do time foram eliminados (ícones de fantasma no painel).
@@ -17,13 +20,13 @@ Arquivo: `server_scripts/aurora_team_scoreboard.js`.
 ## Comandos do admin
 
 ```
-/team join azul <jogador>
-/team join verde <jogador>
-/team join amarelo <jogador>
-/team join vermelho <jogador>
+/team add roxo
+/team modify roxo color purple
+/team modify roxo displayname "Roxo"
+/team join roxo <jogador>
 
-/scoreboard players set azul aurora_kills 0
-/scoreboard players set azul aurora_elims 0
+/scoreboard players set roxo aurora_kills 0
+/scoreboard players set roxo aurora_elims 0
 
 /scoreboard players set global aurora_enabled 1
 /scoreboard players set global aurora_enabled 0
