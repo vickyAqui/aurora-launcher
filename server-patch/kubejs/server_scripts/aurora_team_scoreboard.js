@@ -7,10 +7,44 @@ const ENABLED_OBJ = 'aurora_enabled'
 const TITLE = 'Arkanis Corrida'
 
 // Times sao criados pelo admin com /team add <id>; o script nao cria nenhum.
-// Use ids em minusculas (a-z, 0-9, _ e -) para o painel do cliente
-// conseguir associar os numeros ao time correspondente. O nome bonito
-// vai no /team modify ... displayname.
+// O cliente associa os numeros ao time usando o id em minusculas. Para aceitar
+// times criados com maiuscula/espaco, o script cria um "alias" em minusculas
+// copiando o nome e a cor do time original.
 const TEAM_ID_PATTERN = /^[a-z0-9_-]+$/
+
+function normalizeTeamKey(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+}
+
+function teamInfo(server, raw) {
+  const fallback = { display: raw, color: 'white' }
+  try {
+    const board = server && server.scoreboard
+    const team = board && board.getTeam ? board.getTeam(raw) : null
+    if (!team) return fallback
+
+    let display = raw
+    try {
+      const dn = team.getDisplayName ? team.getDisplayName() : team.displayName
+      if (dn) display = dn.getString ? String(dn.getString()) : String(dn)
+    } catch (e) {}
+
+    let color = 'white'
+    try {
+      const c = team.getColor ? team.getColor() : team.color
+      if (c) {
+        try { color = String(c.getName ? c.getName() : c.getSerializedName ? c.getSerializedName() : 'white').toLowerCase() } catch (e) {}
+      }
+    } catch (e) {}
+
+    return { display: display || raw, color: color || 'white' }
+  } catch (e) {
+    return fallback
+  }
+}
 
 function ensureScoreboard(server) {
   if (!server) return
@@ -33,15 +67,29 @@ function ensureScoreboard(server) {
   // (Não usar setdisplay sidebar aqui, senão a sidebar da direita volta.)
   server.runCommandSilent('scoreboard objectives setdisplay sidebar')
 
-  // Nao cria times: o admin decide quais existem com /team add <id>.
-  // Apenas espelha os times ja existentes no scoreboard, para aparecerem no
-  // painel mesmo antes da primeira morte. `add 0` nao apaga o placar atual.
+  // Nao cria times para o admin: apenas espelha os times que ele ja criou.
+  // Times com maiuscula/espaco ganham um alias em minusculas, porque e assim
+  // que o cliente procura a cor e o nome no scoreboard. `add 0` nao apaga placar.
+  const seen = {}
   const teamNames = board.getTeamNames().toArray()
   for (let i = 0; i < teamNames.length; i++) {
-    const tid = String(teamNames[i])
-    if (!TEAM_ID_PATTERN.test(tid)) continue
-    server.runCommandSilent(`scoreboard players add ${tid} ${KILLS_OBJ} 0`)
-    server.runCommandSilent(`scoreboard players add ${tid} ${ELIMS_OBJ} 0`)
+    const raw = String(teamNames[i])
+    const key = normalizeTeamKey(raw)
+    if (!key || !TEAM_ID_PATTERN.test(key) || seen[key]) continue
+    seen[key] = true
+
+    if (key !== raw) {
+      if (!board.getTeamNames().contains(key)) {
+        server.runCommandSilent(`team add ${key}`)
+      }
+      const info = teamInfo(server, raw)
+      const display = String(info.display || raw).replace(/"/g, '\\"')
+      server.runCommandSilent(`team modify ${key} color ${info.color}`)
+      server.runCommandSilent(`team modify ${key} displayname "${display}"`)
+    }
+
+    server.runCommandSilent(`scoreboard players add ${key} ${KILLS_OBJ} 0`)
+    server.runCommandSilent(`scoreboard players add ${key} ${ELIMS_OBJ} 0`)
   }
 }
 

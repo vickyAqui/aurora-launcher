@@ -4,11 +4,13 @@ Arquivo: `server_scripts/aurora_team_scoreboard.js`.
 
 ## Como funciona
 
-- **Não cria times automaticamente.** O admin cria os times com `/team add <id>`.
-  Use ids em minúsculas (`a-z`, `0-9`, `_`, `-`), por exemplo `roxo` ou `verde-claro`.
-  O nome bonito vai no `/team modify <id> displayname "Verde Claro"`.
+- **Não cria times para o admin.** Ele cria os times com `/team add <nome>` — pode
+  usar maiúsculas, espaços ou hífen, como `Verde-Claro` ou `Time Azul`.
 - O script cria os objetivos e espelha no painel **todos** os times que existirem
-  no scoreboard (mesmo os criados à mão), com a cor e o nome definidos no `/team modify`.
+  no scoreboard, com a cor e o nome definidos no `/team modify`.
+- Como o cliente procura o time pelo id em minúsculas, o script cria um alias
+  (por exemplo `verde-claro` para `Verde-Claro`) copiando displayname e cor.
+  Os alias aparecem no `/team list`, mas ninguém precisa entrar neles.
 - Cria os objetivos:
   - `aurora_kills` — total de kills do time (soma dos integrantes, mantido automaticamente);
   - `aurora_elims` — quantos integrantes do time foram eliminados (ícones de fantasma no painel).
