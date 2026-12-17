@@ -7,9 +7,10 @@ const ENABLED_OBJ = 'aurora_enabled'
 const TITLE = 'Arkanis Corrida'
 
 // Times sao criados pelo admin com /team add <id>; o script nao cria nenhum.
-// Use ids simples em minusculas (a-z, 0-9, _) para o painel do cliente
-// conseguir associar os numeros ao time correspondente.
-const TEAM_ID_PATTERN = /^[a-z0-9_]+$/
+// Use ids em minusculas (a-z, 0-9, _ e -) para o painel do cliente
+// conseguir associar os numeros ao time correspondente. O nome bonito
+// vai no /team modify ... displayname.
+const TEAM_ID_PATTERN = /^[a-z0-9_-]+$/
 
 function ensureScoreboard(server) {
   if (!server) return
