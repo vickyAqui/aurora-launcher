@@ -150,6 +150,8 @@ export async function fetchModpack(force = false, slug: string = DEFAULT_PROFILE
 
 async function listMods(slug: string = DEFAULT_PROFILE.slug): Promise<{ mods: IModEntry[]; modsDir: string }> {
   const manifest = await fetchModpack(false, slug)
+  // Block external mods not in the official modpack list as soon as we know the manifest.
+  if (manifest) pruneForeignMods(manifest, slug)
   return { mods: buildModEntries(manifest, listDiskMods(getModsDir(slug)), readChoices(slug)), modsDir: getModsDir(slug) }
 }
 
@@ -439,7 +441,10 @@ export function registerModsHandlers() {
 
   ipcMain.handle('mods:diagnose', async (_event, slug?: string): Promise<IModScanResult> => {
     try {
-      return await scanModsDir(getModsDir(slug), {
+      const target = slug ?? DEFAULT_PROFILE.slug
+      const manifest = await fetchModpack(false, target)
+      if (manifest) pruneForeignMods(manifest, target)
+      return await scanModsDir(getModsDir(target), {
         minecraftVersion: MINECRAFT.version,
         loaderVersion: MINECRAFT.loader.version
       })
