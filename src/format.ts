@@ -189,6 +189,11 @@ export const WHATS_NEW_SEEN_KEY = 'aurora-last-seen-version'
  * aqui simplesmente não mostra aviso: quem lançar a próxima versão adiciona a sua.
  */
 const WHATS_NEW_BY_VERSION: Record<string, string[]> = {
+  '1.4.5': [
+    '• Todos os mods do pack agora vêm ligados por padrão — nenhum mais entra desligado de fábrica',
+    '• Quem tinha mods desligados por versões antigas vai vê-los voltar sozinho, reaproveitando o jar já baixado',
+    '• Você continua podendo desligar qualquer mod na aba Mods; sua escolha é respeitada'
+  ],
   '1.4.3': [
     '• O endereço do servidor não aparece mais na tela inicial — o cartão mostra só status, ping, jogadores e vagas',
     '• Seu tempo de jogo agora atualiza sozinho enquanto você joga, sem precisar reiniciar o launcher',

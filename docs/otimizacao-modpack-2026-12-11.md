@@ -5,6 +5,10 @@ mudanças aplicadas **somente no repo** (nada foi enviado ao servidor, nenhum re
 foi executado, sem bump de versão/tag/release — entra em vigor quando o usuário publicar o
 modpack e, no servidor, copiar os arquivos preparados e reiniciar).
 
+> **Atualização (v1.4.5):** a parte "mods desligados por padrão" descrita abaixo foi revertida.
+> Todos os mods passaram a entrar ligados; o restante da auditoria (perfis de desempenho,
+> ModernFix etc.) continua válido.
+
 ## Estado auditado
 
 | Métrica | Valor |

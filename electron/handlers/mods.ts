@@ -9,7 +9,6 @@ import { scanModsDir, type IModScanResult } from '../modscan'
 import {
   buildLaunchManifest,
   buildModEntries,
-  defaultOffCompanionPrefixes,
   disabledPathOf,
   emptyChoices,
   findForeignModFiles,
@@ -215,23 +214,8 @@ function setModEnabled(name: string, enabled: boolean, slug: string = DEFAULT_PR
   }
   recordChoice(canonical)
 
-  // Paired default-off mods (ItemEditor <-> BabelCore) toggle together: one declares the other
-  // mandatory, so enabling only one would crash the next launch on the missing dependency.
-  const companions: string[] = []
   try {
     applyFileState(modsDir, canonical, enabled)
-
-    const companionPrefixes = defaultOffCompanionPrefixes(canonical)
-    if (companionPrefixes.length > 0 && fs.existsSync(modsDir)) {
-      for (const file of fs.readdirSync(modsDir)) {
-        if (!isModFileName(file)) continue
-        const companion = toCanonicalName(file)
-        if (!companionPrefixes.some((prefix) => companion.toLowerCase().startsWith(prefix))) continue
-        recordChoice(companion)
-        applyFileState(modsDir, companion, enabled)
-        companions.push(companion)
-      }
-    }
   } catch (err) {
     logger.error(`Error toggling mod ${name}:`, err)
     return false
@@ -240,9 +224,6 @@ function setModEnabled(name: string, enabled: boolean, slug: string = DEFAULT_PR
   if (!writeChoices(next, slug)) return false
 
   logger.log(`${enabled ? 'Enabled' : 'Disabled'} mod: ${canonical}`)
-  if (companions.length > 0) {
-    logger.log(`Paired mod(s) ${enabled ? 'enabled' : 'disabled'} together: ${companions.join(', ')}`)
-  }
   return true
 }
 
@@ -400,14 +381,14 @@ export async function prepareMods(slug: string = DEFAULT_PROFILE.slug): Promise<
 }
 
 /**
- * Renames every mod that is off for this launch to its `.disabled` file, before the downloader runs.
+ * Puts every mod on disk in the state chosen for this launch, before the downloader runs.
  *
- * A mod the player turned off in the Mods tab was already renamed then, but a mod that only starts
- * shipping off by default (the launcher's default-off list, or a newly published shipped-off entry)
- * still sits on disk under its enabled name from the previous build. Without this step Forge would
- * load that enabled copy anyway — and the downloader would fetch a second copy as `.disabled`.
- * Renaming reuses the jar already downloaded, so nothing is fetched again. Mods the player
- * explicitly turned on are left alone.
+ * A mod the player turned off was already renamed in the Mods tab, but older builds also renamed
+ * the launcher's default-off mods without recording a choice. Those jars would otherwise stay as
+ * `.disabled` forever even though nothing disables them now, so the same pass now reuses them: a
+ * `.jar.disabled` twin becomes `.jar` again when the mod is meant to be on, and an enabled copy is
+ * renamed to `.disabled` when the player chose to turn it off. Renaming reuses the jar already
+ * downloaded, so nothing is fetched twice.
  */
 function reconcileOffMods(manifest: IModpackManifest, slug: string = DEFAULT_PROFILE.slug): number {
   const modsDir = getModsDir(slug)
@@ -416,16 +397,14 @@ function reconcileOffMods(manifest: IModpackManifest, slug: string = DEFAULT_PRO
 
   let renamed = 0
   for (const name of byName.keys()) {
-    if (!isModOff(name, shippedDisabled, choices)) continue
-
     try {
-      if (applyFileState(modsDir, name, false)) renamed++
+      if (applyFileState(modsDir, name, !isModOff(name, shippedDisabled, choices))) renamed++
     } catch (err) {
-      logger.error(`Failed to turn off ${name} before launch:`, err)
+      logger.error(`Failed to reconcile mod state ${name}:`, err)
     }
   }
 
-  if (renamed > 0) logger.log(`Turned off ${renamed} mod(s) that ship off by default.`)
+  if (renamed > 0) logger.log(`Reconciled ${renamed} mod(s) to the state chosen for this launch.`)
   return renamed
 }
 

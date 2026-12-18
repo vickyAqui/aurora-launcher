@@ -314,42 +314,8 @@ describe('set_enabled', () => {
     expect((await prepareMods(SLUG)).manifest?.files[0].name).toBe('a.jar.disabled')
   })
 
-  it('turns a default-off heavy mod off on disk before launch, reusing the downloaded jar', async () => {
+  it('keeps every mod on before launch', async () => {
     const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
-    writeJar(path.join(modsDir, axiom))
-    respondWith(manifestOf(modEntry(axiom)))
-    const { prepareMods } = await loadHandler()
-
-    const prepared = await prepareMods(SLUG)
-
-    expect(prepared.manifest.files[0].name).toBe(`${axiom}.disabled`)
-    expect(existsSync(path.join(modsDir, axiom))).toBe(false)
-    expect(existsSync(path.join(modsDir, `${axiom}.disabled`))).toBe(true)
-  })
-
-  it('turns the paired BabelCore on together with ItemEditor (mandatory dependency)', async () => {
-    const itemeditor = 'itemeditor-2.0.0.jar'
-    const babel = 'babel_core-2.0.0.jar'
-    writeJar(path.join(modsDir, `${itemeditor}.disabled`))
-    writeJar(path.join(modsDir, `${babel}.disabled`))
-    respondWith(manifestOf(modEntry(itemeditor), modEntry(babel)))
-    const { registerModsHandlers } = await loadHandler()
-    registerModsHandlers()
-
-    expect(await ipcHandlers.get('mods:set_enabled')?.(null, itemeditor, true, SLUG)).toBe(true)
-    expect(existsSync(path.join(modsDir, itemeditor))).toBe(true)
-    expect(existsSync(path.join(modsDir, babel))).toBe(true)
-    expect(existsSync(path.join(modsDir, `${babel}.disabled`))).toBe(false)
-
-    // Turning one off turns the pair off too.
-    expect(await ipcHandlers.get('mods:set_enabled')?.(null, babel, false, SLUG)).toBe(true)
-    expect(existsSync(path.join(modsDir, itemeditor))).toBe(false)
-    expect(existsSync(path.join(modsDir, `${itemeditor}.disabled`))).toBe(true)
-  })
-
-  it('keeps a default-off heavy mod on when the player turned it on', async () => {
-    const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
-    writeFileSync(storePath, JSON.stringify({ disabled: [], enabledOverrides: [axiom] }))
     writeJar(path.join(modsDir, axiom))
     respondWith(manifestOf(modEntry(axiom)))
     const { prepareMods } = await loadHandler()
@@ -358,8 +324,36 @@ describe('set_enabled', () => {
 
     expect(prepared.manifest.files[0].name).toBe(axiom)
     expect(existsSync(path.join(modsDir, axiom))).toBe(true)
-    expect(existsSync(path.join(modsDir, `${axiom}.disabled`))).toBe(false)
   })
+
+  it('re-enables a mod left disabled by an older build', async () => {
+    const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
+    writeJar(path.join(modsDir, axiom + '.disabled'))
+    respondWith(manifestOf(modEntry(axiom)))
+    const { prepareMods } = await loadHandler()
+
+    const prepared = await prepareMods(SLUG)
+
+    expect(prepared.manifest.files[0].name).toBe(axiom)
+    expect(existsSync(path.join(modsDir, axiom))).toBe(true)
+    expect(existsSync(path.join(modsDir, axiom + '.disabled'))).toBe(false)
+  })
+
+  it('keeps a mod off when the player explicitly disabled it', async () => {
+    const axiom = 'Axiom-6.0.5-for-MC1.20.1.jar'
+    writeJar(path.join(modsDir, axiom))
+    respondWith(manifestOf(modEntry(axiom)))
+    const { registerModsHandlers, prepareMods } = await loadHandler()
+    registerModsHandlers()
+
+    expect(await ipcHandlers.get('mods:set_enabled')?.(null, axiom, false, SLUG)).toBe(true)
+    const prepared = await prepareMods(SLUG)
+
+    expect(prepared.manifest.files[0].name).toBe(axiom + '.disabled')
+    expect(existsSync(path.join(modsDir, axiom))).toBe(false)
+    expect(existsSync(path.join(modsDir, axiom + '.disabled'))).toBe(true)
+  })
+
 })
 
 describe('list', () => {
