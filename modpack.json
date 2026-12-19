@@ -1,1 +1,24 @@
-{ "files": { "auroramortis_ex-1.20.1-1.1.2.jar": { "size": 8142776, "sha1": "ae28fc5533c6383892a181a7bfdfc5daf1fea1c8" }, "aurorasounds-1.0.2-forge-1.20.1.jar": { "size": 27364085, "sha1": "ffff21e32445de0cb6be7bb01aa80488c9348104" }, "aurora_mortis_lib-0.0.10.1-forge-1.20.1.jar": { "size": 31453715, "sha1": "829fce6c76502dc3463c914bd347b02c5d38c2b2" }, "starcatcher-5.4-FORGE-1.20.1.jar": { "size": 7845344, "sha1": "d62f15913c3bd286fc42c915343d6c2eac94aa4c" } } }
+{
+  "files": [
+    {
+      "name": "auroramortis_ex-1.20.1-1.1.2.jar",
+      "size": 8142776,
+      "sha1": "ae28fc5533c6383892a181a7bfdfc5daf1fea1c8"
+    },
+    {
+      "name": "aurorasounds-1.0.2-forge-1.20.1.jar",
+      "size": 27364085,
+      "sha1": "ffff21e32445de0cb6be7bb01aa80488c9348104"
+    },
+    {
+      "name": "aurora_mortis_lib-0.0.10.1-forge-1.20.1.jar",
+      "size": 31453715,
+      "sha1": "829fce6c76502dc3463c914bd347b02c5d38c2b2"
+    },
+    {
+      "name": "starcatcher-5.4-FORGE-1.20.1.jar",
+      "size": 7845344,
+      "sha1": "d62f15913c3bd286fc42c915343d6c2eac94aa4c"
+    }
+  ]
+}
