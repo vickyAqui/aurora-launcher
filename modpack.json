@@ -1637,19 +1637,19 @@
       "type": "MOD"
     },
     {
-      "name": "auroramortis_ex-1.20.1-1.1.1.jar",
+      "name": "auroramortis_ex-1.20.1-1.1.2.jar",
       "path": "mods/",
       "size": 6744827,
       "sha1": "7b5fc38c33e12e77df3a348aa1afdf4addcba649",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/auroramortis_ex-1.20.1-1.1.1.jar",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/auroramortis_ex-1.20.1-1.1.2.jar",
       "type": "MOD"
     },
     {
-      "name": "aurorasounds-1.0.0-forge-1.20.1.jar",
+      "name": "aurorasounds-1.0.2-forge-1.20.1.jar",
       "path": "mods/",
       "size": 26934591,
       "sha1": "1aeaae3311e1b297d316b1d448ccf588fdbba114",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurorasounds-1.0.0-forge-1.20.1.jar",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurorasounds-1.0.2-forge-1.20.1.jar",
       "type": "MOD"
     },
     {
@@ -1669,11 +1669,11 @@
       "type": "MOD"
     },
     {
-      "name": "aurora_mortis_lib-0.0.9-forge-1.20.1.jar",
+      "name": "aurora_mortis_lib-0.0.10.1-forge-1.20.1.jar",
       "path": "mods/",
       "size": 32119045,
       "sha1": "0a1572956928c77f162e6b45a07aef0c9063ac77",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_lib-0.0.9-forge-1.20.1.jar",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_mortis_lib-0.0.10.1-forge-1.20.1.jar",
       "type": "MOD"
     },
     {
@@ -3701,11 +3701,11 @@
       "type": "MOD"
     },
     {
-      "name": "starcatcher-2.2.1-FORGE-1.20.1.jar",
+      "name": "starcatcher-5.4-FORGE-1.20.1.jar",
       "path": "mods/",
       "size": 3744519,
       "sha1": "1e9345a91af6e11fd43216c58d8e1a616cde346e",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/starcatcher-2.2.1-FORGE-1.20.1.jar",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/starcatcher-5.4-FORGE-1.20.1.jar",
       "type": "MOD"
     },
     {
