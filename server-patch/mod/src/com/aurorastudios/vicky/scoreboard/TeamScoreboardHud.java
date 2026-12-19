@@ -24,7 +24,25 @@ import net.minecraftforge.client.event.RenderGuiEvent;
 public final class TeamScoreboardHud {
     private static final String KILLS_OBJECTIVE = "aurora_kills";
     private static final String ELIMS_OBJECTIVE = "aurora_elims";
-    private static final List<String> ORDER = List.of("azul", "verde", "amarelo", "vermelho");
+    private static final List<String> ORDER = List.of(
+            "azul", "azul_claro", "ciano", "branco", "rosa", "roxo",
+            "verde", "verde_claro", "preto", "vermelho", "amarelo", "laranja"
+    );
+
+    private static final List<DefaultTeam> DEFAULT_TEAMS = List.of(
+            new DefaultTeam("azul", "Azul", ChatFormatting.BLUE),
+            new DefaultTeam("azul_claro", "Azul-Claro", ChatFormatting.AQUA),
+            new DefaultTeam("ciano", "Ciano", ChatFormatting.DARK_AQUA),
+            new DefaultTeam("branco", "Branco", ChatFormatting.WHITE),
+            new DefaultTeam("rosa", "Rosa", ChatFormatting.LIGHT_PURPLE),
+            new DefaultTeam("roxo", "Roxo", ChatFormatting.DARK_PURPLE),
+            new DefaultTeam("verde", "Verde", ChatFormatting.GREEN),
+            new DefaultTeam("verde_claro", "Verde-Claro", ChatFormatting.DARK_GREEN),
+            new DefaultTeam("preto", "Preto", ChatFormatting.DARK_GRAY),
+            new DefaultTeam("vermelho", "Vermelho", ChatFormatting.RED),
+            new DefaultTeam("amarelo", "Amarelo", ChatFormatting.YELLOW),
+            new DefaultTeam("laranja", "Laranja", ChatFormatting.GOLD)
+    );
 
     private static final int PANEL_BG = 0xB5101016;
     private static final int PANEL_BG_ALT = 0xC0181822;
@@ -53,18 +71,18 @@ public final class TeamScoreboardHud {
             if (flag != null && flag.m_83400_() == 0) return;
         }
         Objective kills = board.m_83477_(KILLS_OBJECTIVE);
-        if (kills == null) return;
-
         Objective elims = board.m_83477_(ELIMS_OBJECTIVE);
-        Map<String, Integer> killMap = readScores(board, kills);
+        Map<String, Integer> killMap = kills == null ? Map.of() : readScores(board, kills);
         Map<String, Integer> elimMap = elims == null ? Map.of() : readScores(board, elims);
         List<Row> rows = buildRows(board, killMap, elimMap);
+        // Sem objetivo/placar ainda: mostra os 12 times padrão para confirmar que o mod está ativo.
+        addDefaultIfEmpty(rows);
         if (rows.isEmpty()) return;
 
         Font font = mc.f_91062_;
         // Título vem do displayName do objective (editável por admin no servidor).
         // Ex.: /scoreboard objectives modify aurora_kills displayname "Times"
-        Component titleComponent = kills.m_83322_();
+        Component titleComponent = kills == null ? null : kills.m_83322_();
         String title = titleComponent == null ? "" : titleComponent.getString().trim();
         if (title.isBlank()) title = "Times";
 
@@ -170,7 +188,9 @@ public final class TeamScoreboardHud {
         Map<String, Integer> result = new LinkedHashMap<>();
         for (Object raw : board.m_83498_(objective)) {
             Score score = (Score) raw;
-            result.put(score.m_83405_().toLowerCase(Locale.ROOT), score.m_83400_());
+            String key = normalizeKey(score.m_83405_());
+            if (!ORDER.contains(key)) continue;
+            result.merge(key, score.m_83400_(), Integer::sum);
         }
         return result;
     }
@@ -180,7 +200,7 @@ public final class TeamScoreboardHud {
         ids.addAll(elims.keySet());
         List<Row> rows = new ArrayList<>();
         for (String id : ids) {
-            PlayerTeam team = board.m_83489_(id);
+            PlayerTeam team = findTeam(board, id);
             if (team == null) continue;
             Component display = team.m_83364_();
             String name = display == null ? team.m_5758_() : display.getString();
@@ -188,18 +208,54 @@ public final class TeamScoreboardHud {
                     elims.getOrDefault(id, 0), colorOf(team.m_7414_())));
         }
 
-        if (rows.isEmpty()) {
-            rows.add(new Row("azul", "Azul", 0, 0, colorOf(ChatFormatting.BLUE)));
-            rows.add(new Row("verde", "Verde", 0, 0, colorOf(ChatFormatting.GREEN)));
-            rows.add(new Row("amarelo", "Amarelo", 0, 0, colorOf(ChatFormatting.YELLOW)));
-            rows.add(new Row("vermelho", "Vermelho", 0, 0, colorOf(ChatFormatting.RED)));
-        } else {
-            rows.sort(Comparator.comparingInt((Row row) -> {
-                int index = ORDER.indexOf(row.id);
-                return index < 0 ? 100 : index;
-            }).thenComparing(row -> row.name));
-        }
+        rows.sort(Comparator.comparingInt((Row row) -> {
+            int index = ORDER.indexOf(row.id);
+            return index < 0 ? 100 : index;
+        }).thenComparing(row -> row.name));
         return rows;
+    }
+
+    /** Acha o time criado à mão mesmo com maiúscula/hífen (ex.: "Azul-Claro" -> "azul_claro"). */
+    private static PlayerTeam findTeam(Scoreboard board, String id) {
+        PlayerTeam exact = board.m_83489_(id);
+        if (exact != null) return exact;
+        PlayerTeam best = null;
+        int bestPlayers = -1;
+        for (PlayerTeam team : board.m_83491_()) {
+            String key = normalizeKey(team.m_5758_());
+            if (!id.equals(key)) {
+                Component display = team.m_83364_();
+                if (display == null || !id.equals(normalizeKey(display.getString()))) continue;
+            }
+            int players = team.m_6809_().size();
+            boolean better = players > bestPlayers;
+            if (!better && players == bestPlayers && best != null) {
+                // Empate (time manual + alias em minúsculas): prefere o nome não todo minúsculo.
+                String raw = team.m_5758_();
+                better = !raw.equals(raw.toLowerCase(Locale.ROOT))
+                        && best.m_5758_().equals(best.m_5758_().toLowerCase(Locale.ROOT));
+            }
+            if (better) {
+                best = team;
+                bestPlayers = players;
+            }
+        }
+        return best;
+    }
+
+    private static String normalizeKey(String raw) {
+        if (raw == null) return "";
+        return raw.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_")
+                .replaceAll("^_+|_+$", "");
+    }
+
+    /** Sem objetivo/placar ainda: mostra os 12 times padrão para confirmar que o mod está ativo. */
+    private static void addDefaultIfEmpty(List<Row> rows) {
+        if (!rows.isEmpty()) return;
+        for (DefaultTeam team : DEFAULT_TEAMS) {
+            rows.add(new Row(team.id(), team.name(), 0, 0, colorOf(team.color())));
+        }
     }
 
     private static int colorOf(ChatFormatting formatting) {
@@ -230,5 +286,8 @@ public final class TeamScoreboardHud {
     }
 
     private record Row(String id, String name, int kills, int elims, int color) {
+    }
+
+    private record DefaultTeam(String id, String name, ChatFormatting color) {
     }
 }

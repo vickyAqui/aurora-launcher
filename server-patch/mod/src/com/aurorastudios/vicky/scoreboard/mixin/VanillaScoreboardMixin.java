@@ -8,7 +8,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Esconde a sidebar vanilla apenas do objetivo do placar de times da Aurora. */
+/**
+ * Esconde a sidebar vanilla do canto direito; o painel do aurora_vicky e o unico placar.
+ * O objetivo aurora_kills continua preso no display slot sidebar no servidor apenas para
+ * o cliente receber os objetivos/placares no login (ver aurora_team_scoreboard.js).
+ */
 @Mixin(Gui.class)
 public class VanillaScoreboardMixin {
 
@@ -19,8 +23,6 @@ public class VanillaScoreboardMixin {
             remap = false
     )
     private void aurora$hideVanillaTeamSidebar(GuiGraphics graphics, Objective objective, CallbackInfo ci) {
-        if (objective != null && "aurora_kills".equals(objective.m_83320_())) {
-            ci.cancel();
-        }
+        ci.cancel();
     }
 }

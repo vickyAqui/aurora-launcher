@@ -5,10 +5,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
-/** Shared text utilities: sanitising player input and turning § codes into styled components. */
+/** Shared text utilities: sanitising player input and turning section-sign (0xA7) codes into styled components. */
 public final class PronounText {
     public static final int MAX_LENGTH = 32;
-    public static final char SECTION = '§';
+    public static final char SECTION = '\u00a7';
 
     private PronounText() {
     }
@@ -41,7 +41,7 @@ public final class PronounText {
         return "0123456789abcdefklmnor".indexOf(Character.toLowerCase(code)) >= 0;
     }
 
-    /** Parses legacy § codes into a Component with real styles (colour, bold, italic, ...). */
+    /** Parses legacy section-sign codes into a Component with real styles (colour, bold, italic, ...). */
     public static Component parse(String raw) {
         MutableComponent result = Component.m_237119_();
         Style current = Style.f_131099_;
