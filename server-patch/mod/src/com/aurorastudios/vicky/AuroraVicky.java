@@ -1,12 +1,15 @@
 package com.aurorastudios.vicky;
 
 import com.aurora.totem.registry.ModParticles;
+import com.aurorastudios.vicky.guard.LauncherGuardNetwork;
+import com.aurorastudios.vicky.guard.LauncherGuardServer;
 import com.aurorastudios.vicky.pronouns.PronounCommand;
 import com.aurorastudios.vicky.pronouns.PronounNetwork;
 import com.aurorastudios.vicky.pronouns.PronounStorage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -42,12 +45,20 @@ public final class AuroraVicky {
         // The channel must be created during mod construction, before the
         // network registry is locked.
         PronounNetwork.init();
+        LauncherGuardNetwork.init();
 
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(AuroraVicky::registerCommands);
         forgeBus.addListener(AuroraVicky::onServerStarted);
         forgeBus.addListener(AuroraVicky::onPlayerLogin);
+        forgeBus.addListener(AuroraVicky::onPlayerLogout);
         forgeBus.addListener(AuroraVicky::onServerStopping);
+        forgeBus.addListener(AuroraVicky::onServerTick);
+
+        // Kill switch de emergência: -Daurora.core.guard=false no JVM do servidor desativa.
+        String guardProp = System.getProperty("aurora.core.guard", "true");
+        LauncherGuardServer.setEnabled(!"false".equalsIgnoreCase(guardProp));
+        LOGGER.info("[aurora-core] guard ativo={}", LauncherGuardServer.isEnabled());
 
         if (isClientDist()) {
             com.aurorastudios.vicky.scoreboard.AuroraScoreboardClient.init(forgeBus);
@@ -84,5 +95,18 @@ public final class AuroraVicky {
                 player.m_7755_().getString(), PronounStorage.all().size());
         PronounStorage.all().forEach((stored, raw) ->
                 PronounNetwork.sendTo(player, UUID.fromString(stored), raw));
+        LauncherGuardServer.onPlayerLogin(player);
+    }
+
+    private static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            LauncherGuardServer.onPlayerLogout(player);
+        }
+    }
+
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            LauncherGuardServer.onServerTick(event.getServer());
+        }
     }
 }

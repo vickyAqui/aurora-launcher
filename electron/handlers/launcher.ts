@@ -13,6 +13,7 @@ import { applyPerformanceProfile, applyStoredPerformanceProfile, shouldAutoApply
 import { getGameDir } from '../gamedir'
 import { ensureFreshAccount } from './auth'
 import { parseJvmArgs } from '../../src/jvmArgs'
+import { buildLauncherGuardArgs } from '../launcherGuard'
 
 /**
  * Hands the filtered manifest to `eml-lib` through a `data:` URL, so the downloader only ever sees
@@ -230,7 +231,12 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
     if (parsedExtra.errors.length > 0) {
       logger.warn('Ignored invalid extra JVM arguments:', parsedExtra.errors)
     }
-    const allJavaArgs = [...javaArgs, ...parsedExtra.args]
+
+    // Assinatura do Aurora Launcher (handshake guard): o mod do servidor exige este token.
+    const guardArgs = buildLauncherGuardArgs(account.uuid ?? account.name ?? 'unknown')
+    logger.log('[aurora-core] launcher guard token injetado para', account.name ?? account.uuid)
+
+    const allJavaArgs = [...javaArgs, ...guardArgs, ...parsedExtra.args]
     const javaWithArgs = allJavaArgs.length > 0 ? { ...java, args: allJavaArgs } : java
 
     let launcher: Launcher
