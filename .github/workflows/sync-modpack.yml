@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - 'modpack.json'
-      - 'modpack/**'
       - 'release-assets/**'
       - '.github/workflows/sync-modpack.yml'
   workflow_dispatch:
@@ -30,72 +29,81 @@ jobs:
         run: |
           set -euo pipefail
 
-          node -e "const m=require('./modpack.json'); const fs=require('fs'); for (const f of m.files) { if (f.type === 'FOLDER') continue; const asset = decodeURIComponent((f.url||'').split('/').pop()||f.name); const inModpack = 'modpack/' + (f.path||'') + f.name; const inRelease = 'release-assets/' + asset; const local = fs.existsSync(inModpack) ? inModpack : (fs.existsSync(inRelease) ? inRelease : ''); console.log([asset, local, f.size||0].join('\t')); }" > "$RUNNER_TEMP/assets.tsv"
+          node -e "const m=require('./modpack.json'); for (const f of m.files) if (f.type !== 'FOLDER') console.log(decodeURIComponent(f.url.split('/').pop())+'\t'+f.size+'\t'+'modpack/'+(f.path||'')+f.name+'\t'+'release-assets/'+decodeURIComponent(f.url.split('/').pop()))" > "$RUNNER_TEMP/manifest-assets.tsv"
 
-          echo "Manifest references $(wc -l < "$RUNNER_TEMP/assets.tsv" | tr -d ' ') files"
+          : > "$RUNNER_TEMP/missing.txt"
+          : > "$RUNNER_TEMP/wrong_sizes.txt"
+          : > "$RUNNER_TEMP/upload.txt"
+          : > "$RUNNER_TEMP/release-assets.jsonl"
 
-          missing=0
-          while IFS=$'\t' read -r asset local expected; do
-            [ -z "$asset" ] && continue
-            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --paginate --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null | head -n1 || true)
-            if [ -n "$actual" ]; then
-              continue
-            fi
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.id')
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" --jq '.[] | {name: .name, size: .size, id: .id}' | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{for(const line of d.split('\n')){if(!line.trim()) continue; try{const o=JSON.parse(line); console.log(JSON.stringify(o));}catch{ /* jq may emit one object per line already */ }} });" > "$RUNNER_TEMP/release-assets.jsonl"
 
-            if [ -z "$local" ] || [ ! -f "$local" ]; then
-              echo "ERROR: Local file not found for missing release asset: $asset"
-              missing=1
-              continue
-            fi
+          node -e "
+          const fs=require('fs');
+          const manifest=fs.readFileSync(process.env.RUNNER_TEMP+'/manifest-assets.tsv','utf8').trim().split('\n').filter(Boolean);
+          const relLines=fs.readFileSync(process.env.RUNNER_TEMP+'/release-assets.jsonl','utf8').trim().split('\n').filter(Boolean);
+          const rel=new Map();
+          for(const line of relLines){ const a=JSON.parse(line); rel.set(a.name,a); }
+          const missing=[]; const wrong=[]; const upload=[];
+          for(const line of manifest){
+            const [asset, expectedStr, modpackFile, releaseAssetFile] = line.split('\t');
+            const expected = Number(expectedStr);
+            const a = rel.get(asset);
+            if(!a){
+              missing.push(asset);
+              const local = fs.existsSync(modpackFile) ? modpackFile : (fs.existsSync(releaseAssetFile) ? releaseAssetFile : null);
+              if(local) upload.push(local); else { console.error('Local file not found for missing release asset: '+asset); process.exit(2); }
+              continue;
+            }
+            if(expected && a.size !== expected){
+              wrong.push(asset+'\texpected='+expected+'\tactual='+a.size);
+              const local = fs.existsSync(modpackFile) ? modpackFile : (fs.existsSync(releaseAssetFile) ? releaseAssetFile : null);
+              if(local) upload.push(local); else { console.error('Local file not found for size-mismatched asset: '+asset); process.exit(2); }
+            }
+          }
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/missing.txt', missing.join('\n')+(missing.length?'\n':''));
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/wrong_sizes.txt', wrong.join('\n')+(wrong.length?'\n':''));
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/upload.txt', upload.join('\n')+(upload.length?'\n':''));
+          console.log('manifest_non_folder='+manifest.length+' release_assets='+rel.size+' missing='+missing.length+' wrong_size='+wrong.length+' to_upload='+upload.length);
+          "
 
-            echo "Uploading missing asset: $asset"
-            gh release upload modpack "$local#$asset" --repo "$GITHUB_REPOSITORY" --clobber
-          done < "$RUNNER_TEMP/assets.tsv"
-
-          if [ "$missing" -ne 0 ]; then
-            echo "Some assets are missing from the release and were not found in the repo."
-            exit 1
+          if [ -s "$RUNNER_TEMP/upload.txt" ]; then
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              echo "Uploading $file"
+              gh release upload modpack "$file" --repo "$GITHUB_REPOSITORY" --clobber
+            done < "$RUNNER_TEMP/upload.txt"
           fi
 
-          echo "Verifying that every manifest entry exists on the release with the expected size..."
-          verified=""
           missing_now=""
-          for attempt in 1 2 3 4 5; do
-            verified="ok"
-            missing_now=""
-            : > "$RUNNER_TEMP/wrong_sizes.txt"
-            while IFS=$'\t' read -r asset local expected; do
-              [ -z "$asset" ] && continue
-              actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --paginate --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null | head -n1 || true)
-              if [ -z "$actual" ]; then
-                echo "MISSING on release: $asset"
-                missing_now="$missing_now $asset"
-                verified=""
-                continue
-              fi
-              if [ -n "$expected" ] && [ "$expected" != "0" ] && [ "$actual" != "$expected" ]; then
-                echo "SIZE MISMATCH: $asset (release=$actual manifest=$expected)"
-                echo "$asset release=$actual manifest=$expected" >> "$RUNNER_TEMP/wrong_sizes.txt"
-                verified=""
-              fi
-            done < "$RUNNER_TEMP/assets.tsv"
-
-            if [ -n "$verified" ]; then
-              break
+          wrong_now=""
+          while IFS= read -r asset; do
+            [ -z "$asset" ] && continue
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null || true)
+            if [ -z "$actual" ]; then
+              missing_now+="$asset"$'\n'
             fi
-            echo "Release is not in sync yet (attempt $attempt/5), waiting 10s..."
-            sleep 10
-          done
+          done < "$RUNNER_TEMP/missing.txt"
 
-          if [ -z "$verified" ]; then
-            echo "ERROR: release does not match the manifest, refusing to publish it:"
+          while IFS=$'\t' read -r asset expected_kv rest; do
+            [ -z "$asset" ] && continue
+            expected=${expected_kv#expected=}
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null || true)
+            if [ -n "$actual" ] && [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
+              wrong_now+="$asset (expected=$expected actual=$actual)"$'\n'
+            fi
+          done < "$RUNNER_TEMP/wrong_sizes.txt"
+
+          if [ -n "$missing_now" ] || [ -n "$wrong_now" ]; then
+            echo "Release is still inconsistent with modpack.json:" >&2
             if [ -n "$missing_now" ]; then
-              echo "Missing assets:"
-              echo "$missing_now"
+              echo "Missing assets:" >&2
+              echo "$missing_now" >&2
             fi
-            if [ -s "$RUNNER_TEMP/wrong_sizes.txt" ]; then
-              echo "Assets with diverging sizes:"
-              cat "$RUNNER_TEMP/wrong_sizes.txt"
+            if [ -n "$wrong_now" ]; then
+              echo "Assets with diverging sizes:" >&2
+              echo "$wrong_now" >&2
             fi
             exit 1
           fi
