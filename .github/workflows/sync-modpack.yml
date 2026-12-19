@@ -29,81 +29,100 @@ jobs:
         run: |
           set -euo pipefail
 
-          node -e "const m=require('./modpack.json'); for (const f of m.files) if (f.type !== 'FOLDER') console.log(decodeURIComponent(f.url.split('/').pop())+'\t'+f.size+'\t'+'modpack/'+(f.path||'')+f.name+'\t'+'release-assets/'+decodeURIComponent(f.url.split('/').pop()))" > "$RUNNER_TEMP/manifest-assets.tsv"
-
-          : > "$RUNNER_TEMP/missing.txt"
-          : > "$RUNNER_TEMP/wrong_sizes.txt"
-          : > "$RUNNER_TEMP/upload.txt"
-          : > "$RUNNER_TEMP/release-assets.jsonl"
-
-          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.id')
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" --jq '.[] | {name: .name, size: .size, id: .id}' | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{for(const line of d.split('\n')){if(!line.trim()) continue; try{const o=JSON.parse(line); console.log(JSON.stringify(o));}catch{ /* jq may emit one object per line already */ }} });" > "$RUNNER_TEMP/release-assets.jsonl"
-
-          node -e "
+          # Build expected list (name<TAB>localPath<TAB>expectedSize) from manifest
+          node <<'NODE'
           const fs=require('fs');
-          const manifest=fs.readFileSync(process.env.RUNNER_TEMP+'/manifest-assets.tsv','utf8').trim().split('\n').filter(Boolean);
-          const relLines=fs.readFileSync(process.env.RUNNER_TEMP+'/release-assets.jsonl','utf8').trim().split('\n').filter(Boolean);
-          const rel=new Map();
-          for(const line of relLines){ const a=JSON.parse(line); rel.set(a.name,a); }
-          const missing=[]; const wrong=[]; const upload=[];
-          for(const line of manifest){
-            const [asset, expectedStr, modpackFile, releaseAssetFile] = line.split('\t');
-            const expected = Number(expectedStr);
-            const a = rel.get(asset);
-            if(!a){
-              missing.push(asset);
-              const local = fs.existsSync(modpackFile) ? modpackFile : (fs.existsSync(releaseAssetFile) ? releaseAssetFile : null);
-              if(local) upload.push(local); else { console.error('Local file not found for missing release asset: '+asset); process.exit(2); }
-              continue;
-            }
-            if(expected && a.size !== expected){
-              wrong.push(asset+'\texpected='+expected+'\tactual='+a.size);
-              const local = fs.existsSync(modpackFile) ? modpackFile : (fs.existsSync(releaseAssetFile) ? releaseAssetFile : null);
-              if(local) upload.push(local); else { console.error('Local file not found for size-mismatched asset: '+asset); process.exit(2); }
+          const m=JSON.parse(fs.readFileSync('modpack.json','utf8'));
+          const byName=new Map();
+          for (const f of m.files) {
+            if (f.type==='FOLDER') continue;
+            const name = f.name;
+            const path = (f.path || '');
+            const local = 'modpack/' + path + name;
+            const fallback = 'release-assets/' + name;
+            const size = Number(f.size) || 0;
+            byName.set(name, {name, local, fallback, size});
+          }
+          const rows = [...byName.values()].sort((a,b)=>a.name.localeCompare(b.name));
+          fs.mkdirSync(process.env.RUNNER_TEMP, { recursive: true });
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/expected.tsv', rows.map(r=>[r.name,r.local,r.fallback,String(r.size)].join('\t')).join('\n') + (rows.length?'\n':''));
+          console.log('manifest_non_folder='+rows.length);
+          NODE
+
+          # Fetch all release assets (paginated) as name<TAB>size
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.id')
+          : > "$RUNNER_TEMP/actual.tsv"
+          page=1
+          while true; do
+            chunk=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100&page=$page" --jq '.[] | [.name, (.size|tostring)] | @tsv')
+            if [ -z "$chunk" ]; then
+              break
+            fi
+            printf '%s\n' "$chunk" >> "$RUNNER_TEMP/actual.tsv"
+            count=$(printf '%s\n' "$chunk" | wc -l | tr -d ' ')
+            if [ "$count" -lt 100 ]; then
+              break
+            fi
+            page=$((page+1))
+          done
+          sort -u "$RUNNER_TEMP/actual.tsv" -o "$RUNNER_TEMP/actual.tsv"
+          echo "release_assets=$(wc -l < "$RUNNER_TEMP/actual.tsv" | tr -d ' ')"
+
+          # Compare
+          node <<'NODE'
+          const fs=require('fs');
+          const t = process.env.RUNNER_TEMP;
+          const read = (p) => fs.existsSync(p) ? fs.readFileSync(p,'utf8').split(/\r?\n/).filter(Boolean) : [];
+          const actual = new Map();
+          for (const line of read(t+'/actual.tsv')) {
+            const i = line.lastIndexOf('\t');
+            if (i < 0) continue;
+            actual.set(line.slice(0,i), Number(line.slice(i+1)) || 0);
+          }
+          const rows = read(t+'/expected.tsv').map(line => {
+            const [name, local, fallback, size] = line.split('\t');
+            return {name, local, fallback, size: Number(size)||0};
+          });
+          const missing = [];
+          const wrong = [];
+          const upload = [];
+          for (const r of rows) {
+            if (!actual.has(r.name)) {
+              const local = fs.existsSync(r.local) ? r.local : (fs.existsSync(r.fallback) ? r.fallback : null);
+              if (!local) { missing.push(r.name + '\t(missing locally)'); continue; }
+              upload.push(local);
+            } else {
+              const got = actual.get(r.name);
+              if (r.size > 0 && got !== r.size) wrong.push(`${r.name}\texpected=${r.size}\tgot=${got}`);
             }
           }
-          fs.writeFileSync(process.env.RUNNER_TEMP+'/missing.txt', missing.join('\n')+(missing.length?'\n':''));
-          fs.writeFileSync(process.env.RUNNER_TEMP+'/wrong_sizes.txt', wrong.join('\n')+(wrong.length?'\n':''));
-          fs.writeFileSync(process.env.RUNNER_TEMP+'/upload.txt', upload.join('\n')+(upload.length?'\n':''));
-          console.log('manifest_non_folder='+manifest.length+' release_assets='+rel.size+' missing='+missing.length+' wrong_size='+wrong.length+' to_upload='+upload.length);
-          "
+          fs.writeFileSync(t+'/missing.txt', missing.join('\n')+(missing.length?'\n':''));
+          fs.writeFileSync(t+'/wrong_sizes.txt', wrong.join('\n')+(wrong.length?'\n':''));
+          fs.writeFileSync(t+'/upload.txt', upload.join('\n')+(upload.length?'\n':''));
+          console.log('to_upload='+upload.length+' missing_local='+missing.filter(x=>x.includes('missing locally')).length+' wrong_size='+wrong.length);
+          NODE
 
+          # Upload missing (only those that exist locally)
           if [ -s "$RUNNER_TEMP/upload.txt" ]; then
             while IFS= read -r file; do
               [ -z "$file" ] && continue
               echo "Uploading $file"
-              gh release upload modpack "$file" --repo "$GITHUB_REPOSITORY" --clobber
+              gh release upload modpack "$file" --repo "$GITHUB_REPOSITORY"
             done < "$RUNNER_TEMP/upload.txt"
+          else
+            echo "No missing assets to upload."
           fi
 
-          missing_now=""
-          wrong_now=""
-          while IFS= read -r asset; do
-            [ -z "$asset" ] && continue
-            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null || true)
-            if [ -z "$actual" ]; then
-              missing_now+="$asset"$'\n'
+          # Verify
+          if [ -s "$RUNNER_TEMP/missing.txt" ] || [ -s "$RUNNER_TEMP/wrong_sizes.txt" ]; then
+            echo "Manifest/release mismatch detected."
+            if [ -s "$RUNNER_TEMP/missing.txt" ]; then
+              echo "Missing (no local copy to upload):"
+              cat "$RUNNER_TEMP/missing.txt"
             fi
-          done < "$RUNNER_TEMP/missing.txt"
-
-          while IFS=$'\t' read -r asset expected_kv rest; do
-            [ -z "$asset" ] && continue
-            expected=${expected_kv#expected=}
-            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null || true)
-            if [ -n "$actual" ] && [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
-              wrong_now+="$asset (expected=$expected actual=$actual)"$'\n'
-            fi
-          done < "$RUNNER_TEMP/wrong_sizes.txt"
-
-          if [ -n "$missing_now" ] || [ -n "$wrong_now" ]; then
-            echo "Release is still inconsistent with modpack.json:" >&2
-            if [ -n "$missing_now" ]; then
-              echo "Missing assets:" >&2
-              echo "$missing_now" >&2
-            fi
-            if [ -n "$wrong_now" ]; then
-              echo "Assets with diverging sizes:" >&2
-              echo "$wrong_now" >&2
+            if [ -s "$RUNNER_TEMP/wrong_sizes.txt" ]; then
+              echo "Assets with diverging sizes:"
+              cat "$RUNNER_TEMP/wrong_sizes.txt"
             fi
             exit 1
           fi
