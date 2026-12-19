@@ -1839,11 +1839,11 @@
       "type": "MOD"
     },
     {
-      "name": "aurora_vicky-1.0.5.jar",
+      "name": "aurora_vicky-1.0.6.jar",
       "path": "mods/",
       "size": 332385,
-      "sha1": "3bce7ebb5d735cae643f2cb130317279268bc6d0",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_vicky-1.0.5.jar",
+      "sha1": "a4582ee0847af800d654f37dca66698cf8c52195",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_vicky-1.0.6.jar",
       "type": "MOD"
     },
     {
