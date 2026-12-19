@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Generates modpack.json locally by scanning the modpack folder.
  *
