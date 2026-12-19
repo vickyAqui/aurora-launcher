@@ -81,6 +81,8 @@ public final class AuroraVicky {
 
     private static void onServerStarted(ServerStartedEvent event) {
         PronounStorage.load();
+        com.aurorastudios.vicky.guard.LauncherGuardServer.setEnabled(true);
+        try { com.aurorastudios.vicky.compat.ReviveQteBridge.init(); } catch (Throwable ignored) {}
     }
 
     private static void onServerStopping(ServerStoppingEvent event) {
@@ -107,6 +109,7 @@ public final class AuroraVicky {
     private static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             LauncherGuardServer.onServerTick(event.getServer());
+            try { com.aurorastudios.vicky.compat.ReviveQteBridge.onServerTick(event.getServer()); } catch (Throwable ignored) {}
         }
     }
 }

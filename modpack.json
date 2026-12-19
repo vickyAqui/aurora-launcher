@@ -1,4 +1,4 @@
-{
+﻿{
   "files": [
     {
       "name": "config",
@@ -1679,8 +1679,8 @@
     {
       "name": "aurora_vicky-1.0.5.jar",
       "path": "mods/",
-      "size": 325775,
-      "sha1": "93cb6b42486896b3d85743fd5b2d799c6b308996",
+      "size": 332156,
+      "sha1": "c45c03f477774145a938030932a4a2fd807087ff",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_vicky-1.0.5.jar",
       "type": "MOD"
     },
