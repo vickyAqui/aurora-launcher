@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'modpack.json'
+      - 'modpack/**'
       - 'release-assets/**'
       - '.github/workflows/sync-modpack.yml'
   workflow_dispatch:
@@ -29,53 +30,63 @@ jobs:
         run: |
           set -euo pipefail
 
-          node -e "const m=require('./modpack.json'); for (const f of m.files) if (f.type !== 'FOLDER') console.log(decodeURIComponent(f.url.split('/').pop())+'\t'+'release-assets/'+decodeURIComponent(f.url.split('/').pop()))" > "$RUNNER_TEMP/assets.tsv"
-          cut -f1 "$RUNNER_TEMP/assets.tsv" | sort -u > "$RUNNER_TEMP/expected.txt"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[].name' | sort -u > "$RUNNER_TEMP/current.txt"
-          comm -23 "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/current.txt" > "$RUNNER_TEMP/missing.txt"
+          node -e "const m=require('./modpack.json'); const fs=require('fs'); for (const f of m.files) { if (f.type === 'FOLDER') continue; const asset = decodeURIComponent((f.url||'').split('/').pop()||f.name); const inModpack = 'modpack/' + (f.path||'') + f.name; const inRelease = 'release-assets/' + asset; const local = fs.existsSync(inModpack) ? inModpack : (fs.existsSync(inRelease) ? inRelease : ''); console.log([asset, local, f.size||0].join('\t')); }" > "$RUNNER_TEMP/assets.tsv"
 
-          # GitHub asset names are case-insensitive: a renamed asset (OFL-lora.txt -> ofl-lora.txt)
-          # cannot upload while its uppercase stale copy exists, and --clobber only matches the
-          # exact name. Delete every existing asset matching an expected name case-insensitively
-          # but not exactly, before the upload loop.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[] | "\(.name)\t\(.id)"' > "$RUNNER_TEMP/current_ids.tsv"
-          node -e "const fs=require('fs');const expected=new Set(fs.readFileSync(process.env.RUNNER_TEMP+'/expected.txt','utf8').trim().split('\n'));for(const line of fs.readFileSync(process.env.RUNNER_TEMP+'/current_ids.tsv','utf8').trim().split('\n')){if(!line)continue;const [name,id]=line.split('\t');if(!expected.has(name)&&[...expected].some((e)=>e.toLowerCase()===name.toLowerCase()))console.log(id+'\t'+name)}" > "$RUNNER_TEMP/stale_variants.tsv"
-          while IFS=$'\t' read -r asset_id asset_name; do
-            echo "Deleting stale case-variant asset: $asset_name"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
-          done < "$RUNNER_TEMP/stale_variants.tsv"
+          echo "Manifest references $(wc -l < "$RUNNER_TEMP/assets.tsv" | tr -d ' ') files"
 
-          while IFS=$'\t' read -r asset file; do
-            if [ -f "$file" ]; then
-              if grep -Fxq "$asset" "$RUNNER_TEMP/missing.txt"; then
-                echo "Uploading missing asset: $asset"
-              else
-                echo "Uploading tracked asset: $asset"
-              fi
-              gh release upload modpack "$file#$asset" --repo "$GITHUB_REPOSITORY" --clobber
+          missing=0
+          while IFS=$'\t' read -r asset local expected; do
+            [ -z "$asset" ] && continue
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --paginate --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null | head -n1 || true)
+            if [ -n "$actual" ]; then
+              continue
             fi
+
+            if [ -z "$local" ] || [ ! -f "$local" ]; then
+              echo "ERROR: Local file not found for missing release asset: $asset"
+              missing=1
+              continue
+            fi
+
+            echo "Uploading missing asset: $asset"
+            gh release upload modpack "$local#$asset" --repo "$GITHUB_REPOSITORY" --clobber
           done < "$RUNNER_TEMP/assets.tsv"
 
-          # Never publish a manifest pointing at assets that are not in the release, or with
-          # diverging sizes: a file missing from release-assets/ used to be skipped silently
-          # above (players got 404s), and a text file normalized to LF by Git diverges in
-          # size/sha1 from the manifest (the downloader refuses to launch). Fail instead.
-          # The assets listing can lag the uploads above, so verify with retries before failing.
-          node -e "const m=require('./modpack.json'); for (const f of m.files) if (f.type !== 'FOLDER' && f.size != null) console.log(decodeURIComponent(f.url.split('/').pop())+'\t'+f.size)" | sort -u > "$RUNNER_TEMP/expected_sizes.txt"
+          if [ "$missing" -ne 0 ]; then
+            echo "Some assets are missing from the release and were not found in the repo."
+            exit 1
+          fi
+
+          echo "Verifying that every manifest entry exists on the release with the expected size..."
           verified=""
           missing_now=""
-          for attempt in 1 2 3; do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --jq '.assets[] | "\(.name)\t\(.size)"' | sort -u > "$RUNNER_TEMP/after_sizes.txt"
-            cut -f1 "$RUNNER_TEMP/after_sizes.txt" > "$RUNNER_TEMP/after.txt"
-            missing_now=$(comm -23 "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/after.txt")
-            awk -F '\t' 'NR==FNR{want[$1]=$2;next} ($1 in want) && want[$1] != $2 {print $1" (manifest "want[$1]" vs release "$2")"}' "$RUNNER_TEMP/expected_sizes.txt" "$RUNNER_TEMP/after_sizes.txt" > "$RUNNER_TEMP/wrong_sizes.txt"
-            if [ -z "$missing_now" ] && [ ! -s "$RUNNER_TEMP/wrong_sizes.txt" ]; then
-              verified="yes"
+          for attempt in 1 2 3 4 5; do
+            verified="ok"
+            missing_now=""
+            : > "$RUNNER_TEMP/wrong_sizes.txt"
+            while IFS=$'\t' read -r asset local expected; do
+              [ -z "$asset" ] && continue
+              actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/modpack" --paginate --jq ".assets[] | select(.name == \"$asset\") | .size" 2>/dev/null | head -n1 || true)
+              if [ -z "$actual" ]; then
+                echo "MISSING on release: $asset"
+                missing_now="$missing_now $asset"
+                verified=""
+                continue
+              fi
+              if [ -n "$expected" ] && [ "$expected" != "0" ] && [ "$actual" != "$expected" ]; then
+                echo "SIZE MISMATCH: $asset (release=$actual manifest=$expected)"
+                echo "$asset release=$actual manifest=$expected" >> "$RUNNER_TEMP/wrong_sizes.txt"
+                verified=""
+              fi
+            done < "$RUNNER_TEMP/assets.tsv"
+
+            if [ -n "$verified" ]; then
               break
             fi
-            echo "Verification attempt $attempt did not match yet (the assets listing may lag the uploads); retrying..."
-            if [ "$attempt" != "3" ]; then sleep 20; fi
+            echo "Release is not in sync yet (attempt $attempt/5), waiting 10s..."
+            sleep 10
           done
+
           if [ -z "$verified" ]; then
             echo "ERROR: release does not match the manifest, refusing to publish it:"
             if [ -n "$missing_now" ]; then
