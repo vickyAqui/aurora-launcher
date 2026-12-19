@@ -81,7 +81,10 @@ public final class AuroraVicky {
 
     private static void onServerStarted(ServerStartedEvent event) {
         PronounStorage.load();
-        com.aurorastudios.vicky.guard.LauncherGuardServer.setEnabled(true);
+        // Respeita o kill switch (-Daurora.core.guard=false). Nao force-enable aqui.
+        String guardProp = System.getProperty("aurora.core.guard", "true");
+        com.aurorastudios.vicky.guard.LauncherGuardServer.setEnabled(!"false".equalsIgnoreCase(guardProp));
+        LOGGER.info("[aurora-core] guard ativo={} (server started)", com.aurorastudios.vicky.guard.LauncherGuardServer.isEnabled());
         try { com.aurorastudios.vicky.compat.ReviveQteBridge.init(); } catch (Throwable ignored) {}
     }
 

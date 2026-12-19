@@ -32,6 +32,7 @@ public final class LauncherGuardServer {
 
     public static void setEnabled(boolean enabled) {
         ENABLED = enabled;
+        if (!enabled) PENDING.clear();
     }
 
     public static boolean isEnabled() {
@@ -39,19 +40,22 @@ public final class LauncherGuardServer {
     }
 
     private static final class Pending {
-        final String expected;
         final String name;
         final long deadlineTick;
+        int attempts;
 
-        Pending(String expected, String name, long deadlineTick) {
-            this.expected = expected;
+        Pending(String name, long deadlineTick) {
             this.name = name;
             this.deadlineTick = deadlineTick;
+            this.attempts = 0;
         }
     }
 
     private LauncherGuardServer() {
     }
+
+    // Delay antes do primeiro desafio: dá tempo do canal Forge registrar no cliente.
+    private static final int FIRST_CHALLENGE_DELAY_TICKS = 40; // 2s
 
     public static void onPlayerLogin(ServerPlayer player) {
         if (!ENABLED) return;
@@ -59,11 +63,12 @@ public final class LauncherGuardServer {
             LOGGER.info("[aurora-core] {} é local/singleplayer, liberado.", safeName(player));
             return;
         }
-        String expected = tokenFor(player.m_20148_());
         int tick = getTickCount(player);
-        PENDING.put(player.m_20148_(), new Pending(expected, safeName(player), (long) tick + TIMEOUT_TICKS));
-        LOGGER.info("[aurora-core] desafiando {} ({})", safeName(player), player.m_20148_());
-        LauncherGuardNetwork.requestFrom(player);
+        // agenda: primeiro desafio em FIRST_CHALLENGE_DELAY_TICKS; deadline conta a partir dali
+        Pending pending = new Pending(safeName(player), (long) tick + FIRST_CHALLENGE_DELAY_TICKS + TIMEOUT_TICKS);
+        pending.attempts = -1; // ainda não enviou
+        PENDING.put(player.m_20148_(), pending);
+        LOGGER.info("[aurora-core] {} entrou; desafio agendado em {} ticks ({})", safeName(player), FIRST_CHALLENGE_DELAY_TICKS, player.m_20148_());
     }
 
     public static void onPlayerLogout(ServerPlayer player) {
@@ -75,13 +80,30 @@ public final class LauncherGuardServer {
         long now = (long) getServerTickCount(server);
         for (Map.Entry<UUID, Pending> e : PENDING.entrySet()) {
             Pending p = e.getValue();
-            if (now >= p.deadlineTick) {
-                ServerPlayer sp = getPlayerByUuid(server, e.getKey());
+            ServerPlayer sp = getPlayerByUuid(server, e.getKey());
+            if (sp == null) {
                 PENDING.remove(e.getKey());
-                if (sp != null) {
-                    LOGGER.warn("[aurora-core] timeout de verificação para {} ({})", p.name, e.getKey());
-                    disconnect(sp, "§c[Aurora Core] §fLauncher Aurora Studios não detectado.\n§7Abra o jogo pelo Aurora Launcher para entrar.");
+                continue;
+            }
+            // Envia o primeiro desafio após o delay inicial, depois reenvia a cada 5s.
+            long ticksUntilDeadline = p.deadlineTick - now;
+            long sinceScheduled = ((long) TIMEOUT_TICKS + FIRST_CHALLENGE_DELAY_TICKS) - ticksUntilDeadline;
+            if (sinceScheduled >= FIRST_CHALLENGE_DELAY_TICKS) {
+                if (p.attempts < 0) {
+                    p.attempts = 0;
+                    LOGGER.info("[aurora-core] desafiando {} ({})", p.name, e.getKey());
+                    LauncherGuardNetwork.requestFrom(sp);
+                } else if (p.attempts < 3 && (sinceScheduled - FIRST_CHALLENGE_DELAY_TICKS) > 0
+                        && (sinceScheduled - FIRST_CHALLENGE_DELAY_TICKS) % 100 == 0) {
+                    p.attempts++;
+                    LOGGER.info("[aurora-core] reenviando desafio para {} (tentativa {})", p.name, p.attempts + 1);
+                    LauncherGuardNetwork.requestFrom(sp);
                 }
+            }
+            if (now >= p.deadlineTick) {
+                PENDING.remove(e.getKey());
+                LOGGER.warn("[aurora-core] timeout de verificação para {} ({})", p.name, e.getKey());
+                disconnect(sp, "§c[Aurora Core] §fLauncher Aurora Studios não detectado.\n§7Abra o jogo pelo Aurora Launcher para entrar.\n§8Se você abriu pelo launcher, atualize e tente de novo.");
             }
         }
     }
@@ -98,8 +120,8 @@ public final class LauncherGuardServer {
         }
 
         PENDING.remove(player.m_20148_());
-        LOGGER.warn("[aurora-core] {} reprovado: {} (uuid={}, ts={}, tokenLen={})",
-                pending.name, reason, uuidStr, ts, token == null ? 0 : token.length());
+        LOGGER.warn("[aurora-core] {} reprovado: {} (uuidEnviado={}, uuidReal={}, ts={}, tokenLen={})",
+                pending.name, reason, uuidStr, player.m_20148_(), ts, token == null ? 0 : token.length());
         disconnect(player, "§c[Aurora Core] §fConexão recusada: launcher não verificado.\n§7Abra o jogo pelo Aurora Launcher para entrar.\n§8(" + reason + ")");
     }
 
@@ -110,10 +132,12 @@ public final class LauncherGuardServer {
         long nowSec = System.currentTimeMillis() / 1000L;
         // aceita ts em segundos (formato novo) ou millis (legado)
         long tsSec = ts > 100000000000L ? (ts / 1000L) : ts;
-        if (tsSec <= 0 || Math.abs(nowSec - tsSec) > TS_WINDOW_SEC) return "timestamp-fora-da-janela";
+        if (tsSec <= 0) return "timestamp-invalido";
+        long skew = Math.abs(nowSec - tsSec);
+        if (skew > TS_WINDOW_SEC) return "timestamp-fora-da-janela(" + skew + "s)";
 
-        String sentId = uuidStr.trim().toLowerCase(java.util.Locale.ROOT);
-        String playerId = player.m_20148_().toString().toLowerCase(java.util.Locale.ROOT);
+        String sentId = normalizeUuid(uuidStr);
+        String playerId = normalizeUuid(player.m_20148_().toString());
 
         // aceita token pelo uuid enviado pelo launcher OU pelo uuid real do player (compat)
         String expectedSent = tokenForId(sentId, tsSec);
@@ -122,14 +146,27 @@ public final class LauncherGuardServer {
             return null;
         }
 
+        // compat: launcher antigo que mandava UUID com casing/format variado já coberto,
+        // mas também tenta sem hífens
+        String sentNoDash = sentId.replace("-", "");
+        String playerNoDash = playerId.replace("-", "");
+        if (!sentNoDash.equals(sentId) && constantTimeEq(tokenForId(sentNoDash, tsSec), token)) return null;
+        if (!playerNoDash.equals(playerId) && constantTimeEq(tokenForId(playerNoDash, tsSec), token)) return null;
+
         // compat legado (formato antigo: uuid:tsMillis)
         String legacy1 = hmacSha256(SECRET, player.m_20148_().toString() + ":" + ts);
         String legacy2 = hmacSha256("aurora-core-v1-9f3a7c2d4b1e8f60", player.m_20148_().toString() + ":" + ts);
         if (constantTimeEq(legacy1, token) || constantTimeEq(legacy2, token)) return null;
 
-        LOGGER.warn("[aurora-core] token invalido para {} (sentId={}, playerId={}, ts={}, tsSec={}, tokenLen={})",
-                pending.name, sentId, playerId, ts, tsSec, token.length());
+        LOGGER.warn("[aurora-core] token invalido para {} (sentId={}, playerId={}, ts={}, tsSec={}, skewSec={}, nowSec={}, tokenPrefix={})",
+                pending.name, sentId, playerId, ts, tsSec, skew, nowSec, token.substring(0, Math.min(8, token.length())));
         return "token-invalido";
+    }
+
+    private static String normalizeUuid(String raw) {
+        String v = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+        // mantém formato canônico se já for UUID; senão só lowercase/trim
+        return v;
     }
 
     static String tokenFor(UUID uuid) {

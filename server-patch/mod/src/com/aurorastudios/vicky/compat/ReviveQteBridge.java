@@ -1,9 +1,9 @@
 package com.aurorastudios.vicky.compat;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.slf4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.Method;
 import java.util.*;
@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * se já estava na 1ª, reinicia. Sem dependência hard (reflexão).
  */
 public final class ReviveQteBridge {
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LogManager.getLogger("AuroraCore");
     private static final int TOTAL_STAGES = 5;
     private static final String DEFAULT_QTE = System.getProperty("aurora.revive.qte", "revive");
 

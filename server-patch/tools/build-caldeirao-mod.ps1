@@ -16,7 +16,7 @@
 param(
   [string]$ModSource = (Join-Path $PSScriptRoot '..\mod'),
   [string]$AssetsDir = (Join-Path $PSScriptRoot '..\resourcepack\assets'),
-  [string]$Output = (Join-Path $PSScriptRoot '..\aurora_vicky-1.0.5.jar'),
+  [string]$Output = (Join-Path $PSScriptRoot '..\aurora_vicky-1.0.7.jar'),
   [string]$ModpackMods = (Join-Path $PSScriptRoot '..\..\modpack\mods'),
   [string]$Libraries = (Join-Path $env:APPDATA '\.aurora_studios\aurora-studios\libraries'),
   [string]$JdkHome = (Join-Path $env:APPDATA '\.aurora_studios\aurora-studios\runtime\jre-17'),
@@ -57,7 +57,8 @@ $ExtraLibs = @(
   'netty-common-4.1.82.Final.jar',
   'joml-1.10.5.jar',
   'mixin-0.8.5.jar',
-  'log4j-api-2.19.0.jar'
+  'log4j-api-2.19.0.jar',
+  'slf4j-api-2.0.1.jar'
 ) | ForEach-Object { Resolve-Lib $_ }
 
 $javac = Join-Path $JdkHome 'bin\javac.exe'
