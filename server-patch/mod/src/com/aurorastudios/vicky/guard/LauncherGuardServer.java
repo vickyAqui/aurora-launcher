@@ -21,9 +21,10 @@ public final class LauncherGuardServer {
     private static final Logger LOGGER = LogManager.getLogger("AuroraCore");
 
     // Segredo compartilhado (launcher + mod). Barreira contra join direto (não é crypto militar).
-    static final String SECRET = "aurora-core-v1-9f3a7c2d4b1e8f60";
+    // Segredo compartilhado (launcher + mod). Manter em sincronia com electron/launcherGuard.ts.
+    static final String SECRET = "AuroraCore-v1-9fK2mP7qR4sT8wX1zB6nH3jL5cV0yD";
     private static final int TIMEOUT_TICKS = 20 * 20; // 20s
-    private static final long TS_WINDOW_MS = 10L * 24 * 60 * 60 * 1000; // 10 dias
+    private static final long TS_WINDOW_SEC = 10L * 24 * 60 * 60; // 10 dias (segundos, igual ao launcher)
 
     private static volatile boolean ENABLED = true;
 
@@ -105,28 +106,39 @@ public final class LauncherGuardServer {
     private static String validate(ServerPlayer player, Pending pending, String token, long ts, String uuidStr) {
         if (token == null || token.isEmpty()) return "sem-token";
         if (uuidStr == null || uuidStr.isEmpty()) return "sem-uuid";
-        UUID sent;
-        try {
-            sent = UUID.fromString(uuidStr.trim());
-        } catch (Throwable t) {
-            return "uuid-invalido";
+
+        long nowSec = System.currentTimeMillis() / 1000L;
+        // aceita ts em segundos (formato novo) ou millis (legado)
+        long tsSec = ts > 100000000000L ? (ts / 1000L) : ts;
+        if (tsSec <= 0 || Math.abs(nowSec - tsSec) > TS_WINDOW_SEC) return "timestamp-fora-da-janela";
+
+        String sentId = uuidStr.trim().toLowerCase(java.util.Locale.ROOT);
+        String playerId = player.m_20148_().toString().toLowerCase(java.util.Locale.ROOT);
+
+        // aceita token pelo uuid enviado pelo launcher OU pelo uuid real do player (compat)
+        String expectedSent = tokenForId(sentId, tsSec);
+        String expectedPlayer = tokenForId(playerId, tsSec);
+        if (constantTimeEq(expectedSent, token) || constantTimeEq(expectedPlayer, token)) {
+            return null;
         }
-        if (!sent.equals(player.m_20148_())) return "uuid-mismatch";
 
-        long now = System.currentTimeMillis();
-        if (ts <= 0 || Math.abs(now - ts) > TS_WINDOW_MS) return "timestamp-fora-da-janela";
+        // compat legado (formato antigo: uuid:tsMillis)
+        String legacy1 = hmacSha256(SECRET, player.m_20148_().toString() + ":" + ts);
+        String legacy2 = hmacSha256("aurora-core-v1-9f3a7c2d4b1e8f60", player.m_20148_().toString() + ":" + ts);
+        if (constantTimeEq(legacy1, token) || constantTimeEq(legacy2, token)) return null;
 
-        String expected = tokenFor(player.m_20148_(), ts);
-        if (!constantTimeEq(expected, token)) return "token-invalido";
-        return null;
+        LOGGER.warn("[aurora-core] token invalido para {} (sentId={}, playerId={}, ts={}, tsSec={}, tokenLen={})",
+                pending.name, sentId, playerId, ts, tsSec, token.length());
+        return "token-invalido";
     }
 
     static String tokenFor(UUID uuid) {
-        return tokenFor(uuid, 0L);
+        return tokenForId(uuid.toString().toLowerCase(java.util.Locale.ROOT), System.currentTimeMillis() / 1000L);
     }
 
-    static String tokenFor(UUID uuid, long ts) {
-        return hmacSha256(SECRET, uuid.toString() + ":" + ts);
+    static String tokenForId(String id, long tsSec) {
+        // Formato igual ao launcher (electron/launcherGuard.ts): ${uuid}||v1
+        return hmacSha256(SECRET, id + "|" + tsSec + "|v1");
     }
 
     private static String hmacSha256(String key, String data) {

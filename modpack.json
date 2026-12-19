@@ -1841,8 +1841,8 @@
     {
       "name": "aurora_vicky-1.0.5.jar",
       "path": "mods/",
-      "size": 332156,
-      "sha1": "c45c03f477774145a938030932a4a2fd807087ff",
+      "size": 332385,
+      "sha1": "3bce7ebb5d735cae643f2cb130317279268bc6d0",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/aurora_vicky-1.0.5.jar",
       "type": "MOD"
     },
@@ -2124,6 +2124,14 @@
       "size": 138723,
       "sha1": "77efad128734603800f65fe4c21c8958d74aff2a",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/CMDCam_FORGE_v2.2.0_mc1.20.1.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "collective-1.20.1-9.4.jar",
+      "path": "mods/",
+      "size": 1241498,
+      "sha1": "c8f59b6fb90b7c243c7214d3f5c4e9b5c7877f4c",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/collective-1.20.1-9.4.jar",
       "type": "MOD"
     },
     {
@@ -2628,6 +2636,14 @@
       "size": 336013,
       "sha1": "9d02581ff108ce370a78a0f75332197fe4fe9ade",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/familiarslib-1.20.1-1.6.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "fancytabsections-6.3-FORGE-1.20.1.jar",
+      "path": "mods/",
+      "size": 92087,
+      "sha1": "ba57a228b4dc4b0cb1d52d801dd9092de9bfc96d",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/fancytabsections-6.3-FORGE-1.20.1.jar",
       "type": "MOD"
     },
     {
@@ -3159,6 +3175,14 @@
       "type": "MOD"
     },
     {
+      "name": "libtooltips-4.0-FORGE-1.20.1.jar",
+      "path": "mods/",
+      "size": 101723,
+      "sha1": "ced538640457fc87bc933a6b4cef77c5984fd477",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/libtooltips-4.0-FORGE-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
       "name": "lionfishapi-2.4-Fix.jar",
       "path": "mods/",
       "size": 162767,
@@ -3599,6 +3623,14 @@
       "type": "MOD"
     },
     {
+      "name": "playertrackingcompass-1.20.1-4.0.jar",
+      "path": "mods/",
+      "size": 90298,
+      "sha1": "4e1cbd5b67b35945ada2b4ffe3ab31e8bcdd9e54",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/playertrackingcompass-1.20.1-4.0.jar",
+      "type": "MOD"
+    },
+    {
       "name": "polymorph-forge-0.49.10+1.20.1.jar",
       "path": "mods/",
       "size": 299601,
@@ -3767,6 +3799,14 @@
       "type": "MOD"
     },
     {
+      "name": "selling_bin-2.0-FORGE-1.20.1.jar",
+      "path": "mods/",
+      "size": 3655854,
+      "sha1": "638c63534675d12c0276336df0ac35d636dd8e30",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/selling_bin-2.0-FORGE-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
       "name": "SignPlates-Forge-1.20.1-1.1.2.jar",
       "path": "mods/",
       "size": 904950,
@@ -3868,6 +3908,14 @@
       "size": 7845344,
       "sha1": "d62f15913c3bd286fc42c915343d6c2eac94aa4c",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/starcatcher-5.4-FORGE-1.20.1.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "starcatcher_delight-4.1-FORGE-1.20.1.jar",
+      "path": "mods/",
+      "size": 903169,
+      "sha1": "18944a0cb3f65e22655eb5e8cc66d7c2fc62acd5",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/starcatcher_delight-4.1-FORGE-1.20.1.jar",
       "type": "MOD"
     },
     {
