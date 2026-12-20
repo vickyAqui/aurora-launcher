@@ -10,7 +10,8 @@ public final class LauncherGuardClient {
     private LauncherGuardClient() {
     }
 
-    public static void handleRequest() {
+    /** Envia o token proativamente (login) e também como resposta ao desafio do servidor. */
+    public static void sendToken(String reason) {
         String token = System.getProperty("aurora.launcher.token", "");
         String tsStr = System.getProperty("aurora.launcher.ts", "0");
         String uuid = System.getProperty("aurora.launcher.uuid", "");
@@ -20,7 +21,13 @@ public final class LauncherGuardClient {
         } catch (Throwable ignored) {
             ts = 0L;
         }
-        LOGGER.info("[aurora-core] desafio recebido do servidor, respondendo (token presente={})", !token.isEmpty());
+        LOGGER.info("[aurora-core] enviando token ao servidor (motivo={}, tokenPresente={}, ts={}, uuid={})",
+                reason, !token.isEmpty(), ts, uuid);
         LauncherGuardNetwork.sendToServer(token, ts, uuid);
     }
+
+    public static void handleRequest() {
+        sendToken("desafio-servidor");
+    }
 }
+

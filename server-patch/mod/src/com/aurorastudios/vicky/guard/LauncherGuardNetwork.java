@@ -26,10 +26,11 @@ public final class LauncherGuardNetwork {
         channel = NetworkRegistry.newSimpleChannel(
                 new ResourceLocation(AuroraVicky.MOD_ID, "core_guard"),
                 () -> VERSION,
-                // aceita se a versÃ£o bater OU se o outro lado nÃ£o tiver o canal (cliente sem mod)
-                // mas na prÃ¡tica o server-side vai tratar ausÃªncia como falha pelo timeout.
-                VERSION::equals,
-                VERSION::equals
+                // Aceita se a versão bater OU se o outro lado não tiver o canal.
+                // Sem isso, o login pode falhar com "missing required channel" quando
+                // o servidor/cliente ainda não está com o guard carregado.
+                remote -> VERSION.equals(remote) || NetworkRegistry.ABSENT.equals(remote) || NetworkRegistry.ACCEPTVANILLA.equals(remote),
+                remote -> VERSION.equals(remote) || NetworkRegistry.ABSENT.equals(remote) || NetworkRegistry.ACCEPTVANILLA.equals(remote)
         );
         channel.messageBuilder(TokenReply.class, 0)
                 .encoder(TokenReply::encode)
@@ -42,7 +43,6 @@ public final class LauncherGuardNetwork {
                 .consumerMainThread(RequestToken::handle)
                 .add();
     }
-
     public static void requestFrom(ServerPlayer player) {
         try {
             channel.send(PacketDistributor.PLAYER.with(() -> player), new RequestToken());

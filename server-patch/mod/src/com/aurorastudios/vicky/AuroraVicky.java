@@ -39,7 +39,7 @@ public final class AuroraVicky {
     private static final Logger LOGGER = LogManager.getLogger("AuroraPronouns");
 
     public AuroraVicky() {
-        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.5) ===");
+        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.8) ===");
         ModParticles.PARTICLES.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         // The channel must be created during mod construction, before the
@@ -62,6 +62,7 @@ public final class AuroraVicky {
 
         if (isClientDist()) {
             com.aurorastudios.vicky.scoreboard.AuroraScoreboardClient.init(forgeBus);
+            try { com.aurorastudios.vicky.guard.LauncherGuardClientEvents.init(); } catch (Throwable ignored) {}
         }
     }
 
@@ -100,7 +101,14 @@ public final class AuroraVicky {
                 player.m_7755_().getString(), PronounStorage.all().size());
         PronounStorage.all().forEach((stored, raw) ->
                 PronounNetwork.sendTo(player, UUID.fromString(stored), raw));
-        LauncherGuardServer.onPlayerLogin(player);
+
+        // Cliente envia o token proativamente (melhor esforço) assim que loga.
+        // O servidor também agenda um desafio com delay; isso cobre os dois lados.
+        if (player.m_9236_().m_5776_()) {
+            try { com.aurorastudios.vicky.guard.LauncherGuardClient.sendToken("login"); } catch (Throwable ignored) {}
+        } else {
+            LauncherGuardServer.onPlayerLogin(player);
+        }
     }
 
     private static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
