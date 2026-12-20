@@ -33,9 +33,9 @@ public final class ReviveQteBridge {
 
     // key = helper UUID (um helper revive um alvo por vez)
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
-    // cooldown após falha/conclusão para não reabrir o QTE no mesmo instante
-    private static final Map<UUID, Long> COOLDOWN_UNTIL = new ConcurrentHashMap<>();
-    private static final long RETRY_COOLDOWN_MS = 3000L;
+    // Depois que o QTE termina/falha, nao reabre enquanto o jogador continuar segurando o revive.
+    // Isso evita loop e evita prender o HUD 0/100 do PlayerRevive.
+    private static final java.util.Set<UUID> HANDLED_UNTIL_RELEASE = java.util.Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static volatile boolean hooked = false;
     private static volatile boolean available = true; // desliga se mods ausentes
 
@@ -60,6 +60,26 @@ public final class ReviveQteBridge {
         Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
 
         List<ServerPlayer> players = server.m_6846_().m_11314_();
+
+        // quando soltar o revive (nao for mais helper), libera nova tentativa de QTE
+        if (!HANDLED_UNTIL_RELEASE.isEmpty()) {
+            java.util.Set<UUID> stillHelping = new java.util.HashSet<>();
+            for (ServerPlayer target : players) {
+                try {
+                    if (!((Boolean) isBleeding.invoke(null, target))) continue;
+                    Object bleeding = getBleeding.invoke(null, target);
+                    if (bleeding == null) continue;
+                    Method revivingPlayers = bleeding.getClass().getMethod("revivingPlayers");
+                    @SuppressWarnings("unchecked")
+                    List<net.minecraft.world.entity.player.Player> helpers = (List<net.minecraft.world.entity.player.Player>) revivingPlayers.invoke(bleeding);
+                    if (helpers == null) continue;
+                    for (net.minecraft.world.entity.player.Player raw : helpers) {
+                        if (raw instanceof ServerPlayer sp) stillHelping.add(sp.m_20148_());
+                    }
+                } catch (Throwable ignored) {}
+            }
+            HANDLED_UNTIL_RELEASE.removeIf(uuid -> !stillHelping.contains(uuid));
+        }
         // limpa sessões órfãs
         long now = System.currentTimeMillis();
         SESSIONS.entrySet().removeIf(e -> {
@@ -68,8 +88,22 @@ public final class ReviveQteBridge {
             ServerPlayer t = server.m_6846_().m_11259_(s.target);
             if (h == null || t == null) return true;
             try { if (!((Boolean) isBleeding.invoke(null, t))) return true; } catch (Throwable ignored) { return true; }
-            // timeout de segurança (30s sem evento) -> reseta espera para não travar
-            if (s.waiting && now - s.lastActionMs > 30_000L) { s.waiting = false; s.lastActionMs = now; }
+            // timeout de seguranca (30s sem evento): aborta para nao travar/reabrir em loop
+            if (s.waiting && now - s.lastActionMs > 30_000L) {
+                s.waiting = false;
+                SESSIONS.remove(s.helper);
+                HANDLED_UNTIL_RELEASE.add(s.helper);
+                ServerPlayer hp = server.m_6846_().m_11259_(s.helper);
+                if (hp != null) {
+                    try {
+                        Class<?> prs2 = Class.forName("team.creative.playerrevive.server.PlayerReviveServer");
+                        Method removeHelperT = prs2.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
+                        removeHelperT.invoke(null, hp);
+                    } catch (Throwable ignored) {}
+                    notify(hp, "§c[Revive] §fQTE expirou. Solte e tente novamente.");
+                }
+                return true;
+            }
             return false;
         });
 
@@ -84,10 +118,17 @@ public final class ReviveQteBridge {
 
             for (net.minecraft.world.entity.player.Player raw : new ArrayList<>(helpers)) {
                 if (!(raw instanceof ServerPlayer helper)) continue;
-                // pausa o revive vanilla sempre que houver sessão/novo intento
-                try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
+
+                if (HANDLED_UNTIL_RELEASE.contains(helper.m_20148_())) {
+                    // Tentativa ja tratada: nao reabre QTE. Deixa o fluxo do PlayerRevive seguir
+                    // normalmente para nao prender o HUD em 0/100.
+                    continue;
+                }
+
                 Session s = SESSIONS.get(helper.m_20148_());
                 if (s == null || !s.target.equals(target.m_20148_())) {
+                    // pausa o revive vanilla apenas ao iniciar uma nova sessao de QTE
+                    try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
                     s = new Session(helper.m_20148_(), target.m_20148_());
                     SESSIONS.put(helper.m_20148_(), s);
                     if (TOTAL_STAGES <= 1) {
@@ -95,10 +136,13 @@ public final class ReviveQteBridge {
                     } else {
                         notify(helper, "§e[Revive] §fIniciando QTE §7(etapa 1/" + TOTAL_STAGES + ")§f...");
                     }
-                }
-                if (!s.waiting) {
+                    startStage(server, helper, s, prs, revive);
+                } else if (!s.waiting) {
+                    // pronto para proxima etapa
+                    try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
                     startStage(server, helper, s, prs, revive);
                 }
+                // se waiting=true, nao mexe: evita spam de removeHelper que prende HUD em 0/100
             }
         }
     }
@@ -112,9 +156,13 @@ public final class ReviveQteBridge {
 
         if (s.stage > TOTAL_STAGES) {
             // conclui revive
+            try {
+                Method removeHelperM = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
+                removeHelperM.invoke(null, helper);
+            } catch (Throwable ignored) {}
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
-            COOLDOWN_UNTIL.put(s.helper, System.currentTimeMillis() + RETRY_COOLDOWN_MS);
+            HANDLED_UNTIL_RELEASE.add(s.helper);
             notify(helper, "§a[Revive] §fVocê reviveu o jogador!");
             return;
         }
@@ -154,10 +202,15 @@ public final class ReviveQteBridge {
             }
             notify(player, "§a[Revive] §fBoa! Próxima etapa: §6" + s.stage + "§f/§6" + TOTAL_STAGES);
         } else {
-            // Falhou: encerra a sessão. O jogador pode tentar reviver de novo (inicia outro QTE).
-            // Isso evita loop automático de QTEs que causa bug/overlay preso.
+            // Falhou: encerra a sessao e nao reabre QTE automaticamente (evita loop/HUD preso).
+            try {
+                Class<?> prs = Class.forName("team.creative.playerrevive.server.PlayerReviveServer");
+                Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
+                removeHelper.invoke(null, player);
+            } catch (Throwable ignored) {}
             SESSIONS.remove(s.helper);
-            notify(player, "§c[Revive] §fVocê errou o QTE. Tente reviver novamente.");
+            HANDLED_UNTIL_RELEASE.add(s.helper);
+            notify(player, "§c[Revive] §fVocê errou o QTE. Solte e tente reviver de novo.");
         }
     }
 
@@ -170,10 +223,15 @@ public final class ReviveQteBridge {
             Method isBleeding = prs.getMethod("isBleeding", net.minecraft.world.entity.player.Player.class);
             if (!((Boolean) isBleeding.invoke(null, target))) { SESSIONS.remove(s.helper); return; }
             Method revive = prs.getMethod("revive", net.minecraft.world.entity.player.Player.class);
+            try {
+                Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
+                if (helper != null) removeHelper.invoke(null, helper);
+            } catch (Throwable ignored) {}
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
+            HANDLED_UNTIL_RELEASE.add(s.helper);
             if (helper != null) notify(helper, "§a[Revive] §fVocê reviveu o jogador!");
-        } catch (Throwable t) {
+                } catch (Throwable t) {
             LOGGER.warn("[aurora-revive-qte] falha ao concluir revive: {}", t.toString());
         }
     }
