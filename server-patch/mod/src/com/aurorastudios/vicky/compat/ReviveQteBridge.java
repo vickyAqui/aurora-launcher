@@ -10,21 +10,30 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Compat PlayerRevive + QuickTime Events.
+ * Compat PlayerRevive + QTE radial próprio (estilo DBD: agulha girando em círculo).
  * Quando um helper tenta reviver um jogador caído, pausamos o revive vanilla e
- * rodamos 5 etapas de QTE para o helper. Sucesso nas 5 = revive. Falha = volta 1 etapa;
- * se já estava na 1ª, reinicia. Sem dependência hard (reflexão).
+ * abrimos o QTE no cliente do helper. Acerto na zona verde = revive.
+ * PlayerRevive é acessado por reflexão (sem dependência hard).
  */
 public final class ReviveQteBridge {
     private static final Logger LOGGER = LogManager.getLogger("AuroraCore");
     // Quantas vezes o QTE precisa ser concluído para reviver (1 = um único QTE).
     private static final int TOTAL_STAGES = Math.max(1, Integer.getInteger("aurora.revive.stages", 1));
-    private static final String DEFAULT_QTE = System.getProperty("aurora.revive.qte", "revive");
+    // QTE radial próprio (não depende do mod QuickTime Events).
+    private static final int KEY_CODE = Integer.getInteger("aurora.revive.key", 32); // Space
+    private static final String KEY_LABEL = System.getProperty("aurora.revive.key.label", "ESPAÇO");
+    private static final float ZONE_SIZE = readFloat("aurora.revive.zone", 36f);
+    private static final float SPEED = readFloat("aurora.revive.speed", 180f);
+    private static final int DURATION_TICKS = Math.max(40, Integer.getInteger("aurora.revive.time", 100));
+    private static final java.util.concurrent.atomic.AtomicInteger NEXT_ID = new java.util.concurrent.atomic.AtomicInteger(1);
 
     private static final class Session {
         final UUID helper;
         final UUID target;
         int stage = 1; // 1..TOTAL_STAGES
+        int qteId;
+        float zoneStart;
+        long deadlineMs;
         boolean waiting; // QTE em andamento
         long lastActionMs;
 
@@ -44,7 +53,8 @@ public final class ReviveQteBridge {
     public static void init() {
         if (hooked) return;
         hooked = true;
-        tryHookQteListener();
+        LOGGER.info("[aurora-revive-qte] QTE radial Aurora ativo (tecla={}, zona={}°, velocidade={}°/s, limite={} ticks).",
+                KEY_CODE, ZONE_SIZE, SPEED, DURATION_TICKS);
     }
 
     public static void onServerTick(MinecraftServer server) {
@@ -86,22 +96,33 @@ public final class ReviveQteBridge {
             Session s = e.getValue();
             ServerPlayer h = server.m_6846_().m_11259_(s.helper);
             ServerPlayer t = server.m_6846_().m_11259_(s.target);
-            if (h == null || t == null) return true;
-            try { if (!((Boolean) isBleeding.invoke(null, t))) return true; } catch (Throwable ignored) { return true; }
-            // timeout de seguranca (30s sem evento): aborta para nao travar/reabrir em loop
-            if (s.waiting && now - s.lastActionMs > 30_000L) {
-                s.waiting = false;
-                SESSIONS.remove(s.helper);
-                HANDLED_UNTIL_RELEASE.add(s.helper);
-                ServerPlayer hp = server.m_6846_().m_11259_(s.helper);
-                if (hp != null) {
-                    try {
-                        Class<?> prs2 = Class.forName("team.creative.playerrevive.server.PlayerReviveServer");
-                        Method removeHelperT = prs2.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
-                        removeHelperT.invoke(null, hp);
-                    } catch (Throwable ignored) {}
-                    notify(hp, "§c[Revive] §fQTE expirou. Solte e tente novamente.");
+            if (h == null || t == null) {
+                if (h != null) com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(h);
+                return true;
+            }
+            try {
+                if (!((Boolean) isBleeding.invoke(null, t))) {
+                    com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(h);
+                    return true;
                 }
+            } catch (Throwable ignored) {
+                com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(h);
+                return true;
+            }
+            // tempo do QTE esgotou: aborta e fecha o overlay no cliente
+            if (s.waiting && now > s.deadlineMs) {
+                s.waiting = false;
+                HANDLED_UNTIL_RELEASE.add(s.helper);
+                ServerPlayer hp = h;
+                com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(hp);
+                try {
+                    Class<?> prs2 = Class.forName("team.creative.playerrevive.server.PlayerReviveServer");
+                    Method removeHelperT = prs2.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
+                    removeHelperT.invoke(null, hp);
+                } catch (Throwable ignored) {}
+                notify(hp, "§c[Revive] §fQTE expirou. Solte e tente novamente.");
+                // revive() nao roda aqui: avisa o cliente do helper para limpar a HUD 0/100.
+                clearHelperHud(hp);
                 return true;
             }
             return false;
@@ -129,6 +150,8 @@ public final class ReviveQteBridge {
                 if (s == null || !s.target.equals(target.m_20148_())) {
                     // pausa o revive vanilla apenas ao iniciar uma nova sessao de QTE
                     try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
+                    // esconde a HUD 0/100 do PlayerRevive enquanto o QTE radial esta aberto
+                    clearHelperHud(helper);
                     s = new Session(helper.m_20148_(), target.m_20148_());
                     SESSIONS.put(helper.m_20148_(), s);
                     if (TOTAL_STAGES <= 1) {
@@ -140,6 +163,7 @@ public final class ReviveQteBridge {
                 } else if (!s.waiting) {
                     // pronto para proxima etapa
                     try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
+                    clearHelperHud(helper);
                     startStage(server, helper, s, prs, revive);
                 }
                 // se waiting=true, nao mexe: evita spam de removeHelper que prende HUD em 0/100
@@ -150,16 +174,21 @@ public final class ReviveQteBridge {
     private static void startStage(MinecraftServer server, ServerPlayer helper, Session s, Class<?> prs, Method revive) throws Exception {
         // se alvo morreu/levantou entre ticks
         ServerPlayer target = server.m_6846_().m_11259_(s.target);
-        if (target == null) { SESSIONS.remove(s.helper); return; }
+        if (target == null) {
+            com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(helper);
+            SESSIONS.remove(s.helper);
+            return;
+        }
         Method isBleeding = prs.getMethod("isBleeding", net.minecraft.world.entity.player.Player.class);
-        if (!((Boolean) isBleeding.invoke(null, target))) { SESSIONS.remove(s.helper); return; }
+        if (!((Boolean) isBleeding.invoke(null, target))) {
+            com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(helper);
+            SESSIONS.remove(s.helper);
+            return;
+        }
 
         if (s.stage > TOTAL_STAGES) {
-            // conclui revive
-            try {
-                Method removeHelperM = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
-                removeHelperM.invoke(null, helper);
-            } catch (Throwable ignored) {}
+            // conclui revive: NAO remove o helper antes, senao revive()->resetPlayer() nao
+            // encontra o helper e nunca envia o HelperPacket(start=false) que limpa a HUD.
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
@@ -167,25 +196,29 @@ public final class ReviveQteBridge {
             return;
         }
 
-        String qteName = pickQteName();
-        if (qteName == null) {
-            // sem QTE disponível: fallback para revive vanilla (não bloquear)
-            LOGGER.warn("[aurora-revive-qte] Nenhum QTE salvo encontrado; liberando revive vanilla.");
-            available = false;
-            return;
-        }
-        boolean started = startSavedQte(helper, qteName);
-        if (!started) {
-            // cliente sem mod QTE / falha: não travar o jogador
-            LOGGER.warn("[aurora-revive-qte] Não foi possível iniciar QTE para {}. Liberando revive vanilla.", helper.m_7755_().getString());
-            SESSIONS.remove(s.helper);
-            available = false; // evita loop spam; reativa em reinício
-            return;
-        }
+        s.qteId = NEXT_ID.getAndIncrement();
+        s.zoneStart = (float) (Math.random() * 360.0);
+        s.deadlineMs = System.currentTimeMillis() + DURATION_TICKS * 50L;
+        com.aurorastudios.vicky.reviveqte.RadialQteNetwork.start(
+                helper, s.qteId, KEY_CODE, KEY_LABEL, s.zoneStart, ZONE_SIZE, SPEED, DURATION_TICKS);
         s.waiting = true;
         s.lastActionMs = System.currentTimeMillis();
         if (TOTAL_STAGES > 1) {
             notify(helper, "§e[Revive] §fQTE etapa §6" + s.stage + "§f/§6" + TOTAL_STAGES + "§f...");
+        }
+    }
+
+    /** Chamado pelo packet do cliente quando o jogador acerta a zona verde. */
+    public static void onPress(ServerPlayer player, int id, float angle) {
+        try {
+            Session s = SESSIONS.get(player.m_20148_());
+            if (s == null || !s.waiting || s.qteId != id) return;
+            if (System.currentTimeMillis() > s.deadlineMs + 1000L) return;
+            LOGGER.info("[aurora-revive-qte] {} acertou o QTE radial (ângulo {}).",
+                    player.m_7755_().getString(), (int) angle);
+            onFinish(player, true);
+        } catch (Throwable t) {
+            LOGGER.warn("[aurora-revive-qte] falha ao processar acerto: {}", t.toString());
         }
     }
 
@@ -194,6 +227,7 @@ public final class ReviveQteBridge {
         if (s == null || !s.waiting) return;
         s.waiting = false;
         s.lastActionMs = System.currentTimeMillis();
+        com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(player);
         if (success) {
             s.stage++;
             if (s.stage > TOTAL_STAGES) {
@@ -208,6 +242,8 @@ public final class ReviveQteBridge {
                 Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
                 removeHelper.invoke(null, player);
             } catch (Throwable ignored) {}
+            // Sem revive(), ninguem envia o HelperPacket(start=false): fazemos isso aqui.
+            clearHelperHud(player);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
             notify(player, "§c[Revive] §fVocê errou o QTE. Solte e tente reviver de novo.");
@@ -223,10 +259,9 @@ public final class ReviveQteBridge {
             Method isBleeding = prs.getMethod("isBleeding", net.minecraft.world.entity.player.Player.class);
             if (!((Boolean) isBleeding.invoke(null, target))) { SESSIONS.remove(s.helper); return; }
             Method revive = prs.getMethod("revive", net.minecraft.world.entity.player.Player.class);
-            try {
-                Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
-                if (helper != null) removeHelper.invoke(null, helper);
-            } catch (Throwable ignored) {}
+            if (helper != null) com.aurorastudios.vicky.reviveqte.RadialQteNetwork.stop(helper);
+            // revive()->resetPlayer() limpa revivingPlayers e envia HelperPacket(null,false)
+            // ao cliente do helper. Remover antes esvaziaria a lista e prenderia a HUD.
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
@@ -236,64 +271,37 @@ public final class ReviveQteBridge {
         }
     }
 
-    private static void tryHookQteListener() {
+    private static float readFloat(String key, float fallback) {
         try {
-            Class<?> api = Class.forName("com.cotii.api.QuickTimeEventsServerApi");
-            Class<?> listenerClass = Class.forName("com.cotii.api.ServerQuickTimeListener");
-            Object proxy = java.lang.reflect.Proxy.newProxyInstance(listenerClass.getClassLoader(), new Class<?>[]{listenerClass}, (p, m, args) -> {
-                String name = m.getName();
-                if ("onFinish".equals(name) && args != null && args.length == 2) {
-                    Object playerObj = args[0];
-                    Object eventObj = args[1];
-                    if (playerObj instanceof ServerPlayer sp) {
-                        boolean success = (Boolean) eventObj.getClass().getMethod("success").invoke(eventObj);
-                        serverExecute(sp, () -> onFinish(sp, success));
-                    }
-                }
-                // default methods: no-op
-                if (m.getReturnType() == boolean.class) return false;
-                if (m.getReturnType() == int.class) return 0;
-                return null;
-            });
-            api.getMethod("addListener", listenerClass).invoke(null, proxy);
-            LOGGER.info("[aurora-revive-qte] Listener QTE registrado.");
-        } catch (Throwable t) {
-            LOGGER.info("[aurora-revive-qte] QTE API não encontrada (ok sem o mod): {}", t.toString());
+            String raw = System.getProperty(key);
+            return raw == null || raw.isBlank() ? fallback : Float.parseFloat(raw.trim());
+        } catch (Throwable ignored) {
+            return fallback;
         }
     }
 
-    private static String pickQteName() {
+    /**
+     * Avisa o cliente do helper que ele nao esta mais ajudando, limpando a HUD do PlayerRevive
+     * (progresso 0/100 + "Time left"). O PlayerReviveServer.removePlayerAsHelper so mexe na
+     * lista do servidor; o HelperPacket(start=false) normalmente e enviado por revive()->
+     * resetPlayer(). Nos caminhos sem revive (falha/timeout) temos que enviar na mao.
+     */
+    private static void clearHelperHud(ServerPlayer helper) {
         try {
-            Class<?> api = Class.forName("com.cotii.api.QuickTimeEventsServerApi");
-            @SuppressWarnings("unchecked")
-            List<String> names = (List<String>) api.getMethod("savedNames").invoke(null);
-            if (names == null || names.isEmpty()) return null;
-            for (String n : names) { if (DEFAULT_QTE.equalsIgnoreCase(n)) return n; }
-            // prefere nomes que pareçam revive
-            for (String n : names) { String l = n.toLowerCase(Locale.ROOT); if (l.contains("revive") || l.contains("rescue")) return n; }
-            return names.get(0);
+            Class<?> pr = Class.forName("team.creative.playerrevive.PlayerRevive");
+            Object network = pr.getField("NETWORK").get(null);
+            Class<?> packetClass = Class.forName("team.creative.playerrevive.packet.HelperPacket");
+            Object packet = packetClass.getConstructor(UUID.class, boolean.class).newInstance(null, false);
+            for (Method m : network.getClass().getMethods()) {
+                if (!"sendToClient".equals(m.getName()) || m.getParameterCount() != 2) continue;
+                if (!m.getParameterTypes()[1].equals(net.minecraft.server.level.ServerPlayer.class)) continue;
+                m.invoke(network, packet, helper);
+                return;
+            }
+            LOGGER.warn("[aurora-revive-qte] sendToClient do PlayerRevive nao encontrado (HUD pode ficar presa).");
         } catch (Throwable t) {
-            return null;
+            LOGGER.warn("[aurora-revive-qte] falha ao limpar HUD do helper: {}", t.toString());
         }
-    }
-
-    private static boolean startSavedQte(ServerPlayer player, String name) {
-        try {
-            Class<?> api = Class.forName("com.cotii.api.QuickTimeEventsServerApi");
-            Object r = api.getMethod("startSaved", net.minecraft.server.level.ServerPlayer.class, String.class).invoke(null, player, name);
-            return (r instanceof Boolean) ? (Boolean) r : false;
-        } catch (Throwable t) {
-            LOGGER.warn("[aurora-revive-qte] startSaved falhou: {}", t.toString());
-            return false;
-        }
-    }
-
-    private static void serverExecute(ServerPlayer player, Runnable r) {
-        try {
-            MinecraftServer server = player.m_20194_();
-            if (server != null) server.execute(r);
-            else r.run();
-        } catch (Throwable t) { r.run(); }
     }
 
     private static void notify(ServerPlayer player, String msg) {

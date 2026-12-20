@@ -39,13 +39,14 @@ public final class AuroraVicky {
     private static final Logger LOGGER = LogManager.getLogger("AuroraPronouns");
 
     public AuroraVicky() {
-        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.10) ===");
+        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.11) ===");
         ModParticles.PARTICLES.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         // The channel must be created during mod construction, before the
         // network registry is locked.
         PronounNetwork.init();
         LauncherGuardNetwork.init();
+        com.aurorastudios.vicky.reviveqte.RadialQteNetwork.init();
 
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(AuroraVicky::registerCommands);
@@ -63,6 +64,7 @@ public final class AuroraVicky {
         if (isClientDist()) {
             com.aurorastudios.vicky.scoreboard.AuroraScoreboardClient.init(forgeBus);
             try { com.aurorastudios.vicky.guard.LauncherGuardClientEvents.init(); } catch (Throwable ignored) {}
+            try { com.aurorastudios.vicky.reviveqte.RadialQteClient.init(); } catch (Throwable ignored) {}
         }
     }
 
