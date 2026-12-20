@@ -3,6 +3,9 @@ package com.aurorastudios.vicky.reviveqte;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -24,6 +27,7 @@ public final class RadialQteClient {
     private static final int COLOR_NEEDLE = 0xFFFFE36B;
     private static final int COLOR_TEXT = 0xFFFFFFFF;
     private static final int COLOR_DIM = 0xFFB8B8C6;
+    private static final int COLOR_URGENT = 0xFFFF5C5C;
 
     private RadialQteClient() {
     }
@@ -37,7 +41,8 @@ public final class RadialQteClient {
 
     public static void onStart(RadialQteNetwork.Start pkt) {
         active = new Active(pkt.id, pkt.keyCode, pkt.keyLabel, pkt.zoneStart, pkt.zoneSize,
-                pkt.speedDegPerSec, pkt.durationTicks * 50L);
+                pkt.speedDegPerSec, pkt.durationTicks * 50L, pkt.stage, pkt.totalStages);
+        playUi("minecraft:block.note_block.hat", 0.6f, 1.2f);
     }
 
     public static void onStop() {
@@ -58,6 +63,7 @@ public final class RadialQteClient {
             RadialQteNetwork.press(a.id, angle);
         } else {
             a.flashUntil = System.nanoTime() + 260_000_000L;
+            playUi("minecraft:block.note_block.bass", 0.5f, 0.7f);
         }
     }
 
@@ -102,12 +108,28 @@ public final class RadialQteClient {
 
         String title = a.done ? "[REVIVE] Acerto enviado..." : "[REVIVE] Aperte " + a.keyLabel + " no verde";
         centered(g, font, title, cx, cy - radius - 34, COLOR_TEXT);
+        if (a.totalStages > 1) {
+            centered(g, font, "Etapa " + a.stage + "/" + a.totalStages + "  •  zona " + String.format(Locale.ROOT, "%.0f", a.zoneSize) + "°",
+                    cx, cy - radius - 20, COLOR_DIM);
+        }
 
         float remaining = Math.max(0f, (a.durationNanos - elapsed) / 1_000_000_000f);
+        boolean urgent = remaining <= 1.5f;
+        int timeColor = urgent && (System.nanoTime() / 150_000_000L) % 2L == 0L ? COLOR_URGENT : COLOR_DIM;
         centered(g, font, "Tempo: " + String.format(Locale.ROOT, "%.1f", remaining) + "s",
-                cx, cy + radius + 14, COLOR_DIM);
+                cx, cy + radius + 14, timeColor);
         if (miss) {
             centered(g, font, "Errou! Aperte na zona verde.", cx, cy + radius + 28, COLOR_ZONE_BAD);
+        }
+    }
+
+    private static void playUi(String id, float volume, float pitch) {
+        try {
+            Minecraft mc = Minecraft.m_91087_();
+            if (mc == null || mc.m_91106_() == null) return;
+            SoundEvent sound = SoundEvent.m_262824_(new ResourceLocation(id));
+            mc.m_91106_().m_120367_(SimpleSoundInstance.m_119755_(sound, volume, pitch));
+        } catch (Throwable ignored) {
         }
     }
 
@@ -139,13 +161,15 @@ public final class RadialQteClient {
         final float zoneStart;
         final float zoneSize;
         final float speedDegPerSec;
+        final int stage;
+        final int totalStages;
         final long startNanos = System.nanoTime();
         final long durationNanos;
         boolean done;
         long flashUntil;
 
         Active(int id, int keyCode, String keyLabel, float zoneStart, float zoneSize,
-               float speedDegPerSec, long durationMs) {
+               float speedDegPerSec, long durationMs, int stage, int totalStages) {
             this.id = id;
             this.keyCode = keyCode;
             this.keyLabel = keyLabel;
@@ -153,6 +177,8 @@ public final class RadialQteClient {
             this.zoneSize = zoneSize;
             this.speedDegPerSec = speedDegPerSec;
             this.durationNanos = durationMs * 1_000_000L;
+            this.stage = stage;
+            this.totalStages = totalStages;
         }
     }
 }

@@ -20,9 +20,10 @@ public final class ReviveQteBridge {
     // Quantas vezes o QTE precisa ser concluído para reviver (1 = um único QTE).
     private static final int TOTAL_STAGES = Math.max(1, Integer.getInteger("aurora.revive.stages", 1));
     // QTE radial próprio (não depende do mod QuickTime Events).
-    private static final int KEY_CODE = Integer.getInteger("aurora.revive.key", 32); // Space
-    private static final String KEY_LABEL = System.getProperty("aurora.revive.key.label", "ESPAÇO");
+    private static final int KEY_CODE = Integer.getInteger("aurora.revive.key", 69); // E
+    private static final String KEY_LABEL = System.getProperty("aurora.revive.key.label", "E");
     private static final float ZONE_SIZE = readFloat("aurora.revive.zone", 36f);
+    private static final float ZONE_SHRINK = Math.max(0f, readFloat("aurora.revive.zone.shrink", 7f));
     private static final float SPEED = readFloat("aurora.revive.speed", 180f);
     private static final int DURATION_TICKS = Math.max(40, Integer.getInteger("aurora.revive.time", 100));
     private static final java.util.concurrent.atomic.AtomicInteger NEXT_ID = new java.util.concurrent.atomic.AtomicInteger(1);
@@ -53,8 +54,8 @@ public final class ReviveQteBridge {
     public static void init() {
         if (hooked) return;
         hooked = true;
-        LOGGER.info("[aurora-revive-qte] QTE radial Aurora ativo (tecla={}, zona={}°, velocidade={}°/s, limite={} ticks).",
-                KEY_CODE, ZONE_SIZE, SPEED, DURATION_TICKS);
+        LOGGER.info("[aurora-revive-qte] QTE radial Aurora ativo (tecla={}, etapas={}, zona={}° -{}°/etapa, velocidade={}°/s, limite={} ticks).",
+                KEY_LABEL, TOTAL_STAGES, ZONE_SIZE, ZONE_SHRINK, SPEED, DURATION_TICKS);
     }
 
     public static void onServerTick(MinecraftServer server) {
@@ -120,7 +121,7 @@ public final class ReviveQteBridge {
                     Method removeHelperT = prs2.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
                     removeHelperT.invoke(null, hp);
                 } catch (Throwable ignored) {}
-                notify(hp, "§c[Revive] §fQTE expirou. Solte e tente novamente.");
+                ReviveQteActions.run("on_timeout", hp, s.stage, TOTAL_STAGES, s.zoneStart, zoneForStage(s.stage));
                 // revive() nao roda aqui: avisa o cliente do helper para limpar a HUD 0/100.
                 clearHelperHud(hp);
                 return true;
@@ -154,11 +155,6 @@ public final class ReviveQteBridge {
                     clearHelperHud(helper);
                     s = new Session(helper.m_20148_(), target.m_20148_());
                     SESSIONS.put(helper.m_20148_(), s);
-                    if (TOTAL_STAGES <= 1) {
-                        notify(helper, "§e[Revive] §fComplete o QTE para reviver...");
-                    } else {
-                        notify(helper, "§e[Revive] §fIniciando QTE §7(etapa 1/" + TOTAL_STAGES + ")§f...");
-                    }
                     startStage(server, helper, s, prs, revive);
                 } else if (!s.waiting) {
                     // pronto para proxima etapa
@@ -192,20 +188,20 @@ public final class ReviveQteBridge {
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
-            notify(helper, "§a[Revive] §fVocê reviveu o jogador!");
+            ReviveQteActions.run("on_success", helper, s.stage, TOTAL_STAGES, s.zoneStart, zoneForStage(s.stage));
             return;
         }
 
+        float zone = zoneForStage(s.stage);
         s.qteId = NEXT_ID.getAndIncrement();
         s.zoneStart = (float) (Math.random() * 360.0);
         s.deadlineMs = System.currentTimeMillis() + DURATION_TICKS * 50L;
         com.aurorastudios.vicky.reviveqte.RadialQteNetwork.start(
-                helper, s.qteId, KEY_CODE, KEY_LABEL, s.zoneStart, ZONE_SIZE, SPEED, DURATION_TICKS);
+                helper, s.qteId, KEY_CODE, KEY_LABEL, s.zoneStart, zone, SPEED, DURATION_TICKS,
+                s.stage, TOTAL_STAGES);
         s.waiting = true;
         s.lastActionMs = System.currentTimeMillis();
-        if (TOTAL_STAGES > 1) {
-            notify(helper, "§e[Revive] §fQTE etapa §6" + s.stage + "§f/§6" + TOTAL_STAGES + "§f...");
-        }
+        ReviveQteActions.run("on_start", helper, s.stage, TOTAL_STAGES, s.zoneStart, zone);
     }
 
     /** Chamado pelo packet do cliente quando o jogador acerta a zona verde. */
@@ -234,7 +230,7 @@ public final class ReviveQteBridge {
                 tryComplete(player.m_20194_(), s);
                 return;
             }
-            notify(player, "§a[Revive] §fBoa! Próxima etapa: §6" + s.stage + "§f/§6" + TOTAL_STAGES);
+            ReviveQteActions.run("on_stage_clear", player, s.stage, TOTAL_STAGES, s.zoneStart, zoneForStage(s.stage));
         } else {
             // Falhou: encerra a sessao e nao reabre QTE automaticamente (evita loop/HUD preso).
             try {
@@ -246,7 +242,7 @@ public final class ReviveQteBridge {
             clearHelperHud(player);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
-            notify(player, "§c[Revive] §fVocê errou o QTE. Solte e tente reviver de novo.");
+            ReviveQteActions.run("on_fail", player, s.stage, TOTAL_STAGES, s.zoneStart, zoneForStage(s.stage));
         }
     }
 
@@ -265,10 +261,17 @@ public final class ReviveQteBridge {
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
-            if (helper != null) notify(helper, "§a[Revive] §fVocê reviveu o jogador!");
-                } catch (Throwable t) {
+            if (helper != null) {
+                ReviveQteActions.run("on_success", helper, TOTAL_STAGES, TOTAL_STAGES, s.zoneStart, zoneForStage(TOTAL_STAGES));
+            }
+        } catch (Throwable t) {
             LOGGER.warn("[aurora-revive-qte] falha ao concluir revive: {}", t.toString());
         }
+    }
+
+    /** Zona verde encolhe a cada etapa, como os "stages" da wiki do Quick Time Events. */
+    private static float zoneForStage(int stage) {
+        return Math.max(12f, ZONE_SIZE - Math.max(0, stage - 1) * ZONE_SHRINK);
     }
 
     private static float readFloat(String key, float fallback) {
@@ -302,22 +305,5 @@ public final class ReviveQteBridge {
         } catch (Throwable t) {
             LOGGER.warn("[aurora-revive-qte] falha ao limpar HUD do helper: {}", t.toString());
         }
-    }
-
-    private static void notify(ServerPlayer player, String msg) {
-        try {
-            // Component.literal (mojmap) / m_237113_ (srg) - tentativa dupla
-            Object comp;
-            try { comp = net.minecraft.network.chat.Component.class.getMethod("m_237113_", String.class).invoke(null, msg); }
-            catch (Throwable e) { comp = net.minecraft.network.chat.Component.class.getMethod("literal", String.class).invoke(null, msg); }
-            // sendSystemMessage(Component) / m_213846_
-            for (String m : new String[]{"m_213846_", "sendSystemMessage"}) {
-                try { player.getClass().getMethod(m, net.minecraft.network.chat.Component.class).invoke(player, comp); return; } catch (Throwable ignored) {}
-            }
-            // fallback displayClientMessage
-            for (String m : new String[]{"m_5661_", "displayClientMessage"}) {
-                try { player.getClass().getMethod(m, net.minecraft.network.chat.Component.class, boolean.class).invoke(player, comp, true); return; } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
     }
 }

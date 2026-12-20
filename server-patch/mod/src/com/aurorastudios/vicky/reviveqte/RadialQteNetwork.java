@@ -51,10 +51,12 @@ public final class RadialQteNetwork {
 
     /** S -> C: inicia o QTE no cliente do helper. */
     public static void start(ServerPlayer player, int id, int keyCode, String keyLabel,
-                             float zoneStart, float zoneSize, float speedDegPerSec, int durationTicks) {
+                             float zoneStart, float zoneSize, float speedDegPerSec, int durationTicks,
+                             int stage, int totalStages) {
         try {
             channel.send(PacketDistributor.PLAYER.with(() -> player),
-                    new Start(id, keyCode, keyLabel, zoneStart, zoneSize, speedDegPerSec, durationTicks));
+                    new Start(id, keyCode, keyLabel, zoneStart, zoneSize, speedDegPerSec,
+                            durationTicks, stage, totalStages));
         } catch (Throwable t) {
             LOGGER.warn("[aurora-revive-qte] falha ao enviar início do QTE: {}", t.toString());
         }
@@ -86,9 +88,11 @@ public final class RadialQteNetwork {
         final float zoneSize;
         final float speedDegPerSec;
         final int durationTicks;
+        final int stage;
+        final int totalStages;
 
         Start(int id, int keyCode, String keyLabel, float zoneStart, float zoneSize,
-              float speedDegPerSec, int durationTicks) {
+              float speedDegPerSec, int durationTicks, int stage, int totalStages) {
             this.id = id;
             this.keyCode = keyCode;
             this.keyLabel = keyLabel;
@@ -96,6 +100,8 @@ public final class RadialQteNetwork {
             this.zoneSize = zoneSize;
             this.speedDegPerSec = speedDegPerSec;
             this.durationTicks = durationTicks;
+            this.stage = stage;
+            this.totalStages = totalStages;
         }
 
         static void encode(Start pkt, FriendlyByteBuf buf) {
@@ -106,11 +112,14 @@ public final class RadialQteNetwork {
             buf.writeFloat(pkt.zoneSize);
             buf.writeFloat(pkt.speedDegPerSec);
             buf.writeInt(pkt.durationTicks);
+            buf.writeInt(pkt.stage);
+            buf.writeInt(pkt.totalStages);
         }
 
         static Start decode(FriendlyByteBuf buf) {
             return new Start(buf.readInt(), buf.readInt(), buf.m_130277_(),
-                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readInt());
+                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readInt(),
+                    buf.readInt(), buf.readInt());
         }
 
         static void handle(Start pkt, Supplier<NetworkEvent.Context> ctx) {
