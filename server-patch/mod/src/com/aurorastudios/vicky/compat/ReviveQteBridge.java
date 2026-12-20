@@ -17,7 +17,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ReviveQteBridge {
     private static final Logger LOGGER = LogManager.getLogger("AuroraCore");
-    private static final int TOTAL_STAGES = 5;
+    // Quantas vezes o QTE precisa ser concluído para reviver (1 = um único QTE).
+    private static final int TOTAL_STAGES = Math.max(1, Integer.getInteger("aurora.revive.stages", 1));
     private static final String DEFAULT_QTE = System.getProperty("aurora.revive.qte", "revive");
 
     private static final class Session {
@@ -32,6 +33,9 @@ public final class ReviveQteBridge {
 
     // key = helper UUID (um helper revive um alvo por vez)
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+    // cooldown após falha/conclusão para não reabrir o QTE no mesmo instante
+    private static final Map<UUID, Long> COOLDOWN_UNTIL = new ConcurrentHashMap<>();
+    private static final long RETRY_COOLDOWN_MS = 3000L;
     private static volatile boolean hooked = false;
     private static volatile boolean available = true; // desliga se mods ausentes
 
@@ -86,7 +90,11 @@ public final class ReviveQteBridge {
                 if (s == null || !s.target.equals(target.m_20148_())) {
                     s = new Session(helper.m_20148_(), target.m_20148_());
                     SESSIONS.put(helper.m_20148_(), s);
-                    notify(helper, "§e[Revive] §fIniciando QTE §7(etapa 1/" + TOTAL_STAGES + ")§f...");
+                    if (TOTAL_STAGES <= 1) {
+                        notify(helper, "§e[Revive] §fComplete o QTE para reviver...");
+                    } else {
+                        notify(helper, "§e[Revive] §fIniciando QTE §7(etapa 1/" + TOTAL_STAGES + ")§f...");
+                    }
                 }
                 if (!s.waiting) {
                     startStage(server, helper, s, prs, revive);
@@ -106,6 +114,7 @@ public final class ReviveQteBridge {
             // conclui revive
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
+            COOLDOWN_UNTIL.put(s.helper, System.currentTimeMillis() + RETRY_COOLDOWN_MS);
             notify(helper, "§a[Revive] §fVocê reviveu o jogador!");
             return;
         }
@@ -127,7 +136,9 @@ public final class ReviveQteBridge {
         }
         s.waiting = true;
         s.lastActionMs = System.currentTimeMillis();
-        notify(helper, "§e[Revive] §fQTE etapa §6" + s.stage + "§f/§6" + TOTAL_STAGES + "§f...");
+        if (TOTAL_STAGES > 1) {
+            notify(helper, "§e[Revive] §fQTE etapa §6" + s.stage + "§f/§6" + TOTAL_STAGES + "§f...");
+        }
     }
 
     private static void onFinish(ServerPlayer player, boolean success) {
@@ -138,19 +149,15 @@ public final class ReviveQteBridge {
         if (success) {
             s.stage++;
             if (s.stage > TOTAL_STAGES) {
-                // revive no próximo tick via startStage (ou aqui)
                 tryComplete(player.m_20194_(), s);
                 return;
             }
             notify(player, "§a[Revive] §fBoa! Próxima etapa: §6" + s.stage + "§f/§6" + TOTAL_STAGES);
         } else {
-            s.stage--;
-            if (s.stage < 1) {
-                s.stage = 1;
-                notify(player, "§c[Revive] §fVocê errou tudo. Reiniciando na etapa §61/" + TOTAL_STAGES + "§f.");
-            } else {
-                notify(player, "§c[Revive] §fErrou! Voltou para a etapa §6" + s.stage + "§f/§6" + TOTAL_STAGES + "§f.");
-            }
+            // Falhou: encerra a sessão. O jogador pode tentar reviver de novo (inicia outro QTE).
+            // Isso evita loop automático de QTEs que causa bug/overlay preso.
+            SESSIONS.remove(s.helper);
+            notify(player, "§c[Revive] §fVocê errou o QTE. Tente reviver novamente.");
         }
     }
 

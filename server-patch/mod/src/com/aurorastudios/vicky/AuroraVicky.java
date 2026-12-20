@@ -39,7 +39,7 @@ public final class AuroraVicky {
     private static final Logger LOGGER = LogManager.getLogger("AuroraPronouns");
 
     public AuroraVicky() {
-        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.8) ===");
+        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.9) ===");
         ModParticles.PARTICLES.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         // The channel must be created during mod construction, before the
