@@ -100,6 +100,8 @@ public final class ReviveQteBridge {
                         Method removeHelperT = prs2.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
                         removeHelperT.invoke(null, hp);
                     } catch (Throwable ignored) {}
+                    // revive() nao roda neste caminho: ninguem envia o HelperPacket(start=false).
+                    clearHelperHud(hp);
                     notify(hp, "§c[Revive] §fQTE expirou. Solte e tente novamente.");
                 }
                 return true;
@@ -129,6 +131,7 @@ public final class ReviveQteBridge {
                 if (s == null || !s.target.equals(target.m_20148_())) {
                     // pausa o revive vanilla apenas ao iniciar uma nova sessao de QTE
                     try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
+                    clearHelperHud(helper);
                     s = new Session(helper.m_20148_(), target.m_20148_());
                     SESSIONS.put(helper.m_20148_(), s);
                     if (TOTAL_STAGES <= 1) {
@@ -140,6 +143,7 @@ public final class ReviveQteBridge {
                 } else if (!s.waiting) {
                     // pronto para proxima etapa
                     try { removeHelper.invoke(null, helper); } catch (Throwable ignored) {}
+                    clearHelperHud(helper);
                     startStage(server, helper, s, prs, revive);
                 }
                 // se waiting=true, nao mexe: evita spam de removeHelper que prende HUD em 0/100
@@ -155,11 +159,8 @@ public final class ReviveQteBridge {
         if (!((Boolean) isBleeding.invoke(null, target))) { SESSIONS.remove(s.helper); return; }
 
         if (s.stage > TOTAL_STAGES) {
-            // conclui revive
-            try {
-                Method removeHelperM = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
-                removeHelperM.invoke(null, helper);
-            } catch (Throwable ignored) {}
+            // conclui revive: NAO remove o helper antes, senao revive()->resetPlayer() nao
+            // encontra o helper e nunca envia o HelperPacket(start=false) que limpa a HUD.
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
@@ -208,6 +209,8 @@ public final class ReviveQteBridge {
                 Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
                 removeHelper.invoke(null, player);
             } catch (Throwable ignored) {}
+            // Sem revive(), ninguem envia o HelperPacket(start=false): fazemos isso aqui.
+            clearHelperHud(player);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
             notify(player, "§c[Revive] §fVocê errou o QTE. Solte e tente reviver de novo.");
@@ -223,10 +226,8 @@ public final class ReviveQteBridge {
             Method isBleeding = prs.getMethod("isBleeding", net.minecraft.world.entity.player.Player.class);
             if (!((Boolean) isBleeding.invoke(null, target))) { SESSIONS.remove(s.helper); return; }
             Method revive = prs.getMethod("revive", net.minecraft.world.entity.player.Player.class);
-            try {
-                Method removeHelper = prs.getMethod("removePlayerAsHelper", net.minecraft.world.entity.player.Player.class);
-                if (helper != null) removeHelper.invoke(null, helper);
-            } catch (Throwable ignored) {}
+            // revive()->resetPlayer() limpa revivingPlayers e envia HelperPacket(null,false)
+            // ao cliente do helper. Remover antes esvaziaria a lista e prenderia a HUD.
             revive.invoke(null, target);
             SESSIONS.remove(s.helper);
             HANDLED_UNTIL_RELEASE.add(s.helper);
@@ -294,6 +295,30 @@ public final class ReviveQteBridge {
             if (server != null) server.execute(r);
             else r.run();
         } catch (Throwable t) { r.run(); }
+    }
+
+    /**
+     * Avisa o cliente do helper que ele nao esta mais ajudando, limpando a HUD do PlayerRevive
+     * (progresso 0/100 + "Time left"). O PlayerReviveServer.removePlayerAsHelper so mexe na
+     * lista do servidor; o HelperPacket(start=false) normalmente e enviado por revive()->
+     * resetPlayer(). Nos caminhos sem revive (falha/timeout) temos que enviar na mao.
+     */
+    private static void clearHelperHud(ServerPlayer helper) {
+        try {
+            Class<?> pr = Class.forName("team.creative.playerrevive.PlayerRevive");
+            Object network = pr.getField("NETWORK").get(null);
+            Class<?> packetClass = Class.forName("team.creative.playerrevive.packet.HelperPacket");
+            Object packet = packetClass.getConstructor(UUID.class, boolean.class).newInstance(null, false);
+            for (Method m : network.getClass().getMethods()) {
+                if (!"sendToClient".equals(m.getName()) || m.getParameterCount() != 2) continue;
+                if (!m.getParameterTypes()[1].equals(net.minecraft.server.level.ServerPlayer.class)) continue;
+                m.invoke(network, packet, helper);
+                return;
+            }
+            LOGGER.warn("[aurora-revive-qte] sendToClient do PlayerRevive nao encontrado (HUD pode ficar presa).");
+        } catch (Throwable t) {
+            LOGGER.warn("[aurora-revive-qte] falha ao limpar HUD do helper: {}", t.toString());
+        }
     }
 
     private static void notify(ServerPlayer player, String msg) {
