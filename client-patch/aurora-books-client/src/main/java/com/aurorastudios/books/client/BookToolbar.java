@@ -26,7 +26,7 @@ public final class BookToolbar {
     public static final int DOCK_HEIGHT = 84;
     private static final int BUTTON_HEIGHT = 16;
 
-    private static final int FONT_WIDTH = 60;
+    private static final int FONT_WIDTH = 90;
     private static final int SIZE_WIDTH = 22;
     private static final int SIZE_GAP = 2;
     private static final int INK_WIDTH = 46;
@@ -56,7 +56,8 @@ public final class BookToolbar {
                 () -> {
                     BookFontManager.Choice choice = BookFontManager.selected();
                     var label = Component.literal("Aa " + choice.label());
-                    if (choice.id() != null) label = label.withStyle(style -> style.withFont(choice.id()));
+                    var activeFont = BookFontManager.activeFont();
+                    if (activeFont != null) label = label.withStyle(style -> style.withFont(activeFont));
                     return label;
                 },
                 button -> {
@@ -66,7 +67,7 @@ public final class BookToolbar {
                 null, null,
                 () -> Component.translatable("aurora_books.toolbar.font")
                         .append(" (" + BookFontManager.selected().label() + " · "
-                                + (BookFontManager.selected().id() == null
+                                + (BookFontManager.activeFont() == null
                                         ? "100" : BookFontManager.sizePercent()) + "%)")));
         x += FONT_WIDTH + GAP;
 

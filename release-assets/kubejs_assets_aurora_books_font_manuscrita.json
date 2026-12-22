@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "aurora_books:architects-daughter.ttf",
+      "shift": [
+        0.0,
+        -0.07
+      ],
+      "size": 10.6,
+      "oversample": 3.0
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

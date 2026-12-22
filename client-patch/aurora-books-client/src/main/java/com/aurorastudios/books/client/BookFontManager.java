@@ -23,10 +23,12 @@ public final class BookFontManager {
 
     private static final List<Choice> CHOICES = List.of(
             new Choice("MC", null, null),
-            new Choice("Serifa", font("serif"), new ResourceLocation[]{
-                    font("serif_0"), font("serif_1"), font("serif"), font("serif_3"), font("serif_4")}),
-            new Choice("Gótica", font("gothic"), new ResourceLocation[]{
-                    font("gothic_0"), font("gothic_1"), font("gothic"), font("gothic_3"), font("gothic_4")})
+            new Choice("Serifa", font("serif"), sizes("serif")),
+            new Choice("Gótica", font("gothic"), sizes("gothic")),
+            new Choice("Clássica", font("classica"), sizes("classica")),
+            new Choice("Antiga", font("antiga"), sizes("antiga")),
+            new Choice("Manuscrita", font("manuscrita"), sizes("manuscrita")),
+            new Choice("Aventura", font("aventura"), sizes("aventura"))
     );
     private static int selected;
     private static int sizeIndex = DEFAULT_SIZE_INDEX;
@@ -41,6 +43,12 @@ public final class BookFontManager {
 
     private static ResourceLocation font(String name) {
         return new ResourceLocation("aurora_books", name);
+    }
+
+    private static ResourceLocation[] sizes(String family) {
+        return new ResourceLocation[]{
+                font(family + "_0"), font(family + "_1"), font(family),
+                font(family + "_3"), font(family + "_4")};
     }
 
     public static Choice selected() {
@@ -68,7 +76,7 @@ public final class BookFontManager {
         sizeIndex = Math.max(0, Math.min(SIZE_PERCENT.length - 1, sizeIndex + delta));
     }
 
-    private static @org.jetbrains.annotations.Nullable ResourceLocation activeFont() {
+    public static @org.jetbrains.annotations.Nullable ResourceLocation activeFont() {
         ResourceLocation[] sizes = selected().sizes();
         return sizes == null ? null : sizes[sizeIndex];
     }

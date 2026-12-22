@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "aurora_books:cinzel.ttf",
+      "shift": [
+        0.0,
+        -0.15
+      ],
+      "size": 10.5,
+      "oversample": 3.0
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

@@ -83,11 +83,13 @@ public class AuroraBookButton extends Button {
         int labelWidth = styled ? minecraft.font.width(component) : minecraft.font.width(text);
         int textX = x + (width - reserved - labelWidth) / 2;
         int textY = y + (height - 8) / 2;
+        graphics.enableScissor(x + 1, y, x + width - 1, y + height);
         if (styled) {
             graphics.drawString(minecraft.font, component, textX, textY, color, false);
         } else {
             graphics.drawString(minecraft.font, text, textX, textY, color, false);
         }
+        graphics.disableScissor();
 
         if (swatch != null) {
             int swatchX = x + width - 10;
