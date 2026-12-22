@@ -57,5 +57,7 @@
   "aurora_books.images.gallery_badge": "LIVRO",
   "aurora_books.images.local_action_tip": "Enviar este arquivo para a galeria e colocá-lo na página.",
   "aurora_books.images.gallery_action_tip": "Colocar esta imagem da galeria na página.",
-  "aurora_books.images.count": "%s imagem(ns)"
+  "aurora_books.images.count": "%s imagem(ns)",
+  "aurora_books.toolbar.size_down_tip": "Diminuir o tamanho da fonte (Serifa e Gótica)",
+  "aurora_books.toolbar.size_up_tip": "Aumentar o tamanho da fonte (Serifa e Gótica)"
 }

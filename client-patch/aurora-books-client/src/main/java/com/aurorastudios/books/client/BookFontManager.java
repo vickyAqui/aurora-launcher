@@ -17,16 +17,31 @@ import java.util.List;
 import java.util.Optional;
 
 public final class BookFontManager {
+    /** Five calibrated sizes; index 2 (100%) maps to the original serif/gothic ids. */
+    private static final int[] SIZE_PERCENT = {85, 92, 100, 112, 125};
+    private static final int DEFAULT_SIZE_INDEX = 2;
+
     private static final List<Choice> CHOICES = List.of(
-            new Choice("MC", null),
-            new Choice("Serifa", new ResourceLocation("aurora_books", "serif")),
-            new Choice("Gótica", new ResourceLocation("aurora_books", "gothic"))
+            new Choice("MC", null, null),
+            new Choice("Serifa", font("serif"), new ResourceLocation[]{
+                    font("serif_0"), font("serif_1"), font("serif"), font("serif_3"), font("serif_4")}),
+            new Choice("Gótica", font("gothic"), new ResourceLocation[]{
+                    font("gothic_0"), font("gothic_1"), font("gothic"), font("gothic_3"), font("gothic_4")})
     );
     private static int selected;
+    private static int sizeIndex = DEFAULT_SIZE_INDEX;
 
     private BookFontManager() {}
 
-    public record Choice(String label, ResourceLocation id) {}
+    public record Choice(String label, ResourceLocation id, ResourceLocation[] sizes) {
+        public Choice(String label, ResourceLocation id) {
+            this(label, id, id == null ? null : new ResourceLocation[]{id});
+        }
+    }
+
+    private static ResourceLocation font(String name) {
+        return new ResourceLocation("aurora_books", name);
+    }
 
     public static Choice selected() {
         return CHOICES.get(selected);
@@ -37,9 +52,31 @@ public final class BookFontManager {
         return selected();
     }
 
+    public static int sizePercent() {
+        return SIZE_PERCENT[sizeIndex];
+    }
+
+    public static boolean canIncreaseSize() {
+        return sizeIndex < SIZE_PERCENT.length - 1;
+    }
+
+    public static boolean canDecreaseSize() {
+        return sizeIndex > 0;
+    }
+
+    public static void stepSize(int delta) {
+        sizeIndex = Math.max(0, Math.min(SIZE_PERCENT.length - 1, sizeIndex + delta));
+    }
+
+    private static @org.jetbrains.annotations.Nullable ResourceLocation activeFont() {
+        ResourceLocation[] sizes = selected().sizes();
+        return sizes == null ? null : sizes[sizeIndex];
+    }
+
     public static Style style(Style base) {
         Style result = base;
-        if (selected().id() != null) result = result.withFont(selected().id());
+        ResourceLocation active = activeFont();
+        if (active != null) result = result.withFont(active);
         if (result.getColor() == null) result = result.withColor(TextColor.fromRgb(BookTextPalette.current().argb() & 0xFFFFFF));
         return result;
     }

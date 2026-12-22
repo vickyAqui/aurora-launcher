@@ -3,7 +3,10 @@
     {
       "type": "ttf",
       "file": "aurora_books:lora-variable.ttf",
-      "shift": [0.0, -0.8],
+      "shift": [
+        0.0,
+        -0.8
+      ],
       "size": 10.5,
       "oversample": 3.0
     },

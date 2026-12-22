@@ -22,5 +22,7 @@
   "aurora_books.images.gallery_badge": "BOOK",
   "aurora_books.images.local_action_tip": "Upload this file to the gallery and place it on the page.",
   "aurora_books.images.gallery_action_tip": "Place this gallery image on the page.",
-  "aurora_books.images.count": "%s image(s)"
+  "aurora_books.images.count": "%s image(s)",
+  "aurora_books.toolbar.size_down_tip": "Decrease font size (Serif and Gothic)",
+  "aurora_books.toolbar.size_up_tip": "Increase font size (Serif and Gothic)"
 }

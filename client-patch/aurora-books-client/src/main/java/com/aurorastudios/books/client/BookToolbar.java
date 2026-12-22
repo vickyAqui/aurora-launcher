@@ -27,6 +27,8 @@ public final class BookToolbar {
     private static final int BUTTON_HEIGHT = 16;
 
     private static final int FONT_WIDTH = 60;
+    private static final int SIZE_WIDTH = 22;
+    private static final int SIZE_GAP = 2;
     private static final int INK_WIDTH = 46;
     private static final int IMAGE_WIDTH = 40;
     private static final int GAP = 4;
@@ -63,8 +65,32 @@ public final class BookToolbar {
                 },
                 null, null,
                 () -> Component.translatable("aurora_books.toolbar.font")
-                        .append(" (" + BookFontManager.selected().label() + ")")));
+                        .append(" (" + BookFontManager.selected().label() + " · "
+                                + (BookFontManager.selected().id() == null
+                                        ? "100" : BookFontManager.sizePercent()) + "%)")));
         x += FONT_WIDTH + GAP;
+
+        adder.accept(new AuroraBookButton(x, y, SIZE_WIDTH, BUTTON_HEIGHT,
+                () -> Component.literal("A-"),
+                button -> {
+                    BookFontManager.stepSize(-1);
+                    refresh.run();
+                },
+                null, null,
+                () -> Component.translatable("aurora_books.toolbar.size_down_tip")
+                        .append(" (" + BookFontManager.sizePercent() + "%)")));
+        x += SIZE_WIDTH + SIZE_GAP;
+
+        adder.accept(new AuroraBookButton(x, y, SIZE_WIDTH, BUTTON_HEIGHT,
+                () -> Component.literal("A+"),
+                button -> {
+                    BookFontManager.stepSize(1);
+                    refresh.run();
+                },
+                null, null,
+                () -> Component.translatable("aurora_books.toolbar.size_up_tip")
+                        .append(" (" + BookFontManager.sizePercent() + "%)")));
+        x += SIZE_WIDTH + GAP;
 
         adder.accept(new AuroraBookButton(x, y, INK_WIDTH, BUTTON_HEIGHT,
                 () -> Component.translatable("aurora_books.toolbar.ink_short"),
@@ -127,6 +153,7 @@ public final class BookToolbar {
     }
 
     private static int totalWidth(boolean editing) {
-        return FONT_WIDTH + GAP + INK_WIDTH + (editing ? GAP + IMAGE_WIDTH : 0);
+        return FONT_WIDTH + GAP + SIZE_WIDTH + SIZE_GAP + SIZE_WIDTH + GAP + INK_WIDTH
+                + (editing ? GAP + IMAGE_WIDTH : 0);
     }
 }
