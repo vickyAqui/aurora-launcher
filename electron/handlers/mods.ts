@@ -86,7 +86,19 @@ function manifestUrls(slug: string): string[] {
 }
 
 async function downloadManifest(url: string): Promise<IModpackManifest> {
-  const manifestRes = await fetch(url)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 20000)
+  let manifestRes: Response
+  try {
+    manifestRes = await fetch(url, { signal: controller.signal })
+  } catch (err) {
+    if ((err as Error).name === 'AbortError' || (err as Error).name === 'TimeoutError') {
+      throw new ModpackUnavailableError('tempo esgotado ao baixar o manifesto do modpack')
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
   if (!manifestRes.ok) throw new ModpackUnavailableError(`manifesto indisponível (HTTP ${manifestRes.status})`)
 
   const bytes = Buffer.from(await manifestRes.arrayBuffer())
