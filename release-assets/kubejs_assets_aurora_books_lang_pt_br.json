@@ -17,5 +17,10 @@
   "aurora_books.toolbar.font": "Fonte do livro",
   "aurora_books.toolbar.ink": "Cor da tinta",
   "aurora_books.toolbar.ink_short": "Tinta",
-  "aurora_books.toolbar.image": "Galeria de ilustrações do livro"
+  "aurora_books.toolbar.image": "Galeria de ilustrações do livro",
+  "aurora_books.images.local_badge": "LOCAL",
+  "aurora_books.images.gallery_badge": "LIVRO",
+  "aurora_books.images.local_action_tip": "Enviar este arquivo para a galeria e colocá-lo na página.",
+  "aurora_books.images.gallery_action_tip": "Colocar esta imagem da galeria na página.",
+  "aurora_books.images.count": "%s imagem(ns)"
 }

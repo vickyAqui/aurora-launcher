@@ -40,9 +40,12 @@ import java.util.stream.Stream;
  */
 public final class BookImagePickerScreen extends Screen {
     private static final int PAGE_SIZE = 4;
-    private static final int ROW_WIDTH = 236;
+    private static final int PANEL_WIDTH = 284;
+    private static final int PANEL_HEIGHT = 226;
+    private static final int ROW_WIDTH = 244;
     private static final int ROW_HEIGHT = 26;
-    private static final int ROW_GAP = 2;
+    private static final int ROW_GAP = 3;
+    private static final int THUMB_SIZE = 22;
     private static final int MAX_LOCAL_FILES = 24;
 
     private static BookImagePickerScreen openScreen;
@@ -99,21 +102,24 @@ public final class BookImagePickerScreen extends Screen {
     @Override
     protected void init() {
         openScreen = this;
-        panelLeft = width / 2 - 142;
-        panelTop = height / 2 - 107;
+        panelLeft = width / 2 - PANEL_WIDTH / 2;
+        panelTop = height / 2 - PANEL_HEIGHT / 2;
 
         boolean hasImage = target != null
                 && (BookIllustrations.read(bookStack).stream().anyMatch(e -> e.page() == pageIndex)
                 || BookTokens.containsToken(target.getEditor().getString().toStringWithoutFormatting())
                 || target.getEditor().getString().toStringWithoutFormatting().contains("[aurora-img:"));
         addRenderableWidget(new AuroraBookButton(hasImage ? width / 2 - 122 : width / 2 - 65,
-                panelTop + 152, 130, 16,
+                panelTop + 156, 130, 16,
                 () -> Component.translatable("aurora_books.images.position",
                         Component.translatable(placement.labelKey)).append(" »"),
                 button -> placement = placement.next(),
-                Tooltip.create(Component.translatable("aurora_books.images.position_tip")), null));
+                null, null,
+                () -> Component.translatable("aurora_books.images.position_tip").append("\n")
+                        .append(Component.translatable("aurora_books.images.position",
+                                Component.translatable(placement.labelKey)))));
         if (hasImage) {
-            addRenderableWidget(new AuroraBookButton(width / 2 + 12, panelTop + 152, 100, 16,
+            addRenderableWidget(new AuroraBookButton(width / 2 + 12, panelTop + 156, 100, 16,
                     () -> Component.translatable("aurora_books.images.remove"),
                     button -> removeImage(),
                     Tooltip.create(Component.translatable("aurora_books.images.remove_tip")), null));
@@ -121,7 +127,7 @@ public final class BookImagePickerScreen extends Screen {
 
         int total = 78 + 6 + 82 + 6 + 70;
         int x = width / 2 - total / 2;
-        int y = panelTop + 180;
+        int y = panelTop + 188;
         addRenderableWidget(new AuroraBookButton(x, y, 78, 16,
                 () -> Component.translatable("aurora_books.images.folder"),
                 button -> openFolder(),
@@ -435,6 +441,18 @@ public final class BookImagePickerScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        int pages = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        if (pages <= 1) return super.mouseScrolled(mouseX, mouseY, delta);
+        int next = Math.max(0, Math.min(pages - 1, page + (delta < 0 ? 1 : -1)));
+        if (next != page) {
+            page = next;
+            rebuildRows(false);
+        }
+        return true;
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             int index = rowAt(mouseX, mouseY);
@@ -454,8 +472,8 @@ public final class BookImagePickerScreen extends Screen {
     private void drawPanel(GuiGraphics graphics) {
         int x = panelLeft;
         int y = panelTop;
-        int width = 284;
-        int height = 214;
+        int width = PANEL_WIDTH;
+        int height = PANEL_HEIGHT;
         graphics.fill(x + 3, y + 3, x + width + 3, y + height + 3, 0x55000000);
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF8C6A2A);
         graphics.fill(x, y, x + width, y + height, 0xF226160A);
@@ -463,10 +481,16 @@ public final class BookImagePickerScreen extends Screen {
         graphics.fill(x + 2, y + height - 3, x + width - 2, y + height - 1, 0xFF160C04);
         graphics.fill(x - 3, y + 10, x, y + 16, 0xFF8C6A2A);
         graphics.fill(x + width, y + 10, x + width + 3, y + 16, 0xFF8C6A2A);
+        graphics.fill(x - 2, y + 12, x, y + 14, 0xFFE3B44E);
+        graphics.fill(x + width, y + 12, x + width + 2, y + 14, 0xFFE3B44E);
         graphics.fill(x + 6, y + 6, x + width - 6, y + 7, 0xFF6B4A1E);
         graphics.fill(x + 6, y + height - 7, x + width - 6, y + height - 6, 0xFF6B4A1E);
         graphics.fill(x + 6, y + 6, x + 7, y + height - 6, 0xFF6B4A1E);
         graphics.fill(x + width - 7, y + 6, x + width - 6, y + height - 6, 0xFF6B4A1E);
+        // Header / footer hairlines give the gallery a clear section structure.
+        graphics.fill(x + 10, y + 29, x + width - 10, y + 30, 0xFF6B4A1E);
+        graphics.fill(x + 10, y + 150, x + width - 10, y + 151, 0xFF6B4A1E);
+        graphics.fill(x + 10, y + 206, x + width - 10, y + 207, 0x804E3616);
     }
 
     private void drawThumbnail(GuiGraphics graphics, Entry entry, int x, int y, int size) {
@@ -486,9 +510,11 @@ public final class BookImagePickerScreen extends Screen {
             graphics.blit(texture, x + (size - drawWidth) / 2, y + (size - drawHeight) / 2,
                     0, 0, drawWidth, drawHeight, info.width(), info.height());
         } else if (entry.local() != null) {
-            graphics.drawString(font, "PNG", x + 2, y + 9, 0xFFD9A441, false);
+            graphics.drawString(font, "PNG", x + (size - font.width("PNG")) / 2,
+                    y + (size - 8) / 2, 0xFFD9A441, false);
         } else {
-            graphics.drawString(font, "IMG", x + 2, y + 9, 0xFF8C6A2A, false);
+            graphics.drawString(font, "IMG", x + (size - font.width("IMG")) / 2,
+                    y + (size - 8) / 2, 0xFF8C6A2A, false);
             if (entry.galleryId() != null) BookImageCache.requestIfMissing(entry.galleryId());
         }
     }
@@ -504,6 +530,7 @@ public final class BookImagePickerScreen extends Screen {
                 width / 2, panelTop + 21, 0xFFB7A57E);
 
         int rowsTop = panelTop + 34;
+        int hoveredRow = -1;
         for (int i = 0; i < PAGE_SIZE; i++) {
             int index = page * PAGE_SIZE + i;
             if (index >= entries.size()) break;
@@ -512,28 +539,44 @@ public final class BookImagePickerScreen extends Screen {
             int y = rowsTop + i * (ROW_HEIGHT + ROW_GAP);
             boolean hovered = mouseX >= x && mouseX < x + ROW_WIDTH
                     && mouseY >= y && mouseY < y + ROW_HEIGHT;
+            if (hovered) hoveredRow = index;
 
+            boolean local = entry.local() != null;
             graphics.fill(x, y, x + ROW_WIDTH, y + ROW_HEIGHT,
                     hovered ? 0xFFE3B44E : 0xFF6B4A1E);
             graphics.fill(x + 1, y + 1, x + ROW_WIDTH - 1, y + ROW_HEIGHT - 1,
-                    hovered ? 0xF23A2612 : 0xF020120A);
+                    hovered ? 0xF23A2612 : (i % 2 == 0 ? 0xF020120A : 0xF01A0F08));
             if (hovered) graphics.fill(x, y, x + 3, y + ROW_HEIGHT, 0xFFE3B44E);
-            drawThumbnail(graphics, entry, x + 3, y + 3, 20);
-            graphics.drawString(font, trim(entry.name(), 190), x + 28, y + 4,
+            drawThumbnail(graphics, entry, x + 3, y + 2, THUMB_SIZE);
+            graphics.drawString(font, trim(entry.name(), 138), x + 30, y + 4,
                     hovered ? 0xFFFFF0C4 : 0xFFF4E4B5, false);
-            graphics.drawString(font, entry.detail(), x + 28, y + 14, 0xFFB7A57E, false);
+            graphics.drawString(font, trim(entry.detail(), 138), x + 30, y + 14, 0xFFB7A57E, false);
+
+            String badge = Component.translatable(local
+                    ? "aurora_books.images.local_badge" : "aurora_books.images.gallery_badge").getString();
+            graphics.drawString(font, badge,
+                    x + ROW_WIDTH - 6 - font.width(badge), y + 9,
+                    local ? 0xFFE3B44E : 0xFFB7A57E, false);
         }
 
         if (entries.isEmpty()) {
             graphics.drawCenteredString(font, Component.translatable("aurora_books.images.empty"),
-                    width / 2, rowsTop + 48, 0xFFD8CCB2);
+                    width / 2, rowsTop + 52, 0xFFD8CCB2);
+        } else if (hoveredRow >= 0) {
+            Entry hovered = entries.get(hoveredRow);
+            graphics.renderTooltip(font, Component.translatable(hovered.local() != null
+                    ? "aurora_books.images.local_action_tip" : "aurora_books.images.gallery_action_tip"),
+                    mouseX, mouseY);
         }
         int pageCount = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         graphics.drawCenteredString(font, Component.translatable("aurora_books.images.page", page + 1, pageCount),
-                width / 2, panelTop + 170, 0xFF8C8168);
+                width / 2, panelTop + 176, 0xFFC2B28C);
+        String count = Component.translatable("aurora_books.images.count", entries.size()).getString();
+        graphics.drawString(font, count, panelLeft + PANEL_WIDTH - 12 - font.width(count),
+                panelTop + 176, 0xFF8C8168, false);
         if (!status.isEmpty()) {
-            graphics.drawCenteredString(font, Component.literal(trim(status, 260)),
-                    width / 2, panelTop + 199, 0xFFE3B44E);
+            graphics.drawCenteredString(font, Component.literal(trim(status, PANEL_WIDTH - 20)),
+                    width / 2, panelTop + 210, 0xFFE3B44E);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }

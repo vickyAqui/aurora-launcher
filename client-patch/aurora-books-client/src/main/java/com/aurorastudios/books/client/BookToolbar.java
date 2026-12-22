@@ -54,8 +54,9 @@ public final class BookToolbar {
                     BookFontManager.cycle();
                     refresh.run();
                 },
-                Tooltip.create(Component.translatable("aurora_books.toolbar.font")),
-                null));
+                null, null,
+                () -> Component.translatable("aurora_books.toolbar.font")
+                        .append(" (" + BookFontManager.selected().label() + ")")));
         x += FONT_WIDTH + GAP;
 
         adder.accept(new AuroraBookButton(x, y, INK_WIDTH, BUTTON_HEIGHT,
@@ -64,8 +65,10 @@ public final class BookToolbar {
                     BookTextPalette.next();
                     refresh.run();
                 },
-                Tooltip.create(Component.translatable("aurora_books.toolbar.ink")),
-                () -> BookTextPalette.current().argb()));
+                null,
+                () -> BookTextPalette.current().argb(),
+                () -> Component.translatable("aurora_books.toolbar.ink")
+                        .append(" (" + BookTextPalette.current().name() + ")")));
         x += INK_WIDTH + GAP;
 
         if (editing && imageAction != null) {

@@ -149,6 +149,10 @@ public final class BookDocumentToolbar {
         graphics.fill(x, y, x + width, y + 22, 0xFF6E5636);
         graphics.fill(x + 1, y + 1, x + width - 1, y + 21, 0xFFB99B67);
         graphics.fill(x + 2, y + 2, x + width - 2, y + 4, 0xFFC9AD72);
+        // Thin divider between the insert-template group and the alignment group.
+        int dividerX = x + 6 + TITLE_WIDTH + GAP + SECTION_WIDTH + GAP + LETTER_WIDTH
+                + GAP + MINUTES_WIDTH + GAP + LIST_WIDTH + GAP + GROUP_GAP / 2;
+        graphics.fill(dividerX, y + 5, dividerX + 1, y + 18, 0x806B4A);
 
         int counterWidth = counterText == null ? 0 : Minecraft.getInstance().font.width(counterText);
         int x2 = leftPos + (BookToolbar.BOOK_WIDTH - ROW2_WIDTH) / 2 - 6;
@@ -160,6 +164,7 @@ public final class BookDocumentToolbar {
         graphics.fill(x2 + 1, y2 + 1, x2 + width2 - 1, y2 + 21, 0xFFB99B67);
         graphics.fill(x2 + 2, y2 + 2, x2 + width2 - 2, y2 + 4, 0xFFC9AD72);
         if (counterText != null) {
+            graphics.fill(x2 + ROW2_WIDTH + 10, y2 + 5, x2 + ROW2_WIDTH + 11, y2 + 18, 0x806B4A);
             graphics.drawString(Minecraft.getInstance().font, counterText,
                     x2 + ROW2_WIDTH + 16, y2 + 7, 0xFF35260F, false);
         }

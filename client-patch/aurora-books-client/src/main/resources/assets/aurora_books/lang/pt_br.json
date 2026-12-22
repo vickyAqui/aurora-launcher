@@ -52,5 +52,10 @@
   "aurora_books.document.page_break": "Quebra",
   "aurora_books.document.page_break_tip": "Quebrar a página aqui",
   "aurora_books.document.crop": "Cortar",
-  "aurora_books.document.crop_tip": "Cortar a imagem da página (arrastar move, cantos redimensionam o corte)"
+  "aurora_books.document.crop_tip": "Cortar a imagem da página (arrastar move, cantos redimensionam o corte)",
+  "aurora_books.images.local_badge": "LOCAL",
+  "aurora_books.images.gallery_badge": "LIVRO",
+  "aurora_books.images.local_action_tip": "Enviar este arquivo para a galeria e colocá-lo na página.",
+  "aurora_books.images.gallery_action_tip": "Colocar esta imagem da galeria na página.",
+  "aurora_books.images.count": "%s imagem(ns)"
 }

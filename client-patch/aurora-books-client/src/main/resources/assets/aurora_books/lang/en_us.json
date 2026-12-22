@@ -52,5 +52,10 @@
   "aurora_books.document.page_break": "Break",
   "aurora_books.document.page_break_tip": "Break the page here",
   "aurora_books.document.crop": "Crop",
-  "aurora_books.document.crop_tip": "Crop the page image (drag pans, corners resize the crop)"
+  "aurora_books.document.crop_tip": "Crop the page image (drag pans, corners resize the crop)",
+  "aurora_books.images.local_badge": "LOCAL",
+  "aurora_books.images.gallery_badge": "BOOK",
+  "aurora_books.images.local_action_tip": "Upload this file to the gallery and place it on the page.",
+  "aurora_books.images.gallery_action_tip": "Place this gallery image on the page.",
+  "aurora_books.images.count": "%s image(s)"
 }

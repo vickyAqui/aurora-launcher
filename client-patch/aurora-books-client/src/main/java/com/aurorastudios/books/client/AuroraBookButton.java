@@ -13,15 +13,45 @@ import java.util.function.Supplier;
 public class AuroraBookButton extends Button {
     private final Supplier<net.minecraft.network.chat.Component> label;
     private final @Nullable IntSupplier swatch;
+    private final @Nullable Supplier<net.minecraft.network.chat.Component> tooltipSupplier;
+    private boolean pressed;
 
     public AuroraBookButton(int x, int y, int width, int height,
                             Supplier<net.minecraft.network.chat.Component> label,
                             OnPress onPress, @Nullable Tooltip tooltip,
                             @Nullable IntSupplier swatch) {
+        this(x, y, width, height, label, onPress, tooltip, swatch, null);
+    }
+
+    /** Tooltip variant whose text refreshes on hover (font, ink colour, placement). */
+    public AuroraBookButton(int x, int y, int width, int height,
+                            Supplier<net.minecraft.network.chat.Component> label,
+                            OnPress onPress, @Nullable Tooltip tooltip,
+                            @Nullable IntSupplier swatch,
+                            @Nullable Supplier<net.minecraft.network.chat.Component> tooltipSupplier) {
         super(x, y, width, height, label.get(), onPress, DEFAULT_NARRATION);
         this.label = label;
         this.swatch = swatch;
+        this.tooltipSupplier = tooltipSupplier;
         if (tooltip != null) setTooltip(tooltip);
+    }
+
+    @Override
+    public @Nullable Tooltip getTooltip() {
+        return tooltipSupplier != null ? Tooltip.create(tooltipSupplier.get()) : super.getTooltip();
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (handled && isValidClickButton(button)) pressed = true;
+        return handled;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        pressed = false;
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -31,12 +61,18 @@ public class AuroraBookButton extends Button {
         int width = getWidth();
         int height = getHeight();
         boolean hovered = active && isHoveredOrFocused();
+        boolean isPressed = active && pressed;
 
         int border = !active ? 0xFF4A4034 : hovered ? 0xFFE3B44E : 0xFF8C6A2A;
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, border);
-        graphics.fill(x, y, x + width, y + height, hovered ? 0xFF3B2712 : 0xFF25150A);
+        graphics.fill(x, y, x + width, y + height,
+                !active ? 0xFF1B120A : isPressed ? 0xFF4A3218 : hovered ? 0xFF3B2712 : 0xFF25150A);
         graphics.fill(x + 1, y + 1, x + width - 1, y + 2, 0x30FFE9B8);
         graphics.fill(x + 1, y + height - 1, x + width - 1, y + height, 0x60000000);
+        if (hovered && active) {
+            graphics.fill(x, y, x + 2, y + 2, 0xFFE3B44E);
+            graphics.fill(x + width - 2, y, x + width, y + 2, 0xFFE3B44E);
+        }
 
         Minecraft minecraft = Minecraft.getInstance();
         String text = label.get().getString();
