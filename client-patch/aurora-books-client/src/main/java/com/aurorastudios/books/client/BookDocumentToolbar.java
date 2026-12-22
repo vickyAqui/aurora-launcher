@@ -29,27 +29,29 @@ import java.util.regex.Pattern;
 public final class BookDocumentToolbar {
 
     private static final int BUTTON_HEIGHT = 16;
-    private static final int GAP = 4;
-    private static final int GROUP_GAP = 10;
+    private static final int GAP = 3;
+    private static final int GROUP_GAP = 8;
+    private static final int PANEL_INSET = 6;
+    private static final int PANEL_WIDTH = BookToolbar.BOOK_WIDTH - PANEL_INSET * 2;
 
-    private static final int TITLE_WIDTH = 42;
-    private static final int SECTION_WIDTH = 42;
-    private static final int LETTER_WIDTH = 38;
-    private static final int MINUTES_WIDTH = 34;
-    private static final int LIST_WIDTH = 36;
-    private static final int ALIGN_LEFT_WIDTH = 28;
-    private static final int ALIGN_CENTER_WIDTH = 40;
-    private static final int ALIGN_RIGHT_WIDTH = 28;
+    private static final int TITLE_WIDTH = 36;
+    private static final int SECTION_WIDTH = 36;
+    private static final int LETTER_WIDTH = 32;
+    private static final int MINUTES_WIDTH = 30;
+    private static final int LIST_WIDTH = 30;
+    private static final int ALIGN_LEFT_WIDTH = 22;
+    private static final int ALIGN_CENTER_WIDTH = 38;
+    private static final int ALIGN_RIGHT_WIDTH = 22;
 
     private static final int TOTAL_WIDTH = TITLE_WIDTH + SECTION_WIDTH + LETTER_WIDTH
             + MINUTES_WIDTH + LIST_WIDTH + ALIGN_LEFT_WIDTH + ALIGN_CENTER_WIDTH + ALIGN_RIGHT_WIDTH
             + GAP * 6 + GROUP_GAP;
 
-    private static final int INDEX_WIDTH = 44;
-    private static final int DATE_WIDTH = 36;
-    private static final int QUOTE_WIDTH = 50;
-    private static final int BREAK_WIDTH = 52;
-    private static final int CROP_WIDTH = 48;
+    private static final int INDEX_WIDTH = 38;
+    private static final int DATE_WIDTH = 28;
+    private static final int QUOTE_WIDTH = 44;
+    private static final int BREAK_WIDTH = 42;
+    private static final int CROP_WIDTH = 40;
     private static final int ROW2_WIDTH = INDEX_WIDTH + DATE_WIDTH + QUOTE_WIDTH + BREAK_WIDTH + CROP_WIDTH + GAP * 4;
 
     private static final Pattern CHAPTER_PATTERN = Pattern.compile("Capítulo\\s+[IVXLCDM]+");
@@ -97,8 +99,8 @@ public final class BookDocumentToolbar {
                               @Nullable Supplier<List<String>> pagesSupplier,
                               @Nullable Runnable cropAction,
                               @Nullable BooleanSupplier cropActive) {
-        int x = leftPos + (BookToolbar.BOOK_WIDTH - TOTAL_WIDTH) / 2;
-        int y = topPos + BookToolbar.BUTTON_TOP + 20;
+        int x = leftPos + PANEL_INSET + (PANEL_WIDTH - TOTAL_WIDTH) / 2;
+        int y = topPos + BookToolbar.BUTTON_TOP + 22;
 
         x = insertButton(adder, refresh, target, x, y, TITLE_WIDTH,
                 "aurora_books.document.title", TITLE_BLOCK);
@@ -120,8 +122,8 @@ public final class BookDocumentToolbar {
         alignButton(adder, refresh, target, x, y, ALIGN_RIGHT_WIDTH,
                 "aurora_books.document.align_right", HorizontalAlignment.RIGHT);
 
-        int x2 = leftPos + (BookToolbar.BOOK_WIDTH - ROW2_WIDTH) / 2;
-        int y2 = topPos + BookToolbar.BUTTON_TOP + 44;
+        int x2 = leftPos + PANEL_INSET + (PANEL_WIDTH - ROW2_WIDTH) / 2;
+        int y2 = topPos + BookToolbar.BUTTON_TOP + 46;
         x2 = actionButton(adder, x2, y2, INDEX_WIDTH, "aurora_books.document.index",
                 () -> insertInto(target, refresh, buildIndex(allPages(pagesSupplier, target))));
         x2 = actionButton(adder, x2, y2, DATE_WIDTH, "aurora_books.document.date_today",
@@ -141,33 +143,43 @@ public final class BookDocumentToolbar {
     }
 
     public static void drawBar(GuiGraphics graphics, int leftPos, int topPos, @Nullable String counterText) {
-        int x = leftPos + (BookToolbar.BOOK_WIDTH - TOTAL_WIDTH) / 2 - 6;
-        int y = topPos + BookToolbar.BUTTON_TOP + 20 - 3;
-        int width = TOTAL_WIDTH + 12;
+        int x = leftPos + PANEL_INSET;
+        int y = topPos + BookToolbar.BAR_TOP + 22;
+        int x2 = leftPos + PANEL_INSET;
+        int y2 = topPos + BookToolbar.BAR_TOP + 46;
 
-        graphics.fill(x + 2, y + 3, x + width + 2, y + 25, 0x55000000);
-        graphics.fill(x, y, x + width, y + 22, 0xFF6E5636);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + 21, 0xFFB99B67);
-        graphics.fill(x + 2, y + 2, x + width - 2, y + 4, 0xFFC9AD72);
+        drawPanel(graphics, x, y, PANEL_WIDTH);
         // Thin divider between the insert-template group and the alignment group.
-        int dividerX = x + 6 + TITLE_WIDTH + GAP + SECTION_WIDTH + GAP + LETTER_WIDTH
+        int dividerX = x + (PANEL_WIDTH - TOTAL_WIDTH) / 2
+                + TITLE_WIDTH + GAP + SECTION_WIDTH + GAP + LETTER_WIDTH
                 + GAP + MINUTES_WIDTH + GAP + LIST_WIDTH + GAP + GROUP_GAP / 2;
-        graphics.fill(dividerX, y + 5, dividerX + 1, y + 18, 0x806B4A);
+        graphics.fill(dividerX, y + 4, dividerX + 1, y + 18, 0x80FFE9B8);
 
-        int counterWidth = counterText == null ? 0 : Minecraft.getInstance().font.width(counterText);
-        int x2 = leftPos + (BookToolbar.BOOK_WIDTH - ROW2_WIDTH) / 2 - 6;
-        int y2 = topPos + BookToolbar.BUTTON_TOP + 44 - 3;
-        int width2 = ROW2_WIDTH + 12 + (counterText == null ? 0 : counterWidth + 10);
+        drawPanel(graphics, x2, y2, PANEL_WIDTH);
 
-        graphics.fill(x2 + 2, y2 + 3, x2 + width2 + 2, y2 + 25, 0x55000000);
-        graphics.fill(x2, y2, x2 + width2, y2 + 22, 0xFF6E5636);
-        graphics.fill(x2 + 1, y2 + 1, x2 + width2 - 1, y2 + 21, 0xFFB99B67);
-        graphics.fill(x2 + 2, y2 + 2, x2 + width2 - 2, y2 + 4, 0xFFC9AD72);
+        // Centered status footer with flanking hairlines.
+        int footerY = topPos + BookToolbar.BAR_TOP + 71;
+        int center = leftPos + BookToolbar.BOOK_WIDTH / 2;
         if (counterText != null) {
-            graphics.fill(x2 + ROW2_WIDTH + 10, y2 + 5, x2 + ROW2_WIDTH + 11, y2 + 18, 0x806B4A);
-            graphics.drawString(Minecraft.getInstance().font, counterText,
-                    x2 + ROW2_WIDTH + 16, y2 + 7, 0xFF35260F, false);
+            var font = Minecraft.getInstance().font;
+            int textWidth = font.width(counterText);
+            graphics.fill(x + 10, footerY, center - textWidth / 2 - 8, footerY + 1, 0x806B4A);
+            graphics.fill(center + textWidth / 2 + 8, footerY, x + PANEL_WIDTH - 10, footerY + 1, 0x806B4A);
+            graphics.drawString(font, counterText, center - textWidth / 2,
+                    topPos + BookToolbar.BAR_TOP + 74, 0xFFE3B44E, false);
+        } else {
+            graphics.fill(x + 10, footerY, x + PANEL_WIDTH - 10, footerY + 1, 0x806B4A);
         }
+    }
+
+    private static void drawPanel(GuiGraphics graphics, int x, int y, int width) {
+        graphics.fill(x, y + 2, x + width, y + 24, 0x55000000);
+        graphics.fill(x, y, x + width, y + 22, 0xFF6E5636);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 21, 0xFF9A7A4C);
+        graphics.fill(x + 2, y + 2, x + width - 2, y + 4, 0xFFC4A36B);
+        graphics.fill(x + 2, y + 20, x + width - 2, y + 21, 0x60482E);
+        graphics.fill(x + 2, y + 4, x + 3, y + 20, 0x806B4A);
+        graphics.fill(x + width - 3, y + 4, x + width - 2, y + 20, 0x806B4A);
     }
 
     private static void insertInto(Supplier<TextBox> target, Runnable refresh, String text) {

@@ -14,19 +14,21 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Small utility toolbar under Scholar's open book: typeface, ink colour and the
- * illustration gallery. In the edit screen a second, parchment document row
- * ({@link BookDocumentToolbar}) adds vanilla-styled templates and alignment.
+ * Unified editor dock below Scholar's open book: one leather-and-gold frame
+ * matching the book width, with a tool row (typeface, ink, gallery) and — in
+ * the edit screen — two parchment document rows ({@link BookDocumentToolbar})
+ * plus a centered word/page counter footer.
  */
 public final class BookToolbar {
     public static final int BOOK_WIDTH = 295;
     public static final int BAR_TOP = 184;
     public static final int BUTTON_TOP = 187;
+    public static final int DOCK_HEIGHT = 84;
     private static final int BUTTON_HEIGHT = 16;
 
     private static final int FONT_WIDTH = 60;
     private static final int INK_WIDTH = 46;
-    private static final int IMAGE_WIDTH = 32;
+    private static final int IMAGE_WIDTH = 40;
     private static final int GAP = 4;
 
     private BookToolbar() {}
@@ -90,24 +92,31 @@ public final class BookToolbar {
 
     public static void drawBar(GuiGraphics graphics, int leftPos, int topPos, boolean editing,
                                @Nullable String counterText) {
-        int total = totalWidth(editing);
-        int x = leftPos + (BOOK_WIDTH - total) / 2 - 8;
+        int x = leftPos;
         int y = topPos + BAR_TOP;
-        int width = total + 16;
+        int width = BOOK_WIDTH;
+        int height = editing ? DOCK_HEIGHT : 28;
 
-        graphics.fill(x + 2, y + 3, x + width + 2, y + 25, 0x55000000);
-        graphics.fill(x, y, x + width, y + 22, 0xFF8C6A2A);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + 21, 0xFF2A1809);
-        graphics.fill(x + 2, y + 2, x + width - 2, y + 4, 0xFF3E2812);
-        graphics.fill(x + 2, y + 18, x + width - 2, y + 20, 0xFF1B0F05);
+        // Single leather frame, aligned with the book spread.
+        graphics.fill(x + 3, y + 3, x + width + 3, y + height + 3, 0x55000000);
+        graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF9A7432);
+        graphics.fill(x, y, x + width, y + height, 0xF2241509);
+        graphics.fill(x + 2, y + 2, x + width - 2, y + 4, 0xFF4A3118);
+        graphics.fill(x + 2, y + height - 3, x + width - 2, y + height - 1, 0xFF140B04);
+        graphics.fill(x + 2, y + 2, x + 4, y + height - 2, 0xFF3A2512);
+        graphics.fill(x + width - 4, y + 2, x + width - 2, y + height - 2, 0xFF3A2512);
 
-        // Gilded end caps.
-        graphics.fill(x - 3, y + 8, x, y + 14, 0xFF8C6A2A);
-        graphics.fill(x + width, y + 8, x + width + 3, y + 14, 0xFF8C6A2A);
-        graphics.fill(x - 2, y + 10, x, y + 12, 0xFFE3B44E);
-        graphics.fill(x + width, y + 10, x + width + 2, y + 12, 0xFFE3B44E);
+        // Gilded end caps / corner studs.
+        graphics.fill(x - 3, y + 8, x, y + 16, 0xFF9A7432);
+        graphics.fill(x + width, y + 8, x + width + 3, y + 16, 0xFF9A7432);
+        graphics.fill(x - 2, y + 10, x, y + 14, 0xFFE3B44E);
+        graphics.fill(x + width, y + 10, x + width + 2, y + 14, 0xFFE3B44E);
+        graphics.fill(x + 3, y + 3, x + 5, y + 5, 0xFFE3B44E);
+        graphics.fill(x + width - 5, y + 3, x + width - 3, y + 5, 0xFFE3B44E);
 
         if (editing) {
+            // Hairline separating the tool row from the parchment document rows.
+            graphics.fill(x + 10, y + 20, x + width - 10, y + 21, 0x806B4A);
             BookDocumentToolbar.drawBar(graphics, leftPos, topPos, counterText);
         }
     }
