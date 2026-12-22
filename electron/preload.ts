@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { IGameSettings, ISystemInfo } from './handlers/settings'
 import type { IAuthResponse, IAccountSummary } from './handlers/auth'
 import type { IDetectedJava } from './handlers/java'
+import type { IGpuAdapter } from './gpu'
 import type { IPackEntry } from './handlers/packs'
 import type { IModEntry, IModScanResult, IModpackDownloadInfo } from './handlers/mods'
 import type { ICpmState } from './handlers/cpm'
@@ -262,6 +263,9 @@ contextBridge.exposeInMainWorld('api', {
   },
   java: {
     detect: (): Promise<IDetectedJava[]> => ipcRenderer.invoke('java:detect')
+  },
+  gpu: {
+    detect: (): Promise<IGpuAdapter[]> => ipcRenderer.invoke('gpu:detect')
   },
   screenshots: {
     list: (): Promise<IScreenshot[]> => ipcRenderer.invoke('screenshots:list'),

@@ -12,6 +12,7 @@ import logger from 'electron-log/main'
 import { registerProfilesHandlers } from './handlers/profiles'
 import { registerSkinHandlers } from './handlers/skin'
 import { registerJavaHandlers } from './handlers/java'
+import { registerGpuHandlers } from './handlers/gpu'
 import { registerScreenshotsHandlers } from './handlers/screenshots'
 import { registerStatsHandlers, runPlaytimeWatcherIfRequested } from './handlers/stats'
 import { registerPacksHandlers } from './handlers/packs'
@@ -158,6 +159,7 @@ app.whenReady().then(() => {
     registerLauncherHandlers(mainWindow)
     registerSettingsHandlers()
     registerJavaHandlers()
+    registerGpuHandlers()
     registerScreenshotsHandlers()
     registerStatsHandlers()
     registerPacksHandlers()

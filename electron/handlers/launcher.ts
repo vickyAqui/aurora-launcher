@@ -14,6 +14,8 @@ import { getGameDir } from '../gamedir'
 import { ensureFreshAccount } from './auth'
 import { parseJvmArgs } from '../../src/jvmArgs'
 import { buildLauncherGuardArgs } from '../launcherGuard'
+import { applyGpuPreferenceSync, refreshGpuAdapters } from '../gpu'
+import { saveManagedGpuPaths } from './settings'
 
 /**
  * Hands the filtered manifest to `eml-lib` through a `data:` URL, so the downloader only ever sees
@@ -159,6 +161,12 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
       logger.error('Launch refused: could not refresh the Microsoft session:', err)
       fail('Não foi possível renovar sua sessão da Microsoft. Entre na conta novamente.')
       return
+    }
+
+    // Atualiza a lista de placas antes do lançamento (a detecção é assíncrona; a
+    // aplicação da preferência logo antes do spawn é síncrona, usando este cache).
+    if (settings.gpuAdapter && settings.gpuAdapter !== 'auto') {
+      await refreshGpuAdapters()
     }
 
     let java: { install: 'auto' } | { install: 'manual'; absolutePath: string }
@@ -384,6 +392,21 @@ export function registerLauncherHandlers(mainWindow: BrowserWindow) {
       stopWatchdog()
       touch('abrindo o Minecraft')
       logger.log(`Launching Minecraft ${info.version} (${info.type}${info.loaderVersion ? ` ${info.loaderVersion}` : ''})...`)
+
+      // `launch_launch` dispara logo antes do `spawn` do eml-lib, que não espera
+      // promessas: a preferência de GPU do Windows precisa ser gravada aqui, de
+      // forma síncrona, para o processo do Minecraft já nascer na placa escolhida.
+      try {
+        const applied = applyGpuPreferenceSync(settings, getGameDir(slug))
+        if (applied.exePath && applied.tier) {
+          logger.log(`Preferência de GPU do Windows: ${applied.tier} para ${applied.exePath}`)
+          saveManagedGpuPaths([applied.exePath])
+        } else if (!applied.tier && settings.gpuManagedPaths?.length) {
+          saveManagedGpuPaths([])
+        }
+      } catch (err) {
+        logger.error('Could not apply GPU preference before launch:', err)
+      }
 
       send('game:launch_launch', info)
       const sessionStart = startSession()

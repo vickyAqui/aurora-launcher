@@ -1,6 +1,7 @@
 import type { IGameSettings, ISystemInfo } from '../electron/handlers/settings'
 import type { IAuthResponse, IAccountSummary } from '../electron/handlers/auth'
 import type { IDetectedJava } from '../electron/handlers/java'
+import type { IGpuAdapter } from '../electron/gpu'
 import type { IScreenshot } from '../electron/handlers/screenshots'
 import type { IPlayStats } from '../electron/handlers/stats'
 import type { IPackEntry } from '../electron/handlers/packs'
@@ -134,6 +135,9 @@ declare global {
       }
       java: {
         detect: () => Promise<IDetectedJava[]>
+      }
+      gpu: {
+        detect: () => Promise<IGpuAdapter[]>
       }
       screenshots: {
         list: () => Promise<IScreenshot[]>
@@ -278,6 +282,10 @@ export const system = {
 
 export const java = {
   detect: async () => await window.api.java.detect()
+}
+
+export const gpu = {
+  detect: async () => await window.api.gpu.detect()
 }
 
 export const screenshots = {

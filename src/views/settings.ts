@@ -1,10 +1,11 @@
 import { setView, setSettingsLeaveGuard, syncMainNav, type ViewName } from '../state'
-import { settings, system, java, packs, update, logs, mods, cpm } from '../ipc'
+import { settings, system, java, gpu, packs, update, logs, mods, cpm } from '../ipc'
 import { logoutCurrentAccount } from '../account'
 import { Dialog } from './dialog'
 import { enhanceSelect, type CustomSelect } from './dropdown'
 import type { IGameSettings } from '../../electron/handlers/settings'
 import type { IDetectedJava } from '../../electron/handlers/java'
+import type { IGpuAdapter } from '../../electron/gpu'
 import type { IPackEntry } from '../../electron/handlers/packs'
 import type { IModEntry } from '../../electron/handlers/mods'
 import type { ICpmState } from '../../electron/handlers/cpm'
@@ -41,6 +42,7 @@ export async function initSettings() {
   initFormValues(sysInfo.resolution)
   enhanceSettingsSelects()
   initJavaDetection()
+  initGpuDetection()
   initModsTab()
   initPacksTab()
   initCpmTab()
@@ -53,7 +55,7 @@ export async function initSettings() {
 }
 
 function enhanceSettingsSelects() {
-  for (const id of ['resolution-select', 'launcher-action-select', 'java-select']) {
+  for (const id of ['resolution-select', 'launcher-action-select', 'java-select', 'gpu-select']) {
     const el = document.getElementById(id) as HTMLSelectElement | null
     if (el && !customSelects.has(id)) customSelects.set(id, enhanceSelect(el))
   }
@@ -232,6 +234,11 @@ function initFormValues(resolution: { width: number; height: number }) {
   if (launcherActionSelect) launcherActionSelect.value = currentSettings.launcherAction
   if (javaSelect) javaSelect.value = currentSettings.java === 'bundled' || currentSettings.java === 'system' || currentSettings.java === 'path' ? currentSettings.java : 'bundled'
 
+  const gpuSelect = document.getElementById('gpu-select') as HTMLSelectElement | null
+  if (gpuSelect) {
+    gpuSelect.value = currentSettings.gpuAdapter && currentSettings.gpuAdapter !== 'auto' ? currentSettings.gpuAdapter : 'auto'
+  }
+
   const jvmArgsInput = document.getElementById('extra-jvm-args') as HTMLTextAreaElement | null
   if (jvmArgsInput) {
     jvmArgsInput.value = currentSettings.extraJvmArgs ?? ''
@@ -294,6 +301,9 @@ async function saveSettings(): Promise<boolean> {
     renderJvmArgsStatus(extraJvmArgs)
   }
 
+  const gpuSelect = document.getElementById('gpu-select') as HTMLSelectElement | null
+  const gpuAdapter = gpuSelect?.value && gpuSelect.value !== 'auto' ? gpuSelect.value : 'auto'
+
   const newSettings: IGameSettings = {
     ...currentSettings,
     memory: {
@@ -308,7 +318,9 @@ async function saveSettings(): Promise<boolean> {
     java: javaSelect.value === 'bundled' ? 'bundled' : javaSelect.value === 'system' ? 'system' : 'path',
     javaPath: currentSettings.javaPath,
     launcherAction: launcherActionSelect.value as 'close' | 'keep' | 'hide',
-    extraJvmArgs
+    extraJvmArgs,
+    gpuAdapter,
+    gpuManagedPaths: currentSettings.gpuManagedPaths ?? []
   }
 
   await settings.set(newSettings)
@@ -398,6 +410,94 @@ function renderDetectedJava(list: IDetectedJava[]) {
       currentSettings.javaPath = entry.path
       customSelects.get('java-select')?.setValue('path')
       renderDetectedJava(list)
+    })
+    container.appendChild(item)
+  }
+}
+
+function initGpuDetection() {
+  const detectBtn = document.getElementById('btn-detect-gpus') as HTMLButtonElement | null
+  detectBtn?.addEventListener('click', () => {
+    void detectGpus()
+  })
+  void detectGpus()
+}
+
+async function detectGpus() {
+  const detectBtn = document.getElementById('btn-detect-gpus') as HTMLButtonElement | null
+  const original = detectBtn?.innerHTML ?? ''
+
+  if (detectBtn) {
+    detectBtn.disabled = true
+    detectBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'
+  }
+
+  try {
+    const list = await gpu.detect()
+    renderDetectedGpus(list)
+  } catch (err) {
+    logger.error('Error detecting GPUs:', err)
+    renderDetectedGpus([])
+  } finally {
+    if (detectBtn) {
+      detectBtn.disabled = false
+      detectBtn.innerHTML = original
+    }
+  }
+}
+
+function renderDetectedGpus(list: IGpuAdapter[]) {
+  const container = document.getElementById('gpu-detected-list')
+  const status = document.getElementById('gpu-detected-status')
+  const select = document.getElementById('gpu-select') as HTMLSelectElement | null
+  if (!container || !status || !select) return
+
+  const saved = currentSettings.gpuAdapter || 'auto'
+  select.innerHTML = ''
+  const auto = document.createElement('option')
+  auto.value = 'auto'
+  auto.textContent = 'Automático (Windows decide)'
+  select.appendChild(auto)
+
+  for (const adapter of list) {
+    const option = document.createElement('option')
+    option.value = adapter.id
+    const tierLabel = adapter.tier === 'high-performance' ? 'dedicada · alta performance' : 'integrada · economia'
+    option.textContent = `${adapter.name} (${tierLabel})`
+    select.appendChild(option)
+  }
+
+  const selectedStillExists = saved === 'auto' || list.some((a) => a.id === saved)
+  select.value = selectedStillExists ? saved : 'auto'
+  if (!selectedStillExists && saved !== 'auto') {
+    status.innerText = 'A placa escolhida antes não foi encontrada; usando "Automático".'
+  }
+  customSelects.get('gpu-select')?.refresh()
+
+  container.innerHTML = ''
+  if (list.length === 0) {
+    status.innerText = 'Nenhuma placa detectada (ou recurso indisponível neste sistema). O Minecraft vai usar a configuração padrão do sistema.'
+    return
+  }
+
+  if (selectedStillExists) status.innerText = ''
+
+  for (const adapter of list) {
+    const item = document.createElement('div')
+    item.className = 'java-detected-item'
+    if (select.value === adapter.id) item.classList.add('active')
+    const ram = adapter.adapterRamMB ? ` · ${adapter.adapterRamMB >= 1024 ? `${(adapter.adapterRamMB / 1024).toFixed(1)} GB` : `${adapter.adapterRamMB} MB`}` : ''
+    const tierLabel = adapter.tier === 'high-performance' ? 'Alta performance' : 'Economia'
+    item.innerHTML = `
+      <div class="java-detected-info">
+        <span class="java-detected-version">${adapter.name}</span>
+        <span class="java-detected-path">${tierLabel}${ram}</span>
+      </div>
+      <span class="java-detected-badge">${adapter.tier === 'high-performance' ? 'dedicada' : 'integrada'}</span>
+    `
+    item.addEventListener('click', () => {
+      customSelects.get('gpu-select')?.setValue(adapter.id)
+      renderDetectedGpus(list)
     })
     container.appendChild(item)
   }

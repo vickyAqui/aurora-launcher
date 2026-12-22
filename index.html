@@ -464,6 +464,34 @@
               </div>
 
               <div class="setting-group">
+                <label><i class="fa-fw fa-solid fa-microchip"></i>&nbsp;&nbsp;Placa de vídeo do Minecraft</label>
+                <div class="select-wrapper">
+                  <select id="gpu-select">
+                    <option value="auto">Automático (Windows decide)</option>
+                  </select>
+                </div>
+
+                <div class="java-detected">
+                  <div class="java-detected-header">
+                    <span>Placas detectadas</span>
+                    <button id="btn-detect-gpus" class="btn btn-ghost btn-sm">
+                      <i class="fa-fw fa-solid fa-magnifying-glass"></i>
+                      <span>Detectar</span>
+                    </button>
+                  </div>
+                  <div id="gpu-detected-list" class="java-detected-list"></div>
+                  <p id="gpu-detected-status" class="java-detected-status"></p>
+                </div>
+
+                <p class="jvm-args-help">
+                  A escolha vale só para o Minecraft, não para a janela do launcher. O Windows permite
+                  alternar por executável entre <strong>alta performance</strong> (dedicada) e
+                  <strong>economia de energia</strong> (integrada): cada placa detectada é mapeada para
+                  um desses modos. Se houver mais de uma placa dedicada, o driver escolhe entre elas.
+                </p>
+              </div>
+
+              <div class="setting-group">
                 <label for="extra-jvm-args"><i class="fa-fw fa-solid fa-terminal"></i>&nbsp;&nbsp;Argumentos JVM extras</label>
                 <textarea id="extra-jvm-args" rows="4" spellcheck="false" placeholder="-XX:+UseG1GC&#10;-Dminecraft.client.jar.version=1.20.1"></textarea>
                 <p class="jvm-args-help">

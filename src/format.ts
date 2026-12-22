@@ -159,7 +159,7 @@ export function normalizeSearchText(value: string): string {
  * Os termos já ficam sem acento; a consulta é normalizada antes de comparar.
  */
 const SETTINGS_SEARCH_INDEX: { tab: string; terms: string }[] = [
-  { tab: 'game', terms: 'jogo ram memoria resolucao tela janela cheia java jvm argumentos fechar minimizar launcher apos iniciar' },
+  { tab: 'game', terms: 'jogo ram memoria resolucao tela janela cheia java jvm argumentos gpu placa video grafica grafico dedicada integrada nvidia amd intel fechar minimizar launcher apos iniciar' },
   { tab: 'performance', terms: 'desempenho perfil fps graficos hardware pc fraco aplicar desfazer' },
   { tab: 'account', terms: 'conta microsoft xbox perfil sair logout login nickname' },
   { tab: 'mods', terms: 'mods modpack desativar ativar diagnosticar jars forge' },
@@ -189,6 +189,11 @@ export const WHATS_NEW_SEEN_KEY = 'aurora-last-seen-version'
  * aqui simplesmente não mostra aviso: quem lançar a próxima versão adiciona a sua.
  */
 const WHATS_NEW_BY_VERSION: Record<string, string[]> = {
+  '1.4.7': [
+    '• Novo ajuste em Configurações > Jogo: escolha qual placa de vídeo o Minecraft vai usar (Automático, integrada ou dedicada)',
+    '• A escolha vale só para o jogo (não muda a janela do launcher) e ajuda notebooks com duas placas a abrir na GPU certa',
+    '• O launcher detecta as placas instaladas e aplica a preferência automaticamente ao iniciar o Minecraft'
+  ],
   '1.4.5': [
     '• Todos os mods do pack agora vêm ligados por padrão — nenhum mais entra desligado de fábrica',
     '• Quem tinha mods desligados por versões antigas vai vê-los voltar sozinho, reaproveitando o jar já baixado',
