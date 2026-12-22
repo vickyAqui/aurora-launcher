@@ -51,7 +51,12 @@ public final class BookToolbar {
         int y = topPos + BUTTON_TOP;
 
         adder.accept(new AuroraBookButton(x, y, FONT_WIDTH, BUTTON_HEIGHT,
-                () -> Component.literal("Aa " + BookFontManager.selected().label()),
+                () -> {
+                    BookFontManager.Choice choice = BookFontManager.selected();
+                    var label = Component.literal("Aa " + choice.label());
+                    if (choice.id() != null) label = label.withStyle(style -> style.withFont(choice.id()));
+                    return label;
+                },
                 button -> {
                     BookFontManager.cycle();
                     refresh.run();

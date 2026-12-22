@@ -75,12 +75,19 @@ public class AuroraBookButton extends Button {
         }
 
         Minecraft minecraft = Minecraft.getInstance();
-        String text = label.get().getString();
+        net.minecraft.network.chat.Component component = label.get();
+        boolean styled = component.getStyle().getFont() != null;
+        String text = component.getString();
         int reserved = swatch != null ? 12 : 0;
         int color = active ? 0xFFF4E4B5 : 0xFF8C8168;
-        int textX = x + (width - reserved - minecraft.font.width(text)) / 2;
+        int labelWidth = styled ? minecraft.font.width(component) : minecraft.font.width(text);
+        int textX = x + (width - reserved - labelWidth) / 2;
         int textY = y + (height - 8) / 2;
-        graphics.drawString(minecraft.font, text, textX, textY, color, false);
+        if (styled) {
+            graphics.drawString(minecraft.font, component, textX, textY, color, false);
+        } else {
+            graphics.drawString(minecraft.font, text, textX, textY, color, false);
+        }
 
         if (swatch != null) {
             int swatchX = x + width - 10;
