@@ -3751,6 +3751,14 @@
       "type": "MOD"
     },
     {
+      "name": "modernfix-forge-5.28.14+mc1.20.1.jar",
+      "path": "mods/",
+      "size": 1060906,
+      "sha1": "569a4145486bb76048b1035cafadda3ef13a05a6",
+      "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/LIS9Aj7N/modernfix-forge-5.28.14%2Bmc1.20.1.jar",
+      "type": "MOD"
+    },
+    {
       "name": "monolib-forge-1.20.1-2.1.0.jar",
       "path": "mods/",
       "size": 173882,
