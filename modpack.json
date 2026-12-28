@@ -537,40 +537,40 @@
     {
       "name": "gothic.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 297,
-      "sha1": "daed8e0271c95fcf73920af0d44fe4b5636ec3d1",
+      "size": 279,
+      "sha1": "a58b7efb14fd9bdf9818231a3950dfa94e4a20c1",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_gothic.json",
       "type": "CONFIG"
     },
     {
       "name": "gothic_0.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 297,
-      "sha1": "80432dd771c04913a0d2082b64ad5ada126831d2",
+      "size": 279,
+      "sha1": "26dab33d0578b1021d82acc40fbc89ce5ac00278",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_gothic_0.json",
       "type": "CONFIG"
     },
     {
       "name": "gothic_1.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 298,
-      "sha1": "f58a6dc0d1af46d80719a9ea191e81cce236d54f",
+      "size": 280,
+      "sha1": "a77e56db3384fd2f048e7af58eae4fd0ce105c31",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_gothic_1.json",
       "type": "CONFIG"
     },
     {
       "name": "gothic_3.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 299,
-      "sha1": "a9b07aec06a292d42628ef558e148d1146b67beb",
+      "size": 281,
+      "sha1": "a12bbeb2cccb309e61f83debdbea85a4f6e523bd",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_gothic_3.json",
       "type": "CONFIG"
     },
     {
       "name": "gothic_4.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 298,
-      "sha1": "df173d886601ba0b0568aaf67afa6b275c0bcf77",
+      "size": 280,
+      "sha1": "1d0a52f9b7f3dd6f47f47083fb517bb1a3765273",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_gothic_4.json",
       "type": "CONFIG"
     },
@@ -633,40 +633,40 @@
     {
       "name": "serif.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 292,
-      "sha1": "9db9daa0add92764b3ff4254e82360efd379da27",
+      "size": 274,
+      "sha1": "70bd95b533eaf5a6e13d00a7c2ca1d0db5a7318a",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_serif.json",
       "type": "CONFIG"
     },
     {
       "name": "serif_0.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 291,
-      "sha1": "92027785a0be2ea87fe081aeea1d49fa95757bd6",
+      "size": 273,
+      "sha1": "439eac91c8fecf588c60c144dc3c28c47f6346e9",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_serif_0.json",
       "type": "CONFIG"
     },
     {
       "name": "serif_1.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 291,
-      "sha1": "81e4f004200e96a540e1a00af83654922b6cc12e",
+      "size": 273,
+      "sha1": "e6a296b2cb528b2d6db0f53ba93bfc52c669c977",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_serif_1.json",
       "type": "CONFIG"
     },
     {
       "name": "serif_3.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 292,
-      "sha1": "32cd446239e16a43eb3b3ef469cec53fa0124443",
+      "size": 274,
+      "sha1": "65f9c07f87f4c8278f7e5f151eaf0bab396a442a",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_serif_3.json",
       "type": "CONFIG"
     },
     {
       "name": "serif_4.json",
       "path": "kubejs/assets/aurora_books/font/",
-      "size": 292,
-      "sha1": "2aab5ef150c2e1da107a14e3dc97a96216da47f7",
+      "size": 274,
+      "sha1": "3faaea9e3b25b69db856104b0e26ef5b9b77761d",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/kubejs_assets_aurora_books_font_serif_4.json",
       "type": "CONFIG"
     },
