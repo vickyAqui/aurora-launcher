@@ -2023,6 +2023,14 @@
       "type": "MOD"
     },
     {
+      "name": "armorshift-1.0.0.jar",
+      "path": "mods/",
+      "size": 14265,
+      "sha1": "b3ca109a99c6ae1bdf1c590dd9058637d1542c56",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/armorshift-1.0.0.jar",
+      "type": "MOD"
+    },
+    {
       "name": "artifacts-forge-9.5.18.jar",
       "path": "mods/",
       "size": 850964,
@@ -2063,19 +2071,27 @@
       "type": "MOD"
     },
     {
-      "name": "Aurora-CPM-Emote-0.1.0.jar",
+      "name": "Aurora-CPM-Emote-0.2.0.jar",
       "path": "mods/",
-      "size": 55860,
-      "sha1": "cb1530e928707047acd9914cbf2e978b6313e1a6",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/Aurora-CPM-Emote-0.1.0.jar",
+      "size": 43459,
+      "sha1": "4e6ab651ac1a2102af380260116214260b2eb712",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/Aurora-CPM-Emote-0.2.0.jar",
       "type": "MOD"
     },
     {
-      "name": "auroraevents-1.1.0.jar",
+      "name": "Aurora-Magic-Additions-1.0.0.jar",
       "path": "mods/",
-      "size": 1303568,
-      "sha1": "51750669dd0728205ac6ccfb4f108ec050aec2d5",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/auroraevents-1.1.0.jar",
+      "size": 200027,
+      "sha1": "eaee22699c01fb4efc093129e446aa2ff465f793",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/Aurora-Magic-Additions-1.0.0.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "auroraevents-1.1.1.jar",
+      "path": "mods/",
+      "size": 1303684,
+      "sha1": "641a4d69ebcd855d89503ad688c8e830fde53cf2",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/auroraevents-1.1.1.jar",
       "type": "MOD"
     },
     {
@@ -2164,14 +2180,6 @@
       "size": 10425,
       "sha1": "100f29f6c425688bcbd77d1a3b99b12e18f019cd",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/BadMobs-1.20.1-19.0.4.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "BadOptimizations-3.0.1-1.20.1.jar",
-      "path": "mods/",
-      "size": 444649,
-      "sha1": "959ca433a73c221422109a0dd02fd0a6ec75fd3a",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/BadOptimizations-3.0.1-1.20.1.jar",
       "type": "MOD"
     },
     {
@@ -2615,11 +2623,11 @@
       "type": "MOD"
     },
     {
-      "name": "CreativeCore_FORGE_v2.12.35_mc1.20.1.jar",
+      "name": "CreativeCore_FORGE_v2.12.44_mc1.20.1.jar",
       "path": "mods/",
-      "size": 1143788,
-      "sha1": "f2324c43cd0bbb856b115ce1a688c33bff999294",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/CreativeCore_FORGE_v2.12.35_mc1.20.1.jar",
+      "size": 1145058,
+      "sha1": "a8f6599957530576aa1d36a259fa44bfec5ad932",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/CreativeCore_FORGE_v2.12.44_mc1.20.1.jar",
       "type": "MOD"
     },
     {
@@ -2847,6 +2855,14 @@
       "type": "MOD"
     },
     {
+      "name": "emotecraft-borrow-their-emote-1.0.2.1-1.20.1-forge.jar",
+      "path": "mods/",
+      "size": 282757,
+      "sha1": "d6fa7c1e501cd36b17f21499b149a77eb7cc03ea",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/emotecraft-borrow-their-emote-1.0.2.1-1.20.1-forge.jar",
+      "type": "MOD"
+    },
+    {
       "name": "emotecraft-for-MC1.20.1-2.2.7-b.build.50-forge.jar",
       "path": "mods/",
       "size": 680255,
@@ -2855,19 +2871,19 @@
       "type": "MOD"
     },
     {
+      "name": "emotephasesync-1.1.0.jar",
+      "path": "mods/",
+      "size": 18399,
+      "sha1": "0ba61bdcdc77b34d1618b9f504e2032a876c7c08",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/emotephasesync-1.1.0.jar",
+      "type": "MOD"
+    },
+    {
       "name": "EnchantmentDescriptions-Forge-1.20.1-17.1.21.jar",
       "path": "mods/",
       "size": 66883,
       "sha1": "0328a8350cf0a6d1c44265367a077649088b354b",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/EnchantmentDescriptions-Forge-1.20.1-17.1.21.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "entityculling-forge-1.12.3-mc1.20.1.jar",
-      "path": "mods/",
-      "size": 1532642,
-      "sha1": "07642eb0a0ad168c1299bf33ca41a8f044d9f42e",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/entityculling-forge-1.12.3-mc1.20.1.jar",
       "type": "MOD"
     },
     {
@@ -3103,6 +3119,14 @@
       "type": "MOD"
     },
     {
+      "name": "fullbrightnesstoggle-1.20.1-5.1.jar",
+      "path": "mods/",
+      "size": 48306,
+      "sha1": "e5d09816338423031cbc991608853fefd13eb927",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/fullbrightnesstoggle-1.20.1-5.1.jar",
+      "type": "MOD"
+    },
+    {
       "name": "fusion-1.2.12-forge-mc1.20.1.jar",
       "path": "mods/",
       "size": 544586,
@@ -3300,6 +3324,14 @@
       "size": 392806,
       "sha1": "5cf41e8d809f5e8b0173770cdb959dc7dca23ca0",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/irons_lib-1.20.1-1.0.2.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "irons_restrictions-1.20.1-1.4.0.jar",
+      "path": "mods/",
+      "size": 874344,
+      "sha1": "6a909c6bd515467aac3b1acd590374764f430d2c",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/irons_restrictions-1.20.1-1.4.0.jar",
       "type": "MOD"
     },
     {
@@ -3535,6 +3567,14 @@
       "type": "MOD"
     },
     {
+      "name": "magic_team-2.6.0.jar",
+      "path": "mods/",
+      "size": 111686,
+      "sha1": "be994dce19e46395a1d22708c91b5a772d6ce4ae",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/magic_team-2.6.0.jar",
+      "type": "MOD"
+    },
+    {
       "name": "malum-1.20.1-1.6.7.jar",
       "path": "mods/",
       "size": 26296223,
@@ -3711,14 +3751,6 @@
       "type": "MOD"
     },
     {
-      "name": "modernfix-forge-5.28.14+mc1.20.1.jar",
-      "path": "mods/",
-      "size": 1060906,
-      "sha1": "569a4145486bb76048b1035cafadda3ef13a05a6",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modernfix-forge-5.28.14%2Bmc1.20.1.jar",
-      "type": "MOD"
-    },
-    {
       "name": "monolib-forge-1.20.1-2.1.0.jar",
       "path": "mods/",
       "size": 173882,
@@ -3751,19 +3783,11 @@
       "type": "MOD"
     },
     {
-      "name": "mortisrelacoes-0.1.0.jar",
+      "name": "mortisrelacoes-0.2.3.jar",
       "path": "mods/",
-      "size": 51075,
-      "sha1": "2b00171eff682bc916c7380e0cfa8ff6c46465e4",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/mortisrelacoes-0.1.0.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "mortisrelacoes-0.2.2.jar",
-      "path": "mods/",
-      "size": 57413,
-      "sha1": "ae327f0c035d75eac10895718bd4e9d8388a7565",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/mortisrelacoes-0.2.2.jar",
+      "size": 56836,
+      "sha1": "94f9d2b2632800c9d676e68c51c650376538ac5e",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/mortisrelacoes-0.2.3.jar",
       "type": "MOD"
     },
     {
@@ -3812,14 +3836,6 @@
       "size": 377881,
       "sha1": "2b5c261e6287858bd221f2a11756774a4398ce8e",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/nightlights-1.20.1-1.1.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "notenoughcrashes-4.4.9+1.20.1-forge.jar",
-      "path": "mods/",
-      "size": 134885,
-      "sha1": "5d786730c1aee28751d480d497ce893cdff0bb87",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/notenoughcrashes-4.4.9%2B1.20.1-forge.jar",
       "type": "MOD"
     },
     {
@@ -3876,14 +3892,6 @@
       "size": 188661,
       "sha1": "79ebc5e66a5ee3ce92afb340e693d506e97361a0",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/packetfixer-3.3.2-1.18-1.20.4-merged.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "papi-forge-1.20.1-1.4.1.jar",
-      "path": "mods/",
-      "size": 193353,
-      "sha1": "1621a79e80e0f2d9d3aa3a45e1f21031c18c1663",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/papi-forge-1.20.1-1.4.1.jar",
       "type": "MOD"
     },
     {
@@ -3967,14 +3975,6 @@
       "type": "MOD"
     },
     {
-      "name": "playertrackingcompass-1.20.1-4.0.jar",
-      "path": "mods/",
-      "size": 90298,
-      "sha1": "4e1cbd5b67b35945ada2b4ffe3ab31e8bcdd9e54",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/playertrackingcompass-1.20.1-4.0.jar",
-      "type": "MOD"
-    },
-    {
       "name": "polymorph-forge-0.49.10+1.20.1.jar",
       "path": "mods/",
       "size": 299601,
@@ -3988,6 +3988,14 @@
       "size": 1342987,
       "sha1": "285b7c7616971338ccbe0022c9ea0f8ad3036aaf",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/PuzzlesLib-v8.1.33-1.20.1-Forge.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "Quark-4.0-462.jar",
+      "path": "mods/",
+      "size": 14935230,
+      "sha1": "9b0fb82995622a0070c00827c698c43b49d9d14b",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/Quark-4.0-462.jar",
       "type": "MOD"
     },
     {
@@ -4303,6 +4311,14 @@
       "type": "MOD"
     },
     {
+      "name": "StylishEffects-v8.0.4-1.20.1-Forge.jar",
+      "path": "mods/",
+      "size": 120579,
+      "sha1": "59875211e95b9bc0e5014e970ec025fd11e51875",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/StylishEffects-v8.0.4-1.20.1-Forge.jar",
+      "type": "MOD"
+    },
+    {
       "name": "supermartijn642configlib-1.1.8-forge-mc1.20.jar",
       "path": "mods/",
       "size": 206584,
@@ -4559,11 +4575,19 @@
       "type": "MOD"
     },
     {
-      "name": "watermedia-2.1.37.jar",
+      "name": "watermedia-3.0.4.jar",
       "path": "mods/",
-      "size": 37046674,
-      "sha1": "4a91d20d9a3aa8d66e01f7962d77c974ad538f4f",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/watermedia-2.1.37.jar",
+      "size": 3481766,
+      "sha1": "0103c0d7e272b733026d44be0a43e4d8f2d8dc27",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/watermedia-3.0.4.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "watermedia_binaries-3.0.4.jar",
+      "path": "mods/",
+      "size": 152516392,
+      "sha1": "351b4a0af4f304da9607ad8fa8a1421dd6047536",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/watermedia_binaries-3.0.4.jar",
       "type": "MOD"
     },
     {
