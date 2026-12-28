@@ -3791,6 +3791,14 @@
       "type": "MOD"
     },
     {
+      "name": "MossyLib-2.2.0+1.20.1+forge.jar",
+      "path": "mods/",
+      "size": 428932,
+      "sha1": "1aedcae22e3f27126bb87d1d2b0b39c7c3c76c0e",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/MossyLib-2.2.0%2B1.20.1%2Bforge.jar",
+      "type": "MOD"
+    },
+    {
       "name": "MouseTweaks-forge-mc1.20.1-2.25.1.jar",
       "path": "mods/",
       "size": 76237,
@@ -4575,19 +4583,11 @@
       "type": "MOD"
     },
     {
-      "name": "watermedia-3.0.4.jar",
+      "name": "watermedia-2.1.37.jar",
       "path": "mods/",
-      "size": 3481766,
-      "sha1": "0103c0d7e272b733026d44be0a43e4d8f2d8dc27",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/watermedia-3.0.4.jar",
-      "type": "MOD"
-    },
-    {
-      "name": "watermedia_binaries-3.0.4.jar",
-      "path": "mods/",
-      "size": 152516392,
-      "sha1": "351b4a0af4f304da9607ad8fa8a1421dd6047536",
-      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/watermedia_binaries-3.0.4.jar",
+      "size": 37046674,
+      "sha1": "4a91d20d9a3aa8d66e01f7962d77c974ad538f4f",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/watermedia-2.1.37.jar",
       "type": "MOD"
     },
     {
@@ -4716,6 +4716,14 @@
       "size": 5459185,
       "sha1": "e50f332f451a5754d5b3a1d7fba7f847190ea484",
       "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/ZcoperKarts-forge-1.20.1-1.2.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "Zeta-1.0-30.jar",
+      "path": "mods/",
+      "size": 1006574,
+      "sha1": "1e87aae038570b8f5864bcdd6ae6dabb30162f2d",
+      "url": "https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/Zeta-1.0-30.jar",
       "type": "MOD"
     },
     {
