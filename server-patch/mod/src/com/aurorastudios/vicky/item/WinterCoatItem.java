@@ -14,9 +14,13 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import java.util.function.Consumer;
 
 public class WinterCoatItem extends ArmorItem {
-    public WinterCoatItem() {
+    public WinterCoatItem(ArmorItem.Type type) {
         // m_41487_ = stacksTo(int)
-        super(WinterCoatMaterial.INSTANCE, ArmorItem.Type.CHESTPLATE, new Properties().m_41487_(1));
+        super(WinterCoatMaterial.INSTANCE, type, new Properties().m_41487_(1));
+    }
+
+    public WinterCoatItem() {
+        this(ArmorItem.Type.CHESTPLATE);
     }
 
     @Override

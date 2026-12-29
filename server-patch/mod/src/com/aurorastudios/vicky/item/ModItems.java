@@ -11,9 +11,11 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, AuroraVicky.MOD_ID);
 
-    // Casaco de Inverno (cosmético, 1 peça - peitoral)
+    // Casaco de Inverno (cosmético, completo: capuz + casaco)
+    public static final RegistryObject<Item> WINTER_HOOD = ITEMS.register("winter_hood",
+            () -> new WinterCoatItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
     public static final RegistryObject<Item> WINTER_COAT = ITEMS.register("winter_coat",
-            WinterCoatItem::new);
+            () -> new WinterCoatItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
 
     private ModItems() {}
 
