@@ -3,6 +3,7 @@ package com.aurorastudios.vicky;
 import com.aurora.totem.registry.ModParticles;
 import com.aurorastudios.vicky.guard.LauncherGuardNetwork;
 import com.aurorastudios.vicky.guard.LauncherGuardServer;
+import com.aurorastudios.vicky.item.ModItems;
 import com.aurorastudios.vicky.pronouns.PronounCommand;
 import com.aurorastudios.vicky.pronouns.PronounNetwork;
 import com.aurorastudios.vicky.pronouns.PronounStorage;
@@ -39,8 +40,10 @@ public final class AuroraVicky {
     private static final Logger LOGGER = LogManager.getLogger("AuroraPronouns");
 
     public AuroraVicky() {
-        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.13) ===");
-        ModParticles.PARTICLES.register(FMLJavaModLoadingContext.get().getModEventBus());
+        LOGGER.info("[aurora-pronouns] === MOD CARREGADO (aurora_vicky 1.0.14) ===");
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModParticles.PARTICLES.register(modBus);
+        ModItems.register(modBus);
 
         // The channel must be created during mod construction, before the
         // network registry is locked.

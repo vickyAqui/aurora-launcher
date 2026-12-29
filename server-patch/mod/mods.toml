@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="aurora_vicky"
-version="1.0.13"
+version="1.0.14"
 displayName="Aurora Vicky"
 authors="Aurora Studios"
 description='''
@@ -13,6 +13,7 @@ Troca as particulas do Totem of Possession (Alex's Caves) pelo sprite personaliz
 Pronomes: /pronome <texto> mostra um segundo nome menor abaixo da name tag.
 Texturas de interface (inventario e botoes) do Aurora Mortis.
 Scoreboard de times estilo minigames no canto da tela.
+Casaco de Inverno (item/armadura cosmética).
 '''
 displayTest="IGNORE_SERVER_VERSION"
 
