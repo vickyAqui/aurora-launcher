@@ -14,13 +14,9 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import java.util.function.Consumer;
 
 public class WinterCoatItem extends ArmorItem {
-    public WinterCoatItem(ArmorItem.Type type) {
-        // m_41487_ = stacksTo(int)
-        super(WinterCoatMaterial.INSTANCE, type, new Properties().m_41487_(1));
-    }
-
     public WinterCoatItem() {
-        this(ArmorItem.Type.CHESTPLATE);
+        // m_41487_ = stacksTo(int)
+        super(WinterCoatMaterial.INSTANCE, ArmorItem.Type.CHESTPLATE, new Properties().m_41487_(1));
     }
 
     @Override
@@ -28,8 +24,7 @@ public class WinterCoatItem extends ArmorItem {
         return AuroraVicky.MOD_ID + ":textures/models/armor/winter_coat.png";
     }
 
-    // Zero armor/atributos sempre (cosmético). Também evita "100 de armadura" vindo
-    // de NBT AttributeModifiers injetado por outros mods (ex.: ItemEditor).
+    // Cosmético: sem armadura/atributos (também ignora NBT AttributeModifiers de outros mods).
     @Override
     public Multimap<Attribute, AttributeModifier> m_7167_(EquipmentSlot slot) {
         return ImmutableMultimap.of();
