@@ -34,52 +34,46 @@ public class WinterCoatModel extends HumanoidModel<LivingEntity> {
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Chapéu
         head.m_171599_("head_2", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -2.75F, -3.0F, 3.5F, 5.75F, 7.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-4.0F, -4.0F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(-4.0F, -4.0F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_3", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -3.0F, -3.25F, 4.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-3.95F, -3.5F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(-3.95F, -3.5F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_4", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -2.75F, -3.0F, 3.5F, 5.25F, 7.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-1.06431F, -7.16994F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(-1.06431F, -7.16994F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_5", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -3.0F, -3.25F, 4.0F, 5.5F, 8.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-1.01431F, -6.66994F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(-1.01431F, -6.66994F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_6", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -2.75F, -3.75F, 3.5F, 5.75F, 9.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.1F, -3.5F, 3.675F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(0.1F, -3.5F, 3.675F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_7", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -3.0F, -4.0F, 4.0F, 6.0F, 9.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.15F, -3.0F, 3.675F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(0.15F, -3.0F, 3.675F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_8", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -0.75F, -4.5F, 3.5F, 3.75F, 9.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.1F, -5.725F, -3.675F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(0.1F, -5.725F, -3.675F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_9", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -1.25F, -4.75F, 3.575F, 4.0F, 10.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.15F, -5.225F, -3.675F, 0.0F, 0.0F, 0.392699F)); // cube
+                PartPose.m_171423_(0.15F, -5.225F, -3.675F, 0.0F, 0.0F, -0.392699F)); // cube
         head.m_171599_("head_10", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -3.0F, -3.25F, 4.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(3.95F, -3.5F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
+                PartPose.m_171423_(3.95F, -3.5F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
         head.m_171599_("head_11", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -2.75F, -3.0F, 3.5F, 5.75F, 7.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(4.0F, -4.0F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
+                PartPose.m_171423_(4.0F, -4.0F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
         head.m_171599_("head_12", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.75F, -2.75F, -3.0F, 3.5F, 5.75F, 7.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(4.0F, -4.0F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
-        head.m_171599_("head_13", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-2.0F, -3.0F, -3.25F, 4.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(3.95F, -3.5F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
-        head.m_171599_("head_14", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -2.75F, -3.0F, 3.5F, 5.25F, 7.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(1.06431F, -7.16994F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
-        head.m_171599_("head_15", CubeListBuilder.m_171558_().m_171514_(54, 18)
+                PartPose.m_171423_(1.06431F, -7.16994F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
+        head.m_171599_("head_13", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -3.0F, -3.25F, 4.0F, 5.5F, 8.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(1.01431F, -6.66994F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
-        head.m_171599_("head_16", CubeListBuilder.m_171558_().m_171514_(54, 18)
+                PartPose.m_171423_(1.01431F, -6.66994F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
+        head.m_171599_("head_14", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-2.0F, -3.0F, -4.0F, 4.0F, 6.0F, 9.5F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.15F, -3.0F, 3.675F, 0.0F, 0.0F, -0.392699F)); // cube
-        head.m_171599_("head_17", CubeListBuilder.m_171558_().m_171514_(54, 18)
+                PartPose.m_171423_(-0.15F, -3.0F, 3.675F, 0.0F, 0.0F, 0.392699F)); // cube
+        head.m_171599_("head_15", CubeListBuilder.m_171558_().m_171514_(54, 18)
                 .m_171488_(-1.75F, -2.75F, -3.75F, 3.5F, 5.75F, 9.0F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.1F, -3.5F, 3.675F, 0.0F, 0.0F, -0.392699F)); // cube
+                PartPose.m_171423_(-0.1F, -3.5F, 3.675F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_0", CubeListBuilder.m_171558_().m_171514_(16, 16)
                 .m_171488_(-4.75F, 0.0F, -3.0F, 9.5F, 12.0F, 6.0F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // body
