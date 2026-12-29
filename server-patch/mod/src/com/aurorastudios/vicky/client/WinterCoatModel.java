@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Casaco de Inverno (bbmodel da Ivy) - modelo INTEIRO, 1 peça. */
+/** Casaco de Inverno (bbmodel da Ivy) - conversão direta, sem alterar eixos. */
 public class WinterCoatModel extends HumanoidModel<LivingEntity> {
     public WinterCoatModel(ModelPart root) { super(root); }
 
@@ -28,89 +28,89 @@ public class WinterCoatModel extends HumanoidModel<LivingEntity> {
 
 
         body.m_171599_("body_0", CubeListBuilder.m_171558_().m_171514_(0, 0)
-                .m_171488_(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)),
+                .m_171488_(-4.35F, -8.35F, -4.35F, 8.7F, 8.7F, 8.7F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // head
         body.m_171599_("body_1", CubeListBuilder.m_171558_().m_171514_(32, 0)
-                .m_171488_(-4.600F, -8.600F, -4.600F, 9.200F, 9.200F, 9.200F, new CubeDeformation(0.0F)),
+                .m_171488_(-4.35F, -8.35F, -4.35F, 9.2F, 9.2F, 9.2F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Chapéu
         body.m_171599_("body_2", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.725F, -3.600F, 2.200F, 5.450F, 7.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-4.0F, -3.375F, -0.250F, 0.0F, 0.0F, -0.393F)); // cube
+                .m_171488_(-1.1F, -2.1F, -3.35F, 2.2F, 5.45F, 7.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(-4.0F, -4.0F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_3", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.850F, -3.850F, 2.700F, 5.700F, 7.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-3.950F, -3.0F, -0.250F, 0.0F, 0.0F, -0.393F)); // cube
+                .m_171488_(-1.35F, -2.35F, -3.6F, 2.7F, 5.7F, 7.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(-3.95F, -3.5F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_4", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.475F, -3.600F, 2.200F, 4.950F, 7.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.832F, -6.376F, -0.137F, 0.0F, 0.262F, -1.571F)); // cube
+                .m_171488_(-1.1F, -2.1F, -3.35F, 2.2F, 4.95F, 7.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(-1.06431F, -7.16994F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_5", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.600F, -3.850F, 2.700F, 5.200F, 7.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-1.148F, -6.186F, -0.221F, 0.0F, 0.262F, -1.571F)); // cube
+                .m_171488_(-1.35F, -2.35F, -3.6F, 2.7F, 5.2F, 7.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(-1.01431F, -6.66994F, 0.0F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_6", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.725F, -4.350F, 2.200F, 5.450F, 8.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.004F, -2.875F, -3.829F, 0.393F, 1.571F, 0.0F)); // cube
+                .m_171488_(-1.1F, -2.1F, -4.1F, 2.2F, 5.45F, 8.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(0.1F, -3.5F, 3.675F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_7", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.850F, -4.600F, 2.700F, 5.700F, 9.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.004F, -2.500F, -3.779F, 0.393F, 1.571F, 0.0F)); // cube
+                .m_171488_(-1.35F, -2.35F, -4.35F, 2.7F, 5.7F, 9.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(0.15F, -3.0F, 3.675F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_8", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -1.725F, -4.350F, 2.200F, 3.450F, 8.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.755F, -4.325F, 3.521F, -1.571F, 0.995F, -1.963F)); // cube
+                .m_171488_(-1.1F, -0.1F, -4.1F, 2.2F, 3.45F, 8.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(0.1F, -5.725F, -3.675F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_9", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.137F, -1.850F, -4.600F, 2.275F, 3.700F, 9.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.823F, -4.220F, 3.358F, -1.571F, 0.995F, -1.963F)); // cube
+                .m_171488_(-1.35F, -0.6F, -4.35F, 2.275F, 3.7F, 9.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(0.15F, -5.225F, -3.675F, 0.0F, 0.0F, 0.392699F)); // cube
         body.m_171599_("body_10", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.850F, -3.850F, 2.700F, 5.700F, 7.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(3.950F, -3.0F, -0.250F, 0.0F, 0.0F, 0.393F)); // cube
+                .m_171488_(-1.35F, -2.35F, -3.6F, 2.7F, 5.7F, 7.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(3.95F, -3.5F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_11", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.725F, -3.600F, 2.200F, 5.450F, 7.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(4.0F, -3.375F, -0.250F, 0.0F, 0.0F, 0.393F)); // cube
+                .m_171488_(-1.1F, -2.1F, -3.35F, 2.2F, 5.45F, 7.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(4.0F, -4.0F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_12", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.725F, -3.600F, 2.200F, 5.450F, 7.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(4.0F, -3.375F, -0.250F, 0.0F, 0.0F, 0.393F)); // cube
+                .m_171488_(-1.1F, -2.1F, -3.35F, 2.2F, 5.45F, 7.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(4.0F, -4.0F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_13", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.850F, -3.850F, 2.700F, 5.700F, 7.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(3.950F, -3.0F, -0.250F, 0.0F, 0.0F, 0.393F)); // cube
+                .m_171488_(-1.35F, -2.35F, -3.6F, 2.7F, 5.7F, 7.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(3.95F, -3.5F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_14", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.475F, -3.600F, 2.200F, 4.950F, 7.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.832F, -6.376F, -0.137F, 0.0F, -0.262F, 1.571F)); // cube
+                .m_171488_(-1.1F, -2.1F, -3.35F, 2.2F, 4.95F, 7.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(1.06431F, -7.16994F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_15", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.600F, -3.850F, 2.700F, 5.200F, 7.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(1.148F, -6.186F, -0.221F, 0.0F, -0.262F, 1.571F)); // cube
+                .m_171488_(-1.35F, -2.35F, -3.6F, 2.7F, 5.2F, 7.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(1.01431F, -6.66994F, 0.0F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_16", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.350F, -2.850F, -4.600F, 2.700F, 5.700F, 9.200F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.004F, -2.500F, -3.779F, 0.393F, -1.571F, 0.0F)); // cube
+                .m_171488_(-1.35F, -2.35F, -4.35F, 2.7F, 5.7F, 9.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(-0.15F, -3.0F, 3.675F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_17", CubeListBuilder.m_171558_().m_171514_(54, 18)
-                .m_171488_(-1.100F, -2.725F, -4.350F, 2.200F, 5.450F, 8.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.004F, -2.875F, -3.829F, 0.393F, -1.571F, 0.0F)); // cube
+                .m_171488_(-1.1F, -2.1F, -4.1F, 2.2F, 5.45F, 8.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171423_(-0.1F, -3.5F, 3.675F, 0.0F, 0.0F, -0.392699F)); // cube
         body.m_171599_("body_18", CubeListBuilder.m_171558_().m_171514_(16, 16)
-                .m_171488_(-4.250F, 0.0F, -2.250F, 8.500F, 12.0F, 4.500F, new CubeDeformation(0.0F)),
+                .m_171488_(-4.6F, -0.35F, -2.6F, 9.2F, 12.7F, 5.2F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // body
         body.m_171599_("body_19", CubeListBuilder.m_171558_().m_171514_(16, 32)
-                .m_171488_(-4.850F, -0.600F, -2.850F, 9.700F, 13.200F, 5.700F, new CubeDeformation(0.0F)),
+                .m_171488_(-4.6F, -0.35F, -2.6F, 9.7F, 13.2F, 5.7F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Jaqueta
         rightArm.m_171599_("right_arm_0", CubeListBuilder.m_171558_().m_171514_(40, 16)
-                .m_171488_(-1.0F, -2.0F, -2.250F, 3.250F, 12.0F, 4.250F, new CubeDeformation(0.0F)),
+                .m_171488_(-1.35F, -2.35F, -2.35F, 3.95F, 12.7F, 4.95F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // right_arm
         rightArm.m_171599_("right_arm_1", CubeListBuilder.m_171558_().m_171514_(41, 32)
-                .m_171488_(-1.600F, -2.600F, -2.850F, 4.450F, 13.200F, 5.450F, new CubeDeformation(0.0F)),
+                .m_171488_(-1.35F, -2.35F, -2.35F, 4.45F, 13.2F, 5.45F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Manga Direita
         leftArm.m_171599_("left_arm_0", CubeListBuilder.m_171558_().m_171514_(32, 48)
-                .m_171488_(-2.250F, -2.0F, -2.250F, 3.250F, 12.0F, 4.500F, new CubeDeformation(0.0F)),
+                .m_171488_(-2.6F, -2.35F, -2.6F, 3.95F, 12.7F, 5.2F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // left_arm
         leftArm.m_171599_("left_arm_1", CubeListBuilder.m_171558_().m_171514_(48, 48)
-                .m_171488_(-2.850F, -2.600F, -2.850F, 4.450F, 13.200F, 5.700F, new CubeDeformation(0.0F)),
+                .m_171488_(-2.6F, -2.35F, -2.6F, 4.45F, 13.2F, 5.7F, new CubeDeformation(0.0F)),
                 PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Manga Esquerda
         leftLeg.m_171599_("left_leg_0", CubeListBuilder.m_171558_().m_171514_(16, 48)
-                .m_171488_(-2.500F, -3.0F, -2.250F, 5.0F, 6.0F, 4.500F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.250F, 2.988F, -0.239F, 0.039F, 0.0F, 0.0F)); // left_leg
+                .m_171488_(-2.6F, -0.35F, -2.95F, 5.7F, 6.7F, 5.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // left_leg
         leftLeg.m_171599_("left_leg_1", CubeListBuilder.m_171558_().m_171514_(0, 48)
-                .m_171488_(-3.100F, -3.475F, -2.850F, 6.200F, 6.950F, 5.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(0.250F, 2.864F, -0.234F, 0.039F, 0.0F, 0.0F)); // Perna Esquerda da Calça
+                .m_171488_(-2.6F, -0.35F, -2.95F, 6.2F, 6.95F, 5.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Perna Esquerda da Calça
         rightLeg.m_171599_("right_leg_0", CubeListBuilder.m_171558_().m_171514_(0, 16)
-                .m_171488_(-2.375F, -3.0F, -2.250F, 4.750F, 6.0F, 4.500F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.125F, 2.988F, -0.239F, 0.039F, 0.0F, 0.0F)); // right_leg
+                .m_171488_(-2.85F, -0.35F, -2.95F, 5.45F, 6.7F, 5.2F, new CubeDeformation(0.0F)),
+                PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // right_leg
         rightLeg.m_171599_("right_leg_1", CubeListBuilder.m_171558_().m_171514_(0, 32)
-                .m_171488_(-2.975F, -3.475F, -2.850F, 5.950F, 6.950F, 5.700F, new CubeDeformation(0.0F)),
-                PartPose.m_171423_(-0.125F, 2.864F, -0.234F, 0.039F, 0.0F, 0.0F)); // Perna Direita da Calça
+                .m_171488_(-2.85F, -0.35F, -2.95F, 5.95F, 6.95F, 5.7F, new CubeDeformation(0.0F)),
+                PartPose.m_171419_(0.0F, 0.0F, 0.0F)); // Perna Direita da Calça
 
         return LayerDefinition.m_171565_(mesh, 128, 128);
     }
