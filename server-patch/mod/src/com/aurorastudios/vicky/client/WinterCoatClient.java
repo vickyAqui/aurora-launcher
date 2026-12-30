@@ -33,16 +33,9 @@ public final class WinterCoatClient {
                 model.f_102812_.f_104207_ = original.f_102812_.f_104207_;
                 model.f_102813_.f_104207_ = original.f_102813_.f_104207_;
                 model.f_102814_.f_104207_ = original.f_102814_.f_104207_;
-                // Ajuste fino das mangas/ombros (pedido no print):
-                //  ARM_LIFT: abertura rotativa para cima/fora (radianos)
-                //  ARM_Y:    descida vertical no espaco do modelo (pixels, +Y = baixo)
-                // Valores absolutos sobre o original -> idempotente entre frames.
-                float armLift = (float) Math.toRadians(10.0);
-                float armY = 3.0F;
-                model.f_102811_.f_104205_ = original.f_102811_.f_104205_ + armLift;
-                model.f_102812_.f_104205_ = original.f_102812_.f_104205_ - armLift;
-                model.f_102811_.f_104201_ = original.f_102811_.f_104201_ + armY;
-                model.f_102812_.f_104201_ = original.f_102812_.f_104201_ + armY;
+                // Nota: o ajuste vertical das mangas/ombros (ARM_Y_NUDGE) fica no
+                // osso-filho left_arm_adj/right_arm_adj do WinterCoatModel, porque
+                // a animacao do HumanoidModel sobrescreve a pose do osso principal.
                 return model;
             }
         };

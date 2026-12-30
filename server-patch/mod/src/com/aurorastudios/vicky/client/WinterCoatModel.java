@@ -20,8 +20,8 @@ public class WinterCoatModel extends HumanoidModel<LivingEntity> {
 
     // UVs exatos do bbmodel: 24 floats por cubo (6 faces x 4 vertices x (u,v)),
     // na ordem de faces do ModelPart.Cube: DOWN, UP, WEST, NORTH, EAST, SOUTH.
-    private static final String[] PART_NAMES = {"head", "hat", "ear", "cube_r1", "cube_r1_1", "ear4", "cube_r1_2", "cube_r1_3", "ear3", "cube_r1_4", "cube_r1_5", "ear6", "cube_r1_6", "cube_r1_7", "ear2", "cube_r1_8", "cube_r1_9", "ear5", "cube_r1_10", "cube_r1_11", "ear7", "cube_r1_12", "cube_r1_13", "body", "left_leg", "right_leg", "left_arm", "right_arm"};
-    private static final String[] PART_PARENTS = {"", "", "head", "ear", "ear", "head", "ear4", "ear4", "head", "ear3", "ear3", "head", "ear6", "ear6", "head", "ear2", "ear2", "head", "ear5", "ear5", "head", "ear7", "ear7", "", "", "", "", ""};
+    private static final String[] PART_NAMES = {"head", "hat", "ear", "cube_r1", "cube_r1_1", "ear4", "cube_r1_2", "cube_r1_3", "ear3", "cube_r1_4", "cube_r1_5", "ear6", "cube_r1_6", "cube_r1_7", "ear2", "cube_r1_8", "cube_r1_9", "ear5", "cube_r1_10", "cube_r1_11", "ear7", "cube_r1_12", "cube_r1_13", "body", "left_leg", "right_leg", "left_arm", "left_arm_adj", "right_arm", "right_arm_adj"};
+    private static final String[] PART_PARENTS = {"", "", "head", "ear", "ear", "head", "ear4", "ear4", "head", "ear3", "ear3", "head", "ear6", "ear6", "head", "ear2", "ear2", "head", "ear5", "ear5", "head", "ear7", "ear7", "", "", "", "", "left_arm", "", "right_arm"};
     private static final float[] UVS = new float[] {
         0.124031f, 0.0f, 0.0620155f, 0.0f, 0.0620155f, 0.0620155f, 0.124031f, 0.0620155f, 0.1860465f, 0.0620155f, 0.124031f, 0.0620155f, 0.124031f, 0.0f, 0.1860465f, 0.0f, 0.0620155f, 0.0620155f, 0.0f, 0.0620155f, 0.0f, 0.124031f, 0.0620155f, 0.124031f, 0.124031f, 0.0620155f, 0.0620155f, 0.0620155f, 0.0620155f, 0.124031f, 0.124031f, 0.124031f, 0.1860465f, 0.0620155f, 0.124031f, 0.0620155f, 0.124031f, 0.124031f, 0.1860465f, 0.124031f, 0.248062f, 0.0620155f, 0.1860465f, 0.0620155f, 0.1860465f, 0.124031f, 0.248062f, 0.124031f,
         0.372093f, 0.0f, 0.3100775f, 0.0f, 0.3100775f, 0.0620155f, 0.372093f, 0.0620155f, 0.4341085f, 0.0620155f, 0.372093f, 0.0620155f, 0.372093f, 0.0f, 0.4341085f, 0.0f, 0.3100775f, 0.0620155f, 0.248062f, 0.0620155f, 0.248062f, 0.124031f, 0.3100775f, 0.124031f, 0.372093f, 0.0620155f, 0.3100775f, 0.0620155f, 0.3100775f, 0.124031f, 0.372093f, 0.124031f, 0.4341085f, 0.0620155f, 0.372093f, 0.0620155f, 0.372093f, 0.124031f, 0.4341085f, 0.124031f, 0.496124f, 0.0620155f, 0.4341085f, 0.0620155f, 0.4341085f, 0.124031f, 0.496124f, 0.124031f,
@@ -176,14 +176,16 @@ public class WinterCoatModel extends HumanoidModel<LivingEntity> {
                 .m_171514_(0, 16).m_171488_(-2.75F, 0.0F, -3.0F, 5.75F, 6.0F, 6.0F, new CubeDeformation(0.0F))
                 .m_171514_(0, 32).m_171488_(-2.75F, 0.0F, -3.0F, 5.75F, 5.75F, 6.0F, new CubeDeformation(0.25F))
                 , PartPose.m_171423_(-1.9F, 11.990748F, 0.121118F, 0.03927F, 0.0F, 0.139626F));
-        PartDefinition left_arm = root.m_171599_("left_arm", CubeListBuilder.m_171558_()
+        PartDefinition left_arm = root.m_171599_("left_arm", CubeListBuilder.m_171558_(), PartPose.m_171423_(5.0F, 1.0F, 0.0F, 0.0F, 0.0F, -0.1309F));
+        PartDefinition left_arm_adj = left_arm.m_171599_("left_arm_adj", CubeListBuilder.m_171558_()
                 .m_171514_(32, 48).m_171488_(-1.0F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.0F))
                 .m_171514_(48, 48).m_171488_(-1.0F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.25F))
-                , PartPose.m_171423_(5.0F, 1.0F, 0.0F, 0.0F, 0.0F, -0.1309F));
-        PartDefinition right_arm = root.m_171599_("right_arm", CubeListBuilder.m_171558_()
+                , PartPose.m_171419_(0.0F, 3.0F, 0.0F));
+        PartDefinition right_arm = root.m_171599_("right_arm", CubeListBuilder.m_171558_(), PartPose.m_171423_(-5.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.1309F));
+        PartDefinition right_arm_adj = right_arm.m_171599_("right_arm_adj", CubeListBuilder.m_171558_()
                 .m_171514_(40, 16).m_171488_(-2.75F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.0F))
                 .m_171514_(41, 32).m_171488_(-2.75F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.25F))
-                , PartPose.m_171423_(-5.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.1309F));
+                , PartPose.m_171419_(0.0F, 3.0F, 0.0F));
 
         return LayerDefinition.m_171565_(mesh, 129, 129);
     }
