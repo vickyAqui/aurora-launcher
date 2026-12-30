@@ -24,9 +24,15 @@ public final class WinterCoatClient {
                 if (model == null) {
                     model = new WinterCoatModel(WinterCoatModel.createBodyLayer().m_171564_());
                 }
-                // Copia pose/anima??o do modelo original; o HumanoidArmorLayer
-                // ajusta a visibilidade por slot depois.
+                // Copia pose/animacao e visibilidade por slot do modelo original.
                 original.m_102872_((HumanoidModel) model);
+                model.f_102808_.f_104207_ = original.f_102808_.f_104207_;
+                model.f_102809_.f_104207_ = original.f_102809_.f_104207_;
+                model.f_102810_.f_104207_ = original.f_102810_.f_104207_;
+                model.f_102811_.f_104207_ = original.f_102811_.f_104207_;
+                model.f_102812_.f_104207_ = original.f_102812_.f_104207_;
+                model.f_102813_.f_104207_ = original.f_102813_.f_104207_;
+                model.f_102814_.f_104207_ = original.f_102814_.f_104207_;
                 return model;
             }
         };
