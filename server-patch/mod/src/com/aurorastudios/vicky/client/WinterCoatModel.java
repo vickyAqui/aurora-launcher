@@ -180,12 +180,12 @@ public class WinterCoatModel extends HumanoidModel<LivingEntity> {
         PartDefinition left_arm_adj = left_arm.m_171599_("left_arm_adj", CubeListBuilder.m_171558_()
                 .m_171514_(32, 48).m_171488_(-1.0F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.0F))
                 .m_171514_(48, 48).m_171488_(-1.0F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.25F))
-                , PartPose.m_171419_(0.0F, -3.0F, 0.0F));
+                , PartPose.m_171419_(0.0F, -2.0F, 0.0F));
         PartDefinition right_arm = root.m_171599_("right_arm", CubeListBuilder.m_171558_(), PartPose.m_171423_(-5.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.1309F));
         PartDefinition right_arm_adj = right_arm.m_171599_("right_arm_adj", CubeListBuilder.m_171558_()
                 .m_171514_(40, 16).m_171488_(-2.75F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.0F))
                 .m_171514_(41, 32).m_171488_(-2.75F, -1.0F, -3.0F, 3.75F, 12.0F, 6.0F, new CubeDeformation(0.25F))
-                , PartPose.m_171419_(0.0F, -3.0F, 0.0F));
+                , PartPose.m_171419_(0.0F, -2.0F, 0.0F));
 
         return LayerDefinition.m_171565_(mesh, 129, 129);
     }
