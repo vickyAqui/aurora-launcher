@@ -33,6 +33,12 @@ public final class WinterCoatClient {
                 model.f_102812_.f_104207_ = original.f_102812_.f_104207_;
                 model.f_102813_.f_104207_ = original.f_102813_.f_104207_;
                 model.f_102814_.f_104207_ = original.f_102814_.f_104207_;
+                // Leve abertura das mangas para cima/fora (ajuste fino de proporcao).
+                // Soma depois do copyPropertiesTo (que sobrescreve as rotacoes a cada
+                // frame), entao nao acumula. Sinal igual ao da pose A do bbmodel.
+                float armLift = (float) Math.toRadians(10.0);
+                model.f_102811_.f_104205_ += armLift;
+                model.f_102812_.f_104205_ -= armLift;
                 return model;
             }
         };
